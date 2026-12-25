@@ -14,7 +14,7 @@ pub const PLAYBOOK_DECISION_DEVICE_NAME_MAX_CHARS: usize = 80;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum PlaybookDecisionActor {
-    /// The server's own runtime credential: the desktop or CLI on the host.
+    /// The server's own runtime credential, used by the local CLI.
     Local,
     /// A paired remote device, named as it was when the decision was made.
     #[serde(rename_all = "camelCase")]
@@ -95,11 +95,6 @@ impl PlaybookManualMove {
             && self.from_passed_milestone_count <= bound
             && self.to_passed_milestone_count <= bound
     }
-
-    /// Whether this move sent the Task back to an earlier step.
-    pub fn is_backward(&self) -> bool {
-        self.to_passed_milestone_count < self.from_passed_milestone_count
-    }
 }
 
 /// A reason is one or more lines of text, without other control characters.
@@ -146,11 +141,10 @@ mod tests {
             moved_at_epoch_ms: 10,
         };
         assert!(manual_move.is_valid());
-        assert!(manual_move.is_backward());
         manual_move.to_passed_milestone_count = 25;
         assert!(!manual_move.is_valid());
         manual_move.to_passed_milestone_count = 2;
-        assert!(!manual_move.is_backward());
+        assert!(manual_move.is_valid());
         manual_move.task_id.clear();
         assert!(!manual_move.is_valid());
     }

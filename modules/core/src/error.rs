@@ -51,29 +51,6 @@ pub enum ProviderHistoryRepairUnavailableReason {
     RuntimeConflict,
 }
 
-/// Why an explicit Source Control request did not run or Git refused it.
-/// Each value maps to one fixed, secret-free wire message.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SourceControlRefusal {
-    ObservationStale,
-    EntriesNotApplicable,
-    NothingToCommit,
-    EmptyMessage,
-    IdentityMissing,
-    SigningFailed,
-    CommitRejected,
-    UnmergedPaths,
-    PushRejected,
-    PullNotFastForward,
-    LocalChangesWouldBeOverwritten,
-    NoUpstream,
-    NoRemote,
-    NoBranch,
-    RemoteUnavailable,
-    IndexLocked,
-    TimedOut,
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TaskAgentStartStage {
     Planning,
@@ -310,8 +287,6 @@ pub enum CoreError {
     /// `gitio` classifications, never Git's own output.
     #[error("Git operation {operation} failed ({failure})")]
     GitOperationFailed { operation: String, failure: String },
-    #[error("Source Control request was refused: {reason:?}")]
-    SourceControlRefused { reason: SourceControlRefusal },
     #[error("store failed: {0}")]
     Store(String),
     #[error("terminal failed: {0}")]

@@ -360,13 +360,6 @@ pub use companion::{
     TrackerConfiguration, TrackerReport, TrackerReportKind, companion_transcript_bytes,
 };
 
-/// Stable logical identity. Runtime PTY generations must not replace it.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct SessionId(pub String);
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct RuntimeEpoch(pub u64);
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum McpToolName {
     #[serde(rename = "ask_to")]

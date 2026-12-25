@@ -19,8 +19,7 @@ use super::super::invalidation::{
 };
 use super::super::{AppState, current_epoch_ms};
 use super::errors::{
-    git_observation_error_response, playbook_exit_error_response, response_conflict,
-    response_error, source_control_refusal,
+    git_observation_error_response, playbook_exit_error_response, response_conflict, response_error,
 };
 use super::handlers::{
     bind_task_branch, cleanup_task_worktree, close_session, close_task, create_skill_definition,
@@ -2482,10 +2481,6 @@ async fn dispatch_inner(
                 | termloop_core::CoreError::CorruptRepository
                 | termloop_core::CoreError::UnsupportedRepository),
             ) => git_observation_error_response(request.id, error),
-            Err(termloop_core::CoreError::SourceControlRefused { reason }) => {
-                let (code, message) = source_control_refusal(reason);
-                response_error(request.id, code, message)
-            }
             Err(termloop_core::CoreError::ProjectDeleteBlocked(blocker)) => {
                 let (message, blocker) = match blocker {
                     termloop_core::ProjectDeleteBlocker::Worktrees => (
