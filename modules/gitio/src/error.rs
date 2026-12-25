@@ -275,7 +275,9 @@ pub(crate) fn repository_failure(
     ) || contains(stderr, b"can only be used inside a git repository")
     {
         GitError::NotRepository
-    } else if contains(stderr, b"not a git repository:") {
+    } else if contains(stderr, b"not a git repository:")
+        || contains(stderr, b"gitfile does not point to a valid repository:")
+    {
         GitError::MissingRegistration
     } else if contains(stderr, b"detected dubious ownership")
         || contains(stderr, b"unsafe repository")
@@ -393,6 +395,14 @@ mod tests {
                 GitOperation::RepositoryIdentity,
                 exit,
                 b"fatal: not a git repository: /repo/.git/worktrees/missing"
+            ),
+            GitError::MissingRegistration
+        ));
+        assert!(matches!(
+            repository_failure(
+                GitOperation::RepositoryIdentity,
+                exit,
+                b"fatal: gitfile does not point to a valid repository: /linked/.git"
             ),
             GitError::MissingRegistration
         ));
