@@ -1,0 +1,35 @@
+{
+  "name": "termloop-teams",
+  "version": "2.0.21",
+  "private": true,
+  "packageManager": "pnpm@10.14.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "codegen": "node tools/codegen/generate.mjs",
+    "contract:drift": "node tools/codegen/generate.mjs --check",
+    "contract:compat": "node tools/codegen/check-compat.mjs",
+    "test:contract-tools": "node --test tools/codegen/*.test.mjs",
+    "architecture:dag": "node tools/ci/check-dag.mjs",
+    "architecture:boundaries": "node tools/ci/check-boundaries.mjs",
+    "architecture:violation-fixtures": "node tools/ci/test-violation-fixtures.mjs",
+    "architecture:dag-fixtures": "node tools/ci/test-dag-fixtures.mjs",
+    "ci:git-owner": "node tools/ci/check-git-owner.mjs",
+    "ci:provider-owner": "node tools/ci/check-provider-owner.mjs",
+    "ci:container-image": "sh -n deploy/teams/entrypoint.sh && node tools/ci/check-container-image.mjs && node tools/ci/test-container-image-fixtures.mjs",
+    "rust:check": "cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings",
+    "build": "pnpm --filter @termloop/cli build && pnpm --filter @termloop/web build && cargo build --locked --release -p termloop-server -p termloop-companion",
+    "check": "pnpm contract:drift && pnpm rust:check && pnpm --filter @termloop/contract build && pnpm -r --if-present check && pnpm architecture:dag && pnpm architecture:boundaries && pnpm ci:git-owner && pnpm ci:provider-owner && pnpm ci:container-image",
+    "test": "cargo test --workspace --locked && pnpm test:contract-tools && pnpm -r --if-present test && pnpm architecture:violation-fixtures && pnpm architecture:dag-fixtures"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "ws": "8.21.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}

@@ -1,0 +1,4 @@
+packages:
+  - "contract/generated/typescript"
+  - "clients/cli"
+  - "clients/web"

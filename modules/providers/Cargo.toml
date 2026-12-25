@@ -1,0 +1,26 @@
+[package]
+name = "termloop-providers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[features]
+test-support = []
+
+[dependencies]
+aws-lc-rs.workspace = true
+base64.workspace = true
+caseless.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+similar.workspace = true
+termloop-platform = { path = "../platform" }
+thiserror.workspace = true
+tokio.workspace = true
+unicode-normalization.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+termloop-platform = { path = "../platform", features = ["test-support"] }

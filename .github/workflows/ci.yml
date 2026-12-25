@@ -1,0 +1,26 @@
+name: Teams CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - run: rustup toolchain install 1.90.0 --profile minimal --component clippy,rustfmt
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - name: Provide agent CLI fixtures
+        run: |
+          mkdir -p "$RUNNER_TEMP/agents"
+          for name in claude codex gemini; do
+            printf '#!/bin/sh\nexit 0\n' > "$RUNNER_TEMP/agents/$name"
+            chmod +x "$RUNNER_TEMP/agents/$name"
+          done
+          echo "$RUNNER_TEMP/agents" >> "$GITHUB_PATH"
+      - run: pnpm test
