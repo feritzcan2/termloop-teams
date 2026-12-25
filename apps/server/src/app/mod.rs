@@ -838,7 +838,6 @@ pub(crate) async fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     let companion_supervisor = tokio::spawn(companion_supervisor::run(
         state.clone(),
-        termloop_platform::sibling_executable("termloop-companion").ok(),
         companion_process_directory.clone(),
         runtime_directory.clone(),
     ));

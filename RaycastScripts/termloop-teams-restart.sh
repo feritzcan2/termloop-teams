@@ -35,7 +35,7 @@ readonly PROGRAM="$HOME_DIR/program/termloop-server"
 readonly WEB="$HOME_DIR/web"
 readonly LOG="$HOME_DIR/daemon.log"
 readonly BUILD_DIR="$HOME/Library/Caches/termloop-agent-targets.noindex/pilot-build"
-readonly NEW_PROGRAM="$BUILD_DIR/release/termloop-server"
+readonly PROGRAMS=(termloop-server termloop-companion)
 
 [ -d "$HOME_DIR/state" ] || { echo "No TermLoop Teams server on this Mac: $HOME_DIR"; exit 1; }
 
@@ -80,15 +80,15 @@ build() {
   pnpm install --frozen-lockfile --prefer-offline --silent
   pnpm --silent --filter ./clients/cli build
   (cd clients/web && node build.mjs)
-  CARGO_TARGET_DIR="$BUILD_DIR" nice cargo build --release --quiet -j 6 -p termloop-server
+  CARGO_TARGET_DIR="$BUILD_DIR" nice cargo build --release --quiet -j 6 --locked -p termloop-server -p termloop-companion
 }
 
 # One identity for every build, so macOS asks only once for a disk.
 sign() {
-  local identity
+  local identity identifier="$2"
   identity="$(security find-identity -v -p codesigning | awk '/Developer ID Application|Apple Development/ { print $2; exit }')"
   [ -n "$identity" ] || echo "No signing certificate: macOS may ask for the disk again after each build."
-  codesign --force --timestamp=none --identifier "$LABEL" --sign "${identity:--}" "$1" 2>/dev/null
+  codesign --force --timestamp=none --identifier "$identifier" --sign "${identity:--}" "$1" 2>/dev/null
 }
 
 write_plist() {
@@ -146,8 +146,11 @@ stop_if_agents_work
 
 mkdir -p "$(dirname "$PROGRAM")" "$WEB" "$HOME_DIR/backup"
 if [ "$version" = "latest" ]; then
-  cp "$NEW_PROGRAM" "$PROGRAM.new"
-  sign "$PROGRAM.new"
+  for name in "${PROGRAMS[@]}"; do
+    staged="$HOME_DIR/program/$name.new"
+    cp "$BUILD_DIR/release/$name" "$staged"
+    sign "$staged" "dev.termloop.teams.${name#termloop-}"
+  done
 fi
 stop_if_agents_work
 echo "Restarting"
@@ -155,8 +158,14 @@ stop_server
 # What an older version would need, should the new one not work.
 cp "$HOME_DIR/state/state.v1.json" "$HOME_DIR/backup/state.v1.json"
 if [ "$version" = "latest" ]; then
-  [ ! -f "$PROGRAM" ] || cp "$PROGRAM" "$HOME_DIR/backup/termloop-server"
-  mv "$PROGRAM.new" "$PROGRAM"
+  for name in "${PROGRAMS[@]}"; do
+    installed="$HOME_DIR/program/$name"
+    [ ! -f "$installed" ] || cp "$installed" "$HOME_DIR/backup/$name"
+  done
+  for name in "${PROGRAMS[@]}"; do
+    installed="$HOME_DIR/program/$name"
+    mv "$installed.new" "$installed"
+  done
   cp "$TERMLOOP_DIR"/clients/web/dist/{index.html,dashboard.js,dashboard.css} "$WEB/"
 fi
 write_plist

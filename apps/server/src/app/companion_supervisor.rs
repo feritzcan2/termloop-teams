@@ -209,6 +209,34 @@ impl CompanionWakeQueue {
         state.refusal_logged.insert(project_id.to_owned(), wake_id) != Some(wake_id)
     }
 
+    /// Wait without claiming a wake. Only the authenticated child may take it.
+    /// Pending includes unacknowledged deliveries from a previous child.
+    async fn wait_for_work(&self, mut shutdown: tokio::sync::watch::Receiver<bool>) -> bool {
+        loop {
+            let notified = self.notify.notified();
+            if *shutdown.borrow_and_update() {
+                return false;
+            }
+            if !self
+                .state
+                .lock()
+                .expect("Companion wake queue")
+                .pending
+                .is_empty()
+            {
+                return true;
+            }
+            tokio::select! {
+                _ = notified => {}
+                changed = shutdown.changed() => {
+                    if changed.is_err() {
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+
     pub(super) async fn next(&self, wait_milliseconds: u64) -> CompanionWakeNextResult {
         let deadline = tokio::time::Instant::now()
             + std::time::Duration::from_millis(wait_milliseconds.min(30_000));
@@ -351,19 +379,23 @@ pub(super) async fn observe_request(state: &AppState) {
 
 pub(super) async fn run(
     state: AppState,
-    executable: Option<termloop_platform::ResolvedExecutable>,
     process_directory: std::path::PathBuf,
     working_directory: std::path::PathBuf,
 ) {
-    let Some(executable) = executable else {
-        publish_status(&state, SupervisorAvailability::Unavailable).await;
-        return;
-    };
     let mut restart_attempt = 0_u32;
-    loop {
-        if *state.resume_shutdown.borrow() {
-            return;
-        }
+    while state
+        .companion_wakes
+        .wait_for_work(state.resume_shutdown.clone())
+        .await
+    {
+        let executable = match termloop_platform::sibling_executable("termloop-companion") {
+            Ok(executable) => executable,
+            Err(error) => {
+                tracing::warn!(%error, "Steward wake pending but Companion is unavailable");
+                publish_status(&state, SupervisorAvailability::Unavailable).await;
+                return;
+            }
+        };
         publish_status(&state, SupervisorAvailability::Starting).await;
         let token = termloop_platform::generate_opaque_id();
         let environment = termloop_platform::LaunchEnvironment::isolated_process_baseline()
@@ -375,7 +407,6 @@ pub(super) async fn run(
         state.companion_credentials.issue(token.clone());
         state.companion_last_seen.observe();
         let spawned = {
-            let executable = executable.clone();
             let process_directory = process_directory.clone();
             let working_directory = working_directory.clone();
             tokio::task::spawn_blocking(move || {
@@ -486,6 +517,41 @@ async fn publish_status(state: &AppState, availability: SupervisorAvailability) 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn supervisor_waits_for_demand_without_claiming_the_first_wake() {
+        let queue = CompanionWakeQueue::default();
+        let (_sender, shutdown) = tokio::sync::watch::channel(false);
+        let waiting = queue.wait_for_work(shutdown.clone());
+        tokio::pin!(waiting);
+        assert!(futures_util::poll!(&mut waiting).is_pending());
+        assert!(queue.enqueue("project".into(), CompanionWakeReason::UserMessage, 3, 1));
+        assert!(
+            tokio::time::timeout(Duration::from_secs(1), waiting)
+                .await
+                .unwrap()
+        );
+        assert!(queue.in_flight_wake("project", 3).is_none());
+        assert_eq!(queue.next(0).await.generation, 3);
+        // A replacement child must also start when only a retry is left.
+        assert!(queue.wait_for_work(shutdown).await);
+        assert_eq!(queue.next(0).await.generation, 3);
+    }
+
+    #[tokio::test]
+    async fn discarded_work_does_not_start_a_child_and_shutdown_wins() {
+        let queue = CompanionWakeQueue::default();
+        let (sender, shutdown) = tokio::sync::watch::channel(false);
+        assert!(queue.enqueue("project".into(), CompanionWakeReason::StartupRefresh, 1, 1));
+        queue.discard("project");
+        let waiting = queue.wait_for_work(shutdown.clone());
+        tokio::pin!(waiting);
+        assert!(futures_util::poll!(&mut waiting).is_pending());
+        sender.send(true).unwrap();
+        assert!(!waiting.await);
+        assert!(queue.enqueue("project".into(), CompanionWakeReason::UserMessage, 2, 1));
+        assert!(!queue.wait_for_work(shutdown).await);
+    }
 
     #[tokio::test]
     async fn queue_is_project_deduplicated_bounded_and_timeout_idle() {
