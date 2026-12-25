@@ -382,31 +382,6 @@ pub(in crate::app::control) async fn launch_agent_creator(
     execute_agent_launch(state, plan).await
 }
 
-pub(in crate::app::control) async fn preview_run_configuration_improver(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    state
-        .core
-        .lock()
-        .await
-        .preview_run_configuration_improver(params)
-}
-
-/// The improver redeems its own ticket kind but is otherwise an ordinary Agent
-/// launch, so it shares Quick Action's prepare-outside-the-lock sequence rather
-/// than gaining a second launch path.
-pub(in crate::app::control) async fn launch_run_configuration_improver(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    let plan = {
-        let mut core = state.core.lock().await;
-        core.take_run_configuration_improver_launch(params)?
-    };
-    execute_agent_launch(state, plan).await
-}
-
 pub(in crate::app) async fn launch_task_session(
     params: serde_json::Value,
     state: &AppState,
@@ -1906,56 +1881,6 @@ pub(in crate::app::control) async fn close_session(
     };
     publish_session_invalidation(state).await;
     Ok(result)
-}
-
-pub(in crate::app::control) async fn list_deleted_sessions(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    let plan = state.core.lock().await.plan_deleted_session_list(params)?;
-    tokio::task::spawn_blocking(move || plan.observe())
-        .await
-        .map_err(|error| CoreError::Store(format!("Deleted Agent inspection failed: {error}")))
-}
-
-pub(in crate::app::control) async fn restore_deleted_session(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    super::recreate_deleted_session_worktree(&params, state).await;
-    let (plan, terminal) = {
-        let mut core = state.core.lock().await;
-        (
-            core.plan_deleted_session_restore(params)?,
-            core.terminal_service(),
-        )
-    };
-    let session_id = plan.session_id().to_owned();
-    let observe_terminal = terminal.clone();
-    let observed = match tokio::task::spawn_blocking(move || plan.observe(observe_terminal)).await {
-        Ok(result) => result?,
-        Err(error) => {
-            let _ = terminal.terminate(&session_id);
-            return Err(CoreError::Terminal(format!(
-                "Deleted Agent restoration was interrupted: {error}"
-            )));
-        }
-    };
-    let result = state
-        .core
-        .lock()
-        .await
-        .apply_deleted_session_restore(observed);
-    if result.is_err() {
-        let cleanup_terminal = terminal.clone();
-        let cleanup_session_id = session_id.clone();
-        let _ =
-            tokio::task::spawn_blocking(move || cleanup_terminal.terminate(&cleanup_session_id))
-                .await;
-    } else {
-        publish_session_invalidation(state).await;
-    }
-    result
 }
 
 /// Agents used before the daemon recorded activity get their last one from

@@ -2,7 +2,6 @@
 
 mod access_crypto;
 mod agent_history_fs;
-mod context_bank;
 #[cfg(test)]
 mod dev_profile_identity;
 mod diagnostic_log;
@@ -53,11 +52,6 @@ pub use agent_history_fs::{
     discover_bounded_history_files, discover_bounded_history_files_cancellable,
     read_bounded_history_file_after, read_bounded_history_file_slices,
     read_bounded_history_file_window,
-};
-pub use context_bank::{
-    ContextBankCatalog, ContextBankCatalogItem, ContextBankError, ContextBankFile,
-    ContextBankFileKind, ContextBankSiblingConflict, context_bank_catalog, read_context_bank_file,
-    resolve_context_bank_sibling_conflict, write_context_bank_file,
 };
 pub use diagnostic_log::BoundedPrivateLog;
 pub use docker_desktop::docker_desktop_settings_file;

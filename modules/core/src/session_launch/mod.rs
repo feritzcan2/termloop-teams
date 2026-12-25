@@ -18,7 +18,6 @@ mod workflow_creator;
 
 mod agent_message;
 pub(crate) mod ask_to;
-mod deleted;
 mod fork_preparation;
 mod history_repair;
 mod lifecycle;
@@ -34,9 +33,6 @@ mod workflow_execution;
 pub use ask_to::{
     AskToInput, AskToLaunchCompletion, AskToPlanOutcome, McpAuthorizer, McpPrincipal,
 };
-pub use deleted::{
-    DeletedSessionListPlan, DeletedSessionRestorePlan, ObservedDeletedSessionRestore,
-};
 pub use history_repair::{
     ObservedProviderHistoryRepair, ProviderHistoryRepairOutcome, ProviderHistoryRepairPlan,
 };
@@ -50,10 +46,7 @@ pub use resume_failure::{
     AgentResumeCompletion, AgentResumeFailureOutcome, AgentResumeFailurePlan,
     ObservedAgentResumeFailure,
 };
-pub use session_history::{
-    ObservedSessionHistoryResume, ObservedSessionHistoryScan, SessionHistoryListPlanOutcome,
-    SessionHistoryResumePlan, SessionHistoryScanPlan,
-};
+pub use session_history::{ObservedSessionHistoryScan, SessionHistoryScanPlan};
 pub use workflow_execution::{WorkflowDelegateCommit, WorkflowDelegatePlan};
 
 use crate::{
@@ -100,14 +93,6 @@ pub struct AgentLaunchPlan {
     continues_conversation: bool,
     /// The earlier conversation an agent action begins with a copy of.
     continued_step: Option<outside_action::ContinuedStep>,
-    history_source_handle: Option<String>,
-    history_source_ref: Option<termloop_domain::ResumeRef>,
-    history_source: Option<termloop_agents::DiscoveredAgentConversation>,
-    history_source_validated: bool,
-    history_name: Option<String>,
-    /// Inactive Agent in another Project whose conversation this history
-    /// import moves; its descriptor is removed in the admitting commit.
-    history_moved_session_id: Option<String>,
     fork_source_session_id: Option<String>,
     fork_source_ref: Option<termloop_domain::ResumeRef>,
     fork_name: Option<String>,
@@ -124,25 +109,7 @@ pub struct AgentLaunchPlan {
     fork_source_active: bool,
     interactive_options: Option<AgentLaunchSelection>,
     quick_action: Option<QuickActionLaunch>,
-    /// Set only for an Improve-with-agent launch against an existing
-    /// configuration. It binds the preview ticket to the exact configuration
-    /// that was inspected.
-    improver_configuration_id: Option<String>,
-    /// Set only for an Improve-with-agent launch that would create a
-    /// configuration. It binds the ticket to the exact kind instead.
-    improver_new_kind: Option<String>,
-    /// Set only for an Improve-with-agent launch against one editable
-    /// assistant prompt. The pair binds the ticket to the exact prompt that
-    /// was inspected, so an approved preview cannot be retargeted.
-    improver_prompt_surface: Option<String>,
-    improver_prompt_owner_id: Option<String>,
-    /// Set only for an Improve-with-agent launch against one application
-    /// settings entry. The pair binds the ticket to the exact entry that was
-    /// inspected, so an approved preview cannot be retargeted at another.
-    settings_entry_kind: Option<String>,
-    settings_entry_id: Option<String>,
-    /// The rail name for an Improve-with-agent launch, stating the job and its
-    /// target rather than leaving another unnamed provider row.
+    /// Display name for the agent or workflow creator.
     improver_session_name: Option<String>,
     /// The Steward-chosen rail name for an independent Project Agent. Its
     /// presence also keeps that launch out of the remembered user selection.
@@ -180,10 +147,6 @@ pub(crate) struct QuickActionPreviewTicket {
 impl QuickActionPreviewTicket {
     pub(crate) fn project_id(&self) -> &str {
         &self.plan.project_id
-    }
-
-    pub(crate) fn is_assistant_prompt_improver(&self) -> bool {
-        self.plan.improver_prompt_surface.is_some()
     }
 }
 
@@ -466,20 +429,6 @@ impl AgentLaunchPlan {
             self.observation_warning = Some(error.to_string());
             return;
         }
-        if let Some(source) = self.history_source.as_ref() {
-            let fresh = termloop_platform::read_bounded_history_file_slices(&source.source, 1, 1);
-            self.history_source_validated = fresh.is_ok_and(|fresh| {
-                fresh.modified_at_epoch_ms == source.source_modified_at_epoch_ms
-                    && fresh.size_bytes == source.source_size_bytes
-                    && fresh.window_sha256 == source.source_window_sha256
-            });
-            if !self.history_source_validated {
-                self.prepared_launch = None;
-                self.observation_warning =
-                    Some("the discovered provider history changed before launch".into());
-                return;
-            }
-        }
         let managed_worktree = self.has_observed_managed_worktree();
         let result = self.provider_runtime.prepare(ProviderRuntimePreparation {
             agent_id: &self.agent_id,
@@ -503,9 +452,8 @@ impl AgentLaunchPlan {
             signals: &mut self.runtime_signal_sender,
             launch: self.prepared_launch.as_mut(),
             history: self
-                .history_source_ref
+                .fork_source_ref
                 .as_ref()
-                .or(self.fork_source_ref.as_ref())
                 .map(|reference| reference.native_session_id.as_str()),
         });
         self.account_prepared = !matches!(
@@ -716,12 +664,6 @@ impl CoreRuntime {
             resume_ref,
             continues_conversation: false,
             continued_step: None,
-            history_source_handle: None,
-            history_source_ref: None,
-            history_source: None,
-            history_source_validated: false,
-            history_name: None,
-            history_moved_session_id: None,
             fork_source_session_id: None,
             fork_source_ref: None,
             fork_name: None,
@@ -732,12 +674,6 @@ impl CoreRuntime {
             fork_source_active: false,
             interactive_options: None,
             quick_action: None,
-            improver_configuration_id: None,
-            improver_new_kind: None,
-            improver_prompt_surface: None,
-            settings_entry_kind: None,
-            settings_entry_id: None,
-            improver_prompt_owner_id: None,
             improver_session_name: None,
             steward_agent_name: None,
             hide_in_archive: false,
@@ -915,95 +851,6 @@ impl CoreRuntime {
         self.cache_quick_action_preview(plan, manifest, delivered_preview)
     }
 
-    /// Previews an Improve-with-agent launch for one run configuration.
-    ///
-    /// The improver is an ordinary Agent with the caller's own permission
-    /// selection. It runs in the Project's own checkout because verifying a run
-    /// configuration means actually running it. Its closed MCP profile may
-    /// create and activate a target-bound immutable version only after the user
-    /// confirms in the Agent chat. Every fact it is told — the target and its
-    /// current value — is resolved here from durable state and rendered by `invocation`, so
-    /// the client cannot supply or extend the delivered instructions.
-    pub fn preview_run_configuration_improver(
-        &mut self,
-        params: Value,
-    ) -> Result<Value, CoreError> {
-        let project_id = required_string(&params, "projectId")?;
-        let bindings = self.run_configuration_improver_bindings(
-            &project_id,
-            params
-                .get("bindings")
-                .ok_or_else(|| CoreError::InvalidParams("bindings".into()))?,
-        )?;
-        // The template a caller names must be the one its own target resolves
-        // to, so no request can pair a create prompt with an existing
-        // configuration or the reverse.
-        let target = bindings.improver_target();
-        if params.get("templateRef").and_then(Value::as_str) != Some(target.template_ref()) {
-            return Err(CoreError::InvalidParams("templateRef".into()));
-        }
-        let agent_id = required_string(&params, "agentId")?;
-        if termloop_agents::executable_for(&agent_id).is_none() {
-            return Err(CoreError::AgentUnsupported);
-        }
-        let selection = interactive_agent_options(&params, &agent_id)?
-            .ok_or_else(|| CoreError::InvalidParams("agent launch options".into()))?;
-        let checkout_path = bindings.checkout_path().to_owned();
-        let cwd_identity =
-            termloop_platform::existing_directory_comparison_input(Path::new(&checkout_path))
-                .map_err(|_| CoreError::InvalidParams("cwd".into()))?;
-        self.ensure_launch_not_reserved(Path::new(&checkout_path))?;
-        let improver_target = if let Some(configuration_id) = bindings.configuration_id() {
-            ImproverSessionTarget {
-                target_kind: ImproverSessionTargetKind::RunConfiguration,
-                target_id: Some(configuration_id.to_owned()),
-            }
-        } else {
-            ImproverSessionTarget {
-                target_kind: ImproverSessionTargetKind::NewRunConfiguration,
-                target_id: bindings.new_kind().map(str::to_owned),
-            }
-        };
-        let mut plan = self.plan_agent_launch_at(
-            project_id,
-            checkout_path,
-            agent_id,
-            Uuid::new_v4().to_string(),
-            AgentMcpRole::Improver {
-                target: improver_target,
-            },
-        )?;
-        plan.cwd_identity = cwd_identity;
-        plan.set_account(self.resolve_agent_account(&plan.agent_id, params["accountId"].as_str())?);
-        plan.interactive_options = Some(selection.clone());
-        plan.improver_configuration_id = bindings.configuration_id().map(str::to_owned);
-        plan.improver_new_kind = bindings.new_kind().map(str::to_owned);
-        plan.improver_session_name = Some(bindings.session_name());
-        let (observation, mcp) = preview_transport_bindings(&plan);
-        let launch = termloop_invocation::improver_agent(
-            &plan.agent_id,
-            &plan.cwd,
-            &selection.model,
-            &selection.permission,
-            &selection.reasoning,
-            target,
-            termloop_invocation::AgentConversationLaunch::Fresh {
-                resume_ref: plan.resume_ref.as_ref(),
-            }
-            .in_account(plan.account.as_ref()),
-            observation,
-            mcp,
-        )
-        .map_err(invocation_error)?;
-        let delivered_preview = launch
-            .delivered_prompt()
-            .expect("improver launch has a delivered prompt")
-            .to_owned();
-        let manifest = launch.inspectable_manifest().clone();
-        plan.prepared_launch = Some(launch);
-        self.cache_quick_action_preview(plan, manifest, delivered_preview)
-    }
-
     /// Redeems one improver preview ticket and re-checks everything the ticket
     /// is bound to except its own target selector: the Project, the agent, the
     /// inspected selection, and the exact template. Each improver then adds the
@@ -1048,239 +895,6 @@ impl CoreRuntime {
             return Err(CoreError::InvalidParams("launchTicket".into()));
         }
         Ok(preview.plan)
-    }
-
-    /// Redeems an improver preview ticket. The ticket is bound to the exact
-    /// Project, agent, selection, and configuration that were inspected, so a
-    /// launch cannot retarget an approved preview at another configuration.
-    pub fn take_run_configuration_improver_launch(
-        &mut self,
-        params: Value,
-    ) -> Result<AgentLaunchPlan, CoreError> {
-        let preview_plan = self.take_improver_ticket(&params)?;
-        let binding = |name: &str| {
-            params
-                .get("bindings")
-                .and_then(|bindings| bindings.get(name))
-                .and_then(Value::as_str)
-        };
-        if binding("configurationId") != preview_plan.improver_configuration_id.as_deref()
-            || binding("newKind") != preview_plan.improver_new_kind.as_deref()
-        {
-            return Err(CoreError::InvalidParams("launchTicket".into()));
-        }
-        Ok(preview_plan)
-    }
-
-    /// Previews an Improve-with-agent launch for one editable assistant prompt.
-    ///
-    /// It is the same ordinary Agent as the run-configuration improver: the
-    /// caller's own permission selection and no `bypassPermissions`. A
-    /// every improver receives the same target-bound immutable-version profile.
-    /// It works in the Project's own checkout because
-    /// deciding what a Steward or Routine should be told means reading
-    /// this repository. Every fact it is given — the built-in part it may not
-    /// change and the current editable value — is resolved here
-    /// from durable state and rendered by `invocation`, so the client cannot
-    /// supply or extend the delivered instructions.
-    pub fn preview_assistant_prompt_improver(&mut self, params: Value) -> Result<Value, CoreError> {
-        let project_id = required_string(&params, "projectId")?;
-        let bindings = self.assistant_prompt_improver_bindings(
-            &project_id,
-            params
-                .get("bindings")
-                .ok_or_else(|| CoreError::InvalidParams("bindings".into()))?,
-        )?;
-        // The template a caller names must be the one its own surface resolves
-        // to, so no request can pair a Routine's prompt with the Steward's
-        // instructions.
-        let target = bindings.improver_target();
-        if params.get("templateRef").and_then(Value::as_str) != Some(target.template_ref()) {
-            return Err(CoreError::InvalidParams("templateRef".into()));
-        }
-        let agent_id = required_string(&params, "agentId")?;
-        if termloop_agents::executable_for(&agent_id).is_none() {
-            return Err(CoreError::AgentUnsupported);
-        }
-        let selection = interactive_agent_options(&params, &agent_id)?
-            .ok_or_else(|| CoreError::InvalidParams("agent launch options".into()))?;
-        let checkout_path = bindings.checkout_path().to_owned();
-        let cwd_identity =
-            termloop_platform::existing_directory_comparison_input(Path::new(&checkout_path))
-                .map_err(|_| CoreError::InvalidParams("cwd".into()))?;
-        self.ensure_launch_not_reserved(Path::new(&checkout_path))?;
-        let mcp_role = AgentMcpRole::Improver {
-            target: ImproverSessionTarget {
-                target_kind: match bindings.surface() {
-                    crate::AssistantPromptSurface::StewardInstructions => {
-                        ImproverSessionTargetKind::StewardInstructions
-                    }
-                    crate::AssistantPromptSurface::RoutineInstructions => {
-                        ImproverSessionTargetKind::RoutineInstructions
-                    }
-                    crate::AssistantPromptSurface::RoutineBuilder => {
-                        ImproverSessionTargetKind::RoutineBuilder
-                    }
-                    crate::AssistantPromptSurface::Playbook => ImproverSessionTargetKind::Playbook,
-                },
-                target_id: bindings.owner_id().map(str::to_owned),
-            },
-        };
-        let mut plan = self.plan_agent_launch_at(
-            project_id,
-            checkout_path,
-            agent_id,
-            Uuid::new_v4().to_string(),
-            mcp_role,
-        )?;
-        plan.cwd_identity = cwd_identity;
-        plan.set_account(self.resolve_agent_account(&plan.agent_id, params["accountId"].as_str())?);
-        plan.interactive_options = Some(selection.clone());
-        plan.improver_prompt_surface = Some(bindings.surface().wire().to_owned());
-        plan.improver_prompt_owner_id = bindings.owner_id().map(str::to_owned);
-        plan.improver_session_name = Some(bindings.session_name());
-        let (observation, mcp) = preview_transport_bindings(&plan);
-        let launch = termloop_invocation::improver_agent(
-            &plan.agent_id,
-            &plan.cwd,
-            &selection.model,
-            &selection.permission,
-            &selection.reasoning,
-            target,
-            termloop_invocation::AgentConversationLaunch::Fresh {
-                resume_ref: plan.resume_ref.as_ref(),
-            }
-            .in_account(plan.account.as_ref()),
-            observation,
-            mcp,
-        )
-        .map_err(invocation_error)?;
-        let delivered_preview = launch
-            .delivered_prompt()
-            .expect("improver launch has a delivered prompt")
-            .to_owned();
-        let manifest = launch.inspectable_manifest().clone();
-        plan.prepared_launch = Some(launch);
-        self.cache_quick_action_preview(plan, manifest, delivered_preview)
-    }
-
-    /// Inspects the Improve-with-agent launch for one application settings
-    /// entry. The entry is resolved before this call — a skill and a prompt are
-    /// read where they live, an MCP tool description comes from durable state —
-    /// and the request's own selector must name that exact entry.
-    pub fn preview_settings_improver(
-        &mut self,
-        params: Value,
-        entry: crate::SettingsImproverEntry,
-    ) -> Result<Value, CoreError> {
-        let project_id = required_string(&params, "projectId")?;
-        let bindings = params
-            .get("bindings")
-            .ok_or_else(|| CoreError::InvalidParams("bindings".into()))?;
-        if bindings.get("kind").and_then(Value::as_str) != Some(entry.kind.wire())
-            || bindings.get("id").and_then(Value::as_str) != Some(entry.id.as_str())
-        {
-            return Err(CoreError::InvalidParams("bindings".into()));
-        }
-        let version_target = entry.version_target();
-        let target = entry.improver_target();
-        // The template a caller names must be the one its own kind resolves to,
-        // so no request can pair a skill's prompt with an MCP tool description.
-        if params.get("templateRef").and_then(Value::as_str) != Some(target.template_ref()) {
-            return Err(CoreError::InvalidParams("templateRef".into()));
-        }
-        let agent_id = required_string(&params, "agentId")?;
-        if termloop_agents::executable_for(&agent_id).is_none() {
-            return Err(CoreError::AgentUnsupported);
-        }
-        let selection = interactive_agent_options(&params, &agent_id)?
-            .ok_or_else(|| CoreError::InvalidParams("agent launch options".into()))?;
-        let checkout_path = self.project_checkout_path(&project_id)?;
-        let cwd_identity =
-            termloop_platform::existing_directory_comparison_input(Path::new(&checkout_path))
-                .map_err(|_| CoreError::InvalidParams("cwd".into()))?;
-        self.ensure_launch_not_reserved(Path::new(&checkout_path))?;
-        let mcp_role = AgentMcpRole::Improver {
-            target: version_target.clone(),
-        };
-        let mut plan = self.plan_agent_launch_at(
-            project_id,
-            checkout_path,
-            agent_id,
-            Uuid::new_v4().to_string(),
-            mcp_role,
-        )?;
-        plan.cwd_identity = cwd_identity;
-        plan.set_account(self.resolve_agent_account(&plan.agent_id, params["accountId"].as_str())?);
-        plan.interactive_options = Some(selection.clone());
-        plan.settings_entry_kind = Some(entry.kind.wire().to_owned());
-        plan.settings_entry_id = version_target.target_id;
-        plan.improver_session_name = Some(entry.session_name());
-        let (observation, mcp) = preview_transport_bindings(&plan);
-        let launch = termloop_invocation::improver_agent(
-            &plan.agent_id,
-            &plan.cwd,
-            &selection.model,
-            &selection.permission,
-            &selection.reasoning,
-            target,
-            termloop_invocation::AgentConversationLaunch::Fresh {
-                resume_ref: plan.resume_ref.as_ref(),
-            }
-            .in_account(plan.account.as_ref()),
-            observation,
-            mcp,
-        )
-        .map_err(invocation_error)?;
-        let delivered_preview = launch
-            .delivered_prompt()
-            .expect("improver launch has a delivered prompt")
-            .to_owned();
-        let manifest = launch.inspectable_manifest().clone();
-        plan.prepared_launch = Some(launch);
-        self.cache_quick_action_preview(plan, manifest, delivered_preview)
-    }
-
-    /// Redeems a settings-improver preview ticket. The ticket is bound to the
-    /// exact Project, agent, selection, and entry that were inspected.
-    pub fn take_settings_improver_launch(
-        &mut self,
-        params: Value,
-    ) -> Result<AgentLaunchPlan, CoreError> {
-        let plan = self.take_improver_ticket(&params)?;
-        let binding = |name: &str| {
-            params
-                .get("bindings")
-                .and_then(|bindings| bindings.get(name))
-                .and_then(Value::as_str)
-        };
-        if binding("kind") != plan.settings_entry_kind.as_deref()
-            || binding("id") != plan.settings_entry_id.as_deref()
-        {
-            return Err(CoreError::InvalidParams("launchTicket".into()));
-        }
-        Ok(plan)
-    }
-
-    /// Redeems a prompt-improver preview ticket. The ticket is bound to the
-    /// exact Project, agent, selection, and prompt that were inspected.
-    pub fn take_assistant_prompt_improver_launch(
-        &mut self,
-        params: Value,
-    ) -> Result<AgentLaunchPlan, CoreError> {
-        let preview_plan = self.take_improver_ticket(&params)?;
-        let binding = |name: &str| {
-            params
-                .get("bindings")
-                .and_then(|bindings| bindings.get(name))
-                .and_then(Value::as_str)
-        };
-        if binding("surface") != preview_plan.improver_prompt_surface.as_deref()
-            || binding("ownerId") != preview_plan.improver_prompt_owner_id.as_deref()
-        {
-            return Err(CoreError::InvalidParams("launchTicket".into()));
-        }
-        Ok(preview_plan)
     }
 
     fn cache_quick_action_preview(
@@ -1359,8 +973,6 @@ impl CoreRuntime {
                         .map(|guard| guard.task_id.as_str())
                         != Some(task_id)
                 })
-            || params.get("historyHandle").and_then(Value::as_str)
-                != preview.plan.history_source_handle.as_deref()
             || params.get("workflowId").and_then(Value::as_str)
                 != preview
                     .plan
@@ -1898,13 +1510,6 @@ impl CoreRuntime {
         self.revalidate_step_helper_launch(plan)?;
         self.revalidate_workflow_launch(plan)?;
         self.revalidate_workflow_creator(plan)?;
-        self.validate_history_launch_plan(plan)?;
-        if plan.history_source_ref.is_some()
-            && (!plan.history_source_validated
-                || (plan.agent_id == "codex" && plan.provider_runtime.codex().is_none()))
-        {
-            return Err(CoreError::InvalidParams("historyHandle".into()));
-        }
         if let Some(source_session_id) = plan.fork_source_session_id.as_deref() {
             if self
                 .provider_history_repair_reservations
@@ -2018,11 +1623,8 @@ impl CoreRuntime {
                 }
             })
         });
-        let conversation = launch_conversation(
-            plan.fork_source_ref.as_ref(),
-            plan.history_source_ref.as_ref(),
-            plan.resume_ref.as_ref(),
-        );
+        let conversation =
+            launch_conversation(plan.fork_source_ref.as_ref(), plan.resume_ref.as_ref());
         let managed_worktree = plan.has_observed_managed_worktree();
         let launch = if let Some(launch) = plan.prepared_launch.take() {
             Ok(launch)
@@ -2163,10 +1765,7 @@ impl CoreRuntime {
             run_configuration_id: None,
             improver_target: improver_session_target(plan),
             ask_to_continuation: plan.ask_to_continuation.clone(),
-            resume_ref: plan
-                .history_source_ref
-                .clone()
-                .or_else(|| plan.resume_ref.clone()),
+            resume_ref: plan.resume_ref.clone(),
             resume_launch_guard: plan.task_guard.as_ref().map(|guard| {
                 termloop_domain::ResumeLaunchGuard {
                     task_id: guard.task_id.clone(),
@@ -2258,13 +1857,6 @@ impl CoreRuntime {
                 profile.clone(),
                 false,
             )
-        } else if let Some(moved_session_id) = plan.history_moved_session_id.as_deref() {
-            self.store.insert_session_moving_agent_descriptor(
-                &self.write_authority,
-                session.clone(),
-                moved_session_id,
-                remember_launch_selection,
-            )
         } else if remember_launch_selection {
             self.store
                 .insert_session_and_remember_agent_launch(&self.write_authority, session.clone())
@@ -2294,14 +1886,6 @@ impl CoreRuntime {
         }
         if let Some(runtime) = plan.provider_runtime.take_committed() {
             self.codex_runtimes.insert(session.id.clone(), runtime);
-        }
-        self.consume_history_handle(plan);
-        if let Some(moved_session_id) = plan.history_moved_session_id.as_deref() {
-            // Movability proved the moved Agent had no process-owning runtime.
-            let retired_runtime = self.retire_closed_session_runtime(moved_session_id);
-            debug_assert!(retired_runtime.is_none());
-            self.session_history
-                .forget_managed_session(moved_session_id);
         }
         Ok(AgentLaunchCommit {
             session: self.project_session(&session),
@@ -2434,11 +2018,6 @@ fn launch_session_name(plan: &AgentLaunchPlan) -> Option<String> {
                 .as_deref()
                 .map(|name| name.chars().take(SESSION_NAME_MAX_CHARS).collect())
         })
-        .or_else(|| {
-            plan.history_name
-                .as_deref()
-                .map(|name| name.chars().take(SESSION_NAME_MAX_CHARS).collect())
-        })
         .or_else(|| plan.fork_name.clone())
 }
 
@@ -2538,46 +2117,7 @@ fn improver_session_target(plan: &AgentLaunchPlan) -> Option<ImproverSessionTarg
             target_id: None,
         });
     }
-    if let Some(surface) = plan.improver_prompt_surface.as_deref() {
-        let target_kind = match surface {
-            "stewardInstructions" => ImproverSessionTargetKind::StewardInstructions,
-            "routineInstructions" => ImproverSessionTargetKind::RoutineInstructions,
-            "routineBuilder" => ImproverSessionTargetKind::RoutineBuilder,
-            "playbook" => ImproverSessionTargetKind::Playbook,
-            _ => return None,
-        };
-        return Some(ImproverSessionTarget {
-            target_kind,
-            target_id: plan.improver_prompt_owner_id.clone(),
-        });
-    }
-    if let (Some(kind), Some(id)) = (
-        plan.settings_entry_kind.as_deref(),
-        plan.settings_entry_id.as_ref(),
-    ) {
-        let target_kind = match kind {
-            "skill" => ImproverSessionTargetKind::SettingsSkill,
-            "prompt" => ImproverSessionTargetKind::SettingsPrompt,
-            "mcpTool" => ImproverSessionTargetKind::SettingsMcpTool,
-            _ => return None,
-        };
-        return Some(ImproverSessionTarget {
-            target_kind,
-            target_id: Some(id.clone()),
-        });
-    }
-    if let Some(configuration_id) = plan.improver_configuration_id.as_ref() {
-        return Some(ImproverSessionTarget {
-            target_kind: ImproverSessionTargetKind::RunConfiguration,
-            target_id: Some(configuration_id.clone()),
-        });
-    }
-    plan.improver_new_kind
-        .as_ref()
-        .map(|kind| ImproverSessionTarget {
-            target_kind: ImproverSessionTargetKind::NewRunConfiguration,
-            target_id: Some(kind.clone()),
-        })
+    None
 }
 
 fn quick_action_launch_session_name(quick_action: &QuickActionLaunch) -> Option<String> {
@@ -2712,20 +2252,16 @@ fn interactive_agent_options(
 /// carries the Session id Core assigned it.
 fn launch_conversation<'a>(
     fork_source_ref: Option<&'a ResumeRef>,
-    history_source_ref: Option<&'a ResumeRef>,
     resume_ref: Option<&'a ResumeRef>,
 ) -> termloop_invocation::AgentConversationLaunch<'a> {
-    match (fork_source_ref, history_source_ref) {
-        (Some(source_ref), _) => termloop_invocation::AgentConversationLaunch::Fork { source_ref },
-        (None, Some(resume_ref)) => {
-            termloop_invocation::AgentConversationLaunch::Resume { resume_ref }
-        }
-        (None, None) => termloop_invocation::AgentConversationLaunch::Fresh { resume_ref },
+    match fork_source_ref {
+        Some(source_ref) => termloop_invocation::AgentConversationLaunch::Fork { source_ref },
+        None => termloop_invocation::AgentConversationLaunch::Fresh { resume_ref },
     }
 }
 
 /// The observation and MCP bindings a preview-time composition passes to
-/// `invocation`. Quick Action and Improve-with-agent resolve the same pair from
+/// `invocation`. Quick Actions and creators resolve the same pair from
 /// the same plan, so it stays one derivation rather than two that can drift.
 fn preview_transport_bindings(
     plan: &AgentLaunchPlan,
@@ -2788,11 +2324,8 @@ fn resolve_interactive_agent_launch(
             Some(termloop_invocation::CODEX_APP_SERVER_RUNTIME_PLACEHOLDER),
         )
     });
-    let conversation = match plan.history_source_ref.as_ref() {
-        Some(resume_ref) => termloop_invocation::AgentConversationLaunch::Resume { resume_ref },
-        None => termloop_invocation::AgentConversationLaunch::Fresh {
-            resume_ref: plan.resume_ref.as_ref(),
-        },
+    let conversation = termloop_invocation::AgentConversationLaunch::Fresh {
+        resume_ref: plan.resume_ref.as_ref(),
     };
     let mcp = plan.mcp_token.as_ref().and_then(|token| {
         plan.observation_transport

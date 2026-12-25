@@ -1331,10 +1331,6 @@ mod tests {
             "skill.definitionCreate",
             "skill.packageGet",
             "skill.packageCreate",
-            "contextBank.catalogGet",
-            "contextBank.fileGet",
-            "contextBank.fileSave",
-            "contextBank.siblingConflictResolve",
         ] {
             assert!(scope_allows_method(ClientScope::Full, method));
             assert!(!scope_allows_method(ClientScope::ReadOnly, method));

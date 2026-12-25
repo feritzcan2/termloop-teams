@@ -4,7 +4,6 @@ mod agent_fork_settings;
 pub mod companion_integrations;
 mod configuration_version;
 mod container_engine;
-mod context_bank;
 mod error;
 pub mod github_app;
 pub mod mcp_settings;
@@ -16,7 +15,6 @@ mod project_run_environment;
 mod restart;
 mod run_configuration;
 mod server_health;
-mod settings_improvement;
 mod signed_in_accounts;
 mod skills;
 pub mod slack;
@@ -26,18 +24,14 @@ pub use outside_tools::{
     without_outside_instructions,
 };
 pub use signed_in_accounts::{PRIVATE_ADDRESS_REFUSED, SignedInAccounts};
-mod team_agents;
-mod workflow;
-pub use run_configuration::RunConfigurationImproverBindings;
 mod runtime;
 pub mod session_launch;
 pub mod task_worktree;
+mod team_agents;
+mod workflow;
 
 pub use companion_integrations::assistant_reset::ProjectAssistantResetCommit;
 pub use companion_integrations::assistant_session::ConfirmedStewardWake;
-pub use companion_integrations::prompt_improvement::{
-    AssistantPromptImproverBindings, AssistantPromptSurface,
-};
 pub use companion_integrations::steward::{
     AssistantAvailability, StewardConfigurationUpdate, StewardTaskAgentAssignmentState,
     StewardTaskAgentStartPlan,
@@ -49,9 +43,6 @@ pub use configuration_version::{
 pub use container_engine::for_agent::{CONTAINER_READ_TOOLS, ContainerFacts};
 pub use container_engine::resize::{BeforeStop, EngineResize, ResizeRange, ResizeRefusal};
 pub use container_engine::{ContainerEngineView, ContainerEngineWatch};
-pub use context_bank::{
-    ContextBankCatalogPlan, ContextBankFilePlan, ContextBankSiblingConflictPlan,
-};
 pub use error::{
     AgentForkUnavailableReason, CoreError, ProjectDeleteBlocker,
     ProviderHistoryRepairUnavailableReason, TaskAgentStartStage, TaskAgentStartSuggestedAction,
@@ -121,7 +112,6 @@ pub use session_launch::{
     ObservedAgentResumeFailure, ObservedTaskWorktreeLaunch, StewardProjectAgentRequest,
     TaskWorktreeLaunchPlan,
 };
-pub use settings_improvement::{SettingsImproverEntry, settings_entry_kind};
 pub use skills::{SkillCatalogPlan, SkillDeploymentAgent, SkillDeploymentPlan};
 pub use task_source::{
     ChangeHistoryCount, ChangePair, ChangePullRequestObservation, FollowedTaskChange,
@@ -170,7 +160,6 @@ pub use termloop_domain::{ImproverSessionTarget, ImproverSessionTargetKind};
 pub use termloop_domain::{PlaybookCriterionCheck, PlaybookCriterionStatus};
 pub use termloop_domain::{PlaybookExitProblem, PlaybookExitProblemKind, PlaybookStepAnswer};
 pub use termloop_invocation::REPOSITORY_ACTION_TOOLS;
-pub use termloop_invocation::SettingsEntryKind;
 /// Integration status probes and the daemon-held Azure DevOps PAT handle.
 /// Probes are blocking CLI work and run outside the serialized core lock.
 pub use termloop_providers::{
@@ -885,7 +874,6 @@ impl CoreRuntime {
             run_runtimes: HashMap::new(),
             claude_turn_watches: HashMap::new(),
         };
-        runtime.reconcile_expired_deleted_sessions();
         runtime.reconcile_task_archive_operations();
         runtime.reconcile_task_worktree_operations();
         runtime.reconcile_task_worktree_cleanup_operations();

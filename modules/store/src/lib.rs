@@ -26,13 +26,13 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use termloop_domain::{
     AgentConversationReadiness, AgentConversationReadinessRecord, CompanionMessage,
-    ConfigurationVersion, ConfigurationVersionSelection, DeletedSessionRecord, DurableAgentPlan,
-    IssueLink, ManagedWorktreeProof, McpToolDescriptionOverride, PlaybookConfiguration,
-    PlaybookStepProgress, ProjectRecord, ProjectTaskAutomationConfiguration, RunConfiguration,
-    RunSetupMark, SavedAgentLaunchSelection, SessionRecord, StewardConfiguration,
-    StewardConversationRef, TaskArchiveOperation, TaskArchiveSuspension, TaskBranchBinding,
-    TaskBranchSet, TaskRecord, TaskSourceConfiguration, TaskWorktreeBinding, TrackerConfiguration,
-    WorkflowConfiguration, WorkflowExecution, WorktreeCleanupOperation, WorktreeCleanupReceipt,
+    ConfigurationVersion, ConfigurationVersionSelection, DurableAgentPlan, IssueLink,
+    ManagedWorktreeProof, McpToolDescriptionOverride, PlaybookConfiguration, PlaybookStepProgress,
+    ProjectRecord, ProjectTaskAutomationConfiguration, RunConfiguration, RunSetupMark,
+    SavedAgentLaunchSelection, SessionRecord, StewardConfiguration, StewardConversationRef,
+    TaskArchiveOperation, TaskArchiveSuspension, TaskBranchBinding, TaskBranchSet, TaskRecord,
+    TaskSourceConfiguration, TaskWorktreeBinding, TrackerConfiguration, WorkflowConfiguration,
+    WorkflowExecution, WorktreeCleanupOperation, WorktreeCleanupReceipt,
     WorktreeProvisioningOperation, WorktreeRepairOperation, WorktreeRepairReceipt,
     WorktreeStaleResolutionOperation, WorktreeStaleResolutionReceipt,
 };
@@ -244,8 +244,6 @@ struct CurrentState {
     #[serde(default)]
     agent_conversation_readiness: Vec<AgentConversationReadinessRecord>,
     sessions: Vec<SessionRecord>,
-    #[serde(default)]
-    deleted_sessions: Vec<DeletedSessionRecord>,
     /// Runs this change takes out of the state. Never part of the document.
     #[serde(skip)]
     pending_runs: run_history::Pending,
@@ -325,7 +323,6 @@ impl Default for CurrentState {
             agent_plans: vec![],
             agent_conversation_readiness: vec![],
             sessions: vec![],
-            deleted_sessions: vec![],
             pending_runs: Default::default(),
         }
     }
@@ -509,9 +506,6 @@ impl Store {
     }
     pub fn sessions(&self) -> &[SessionRecord] {
         &self.state.sessions
-    }
-    pub fn deleted_sessions(&self) -> &[DeletedSessionRecord] {
-        &self.state.deleted_sessions
     }
     pub fn agent_plans(&self) -> &[DurableAgentPlan] {
         &self.state.agent_plans

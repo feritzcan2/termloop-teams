@@ -61,7 +61,7 @@ impl CoreRuntime {
             .filter_map(|session_id| self.retire_closed_session_runtime(session_id))
             .collect::<Vec<_>>();
         self.preview_tickets
-            .invalidate_assistant_reset(project_id, &session_id_set);
+            .invalidate_assistant_reset(&session_id_set);
         self.retain_current_tracker_runtime();
 
         Ok(ProjectAssistantResetCommit {

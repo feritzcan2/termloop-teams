@@ -26,6 +26,10 @@ pub(super) fn decode_state(bytes: &[u8]) -> Result<(CurrentState, bool), StoreEr
         .configuration_versions
         .retain(|version| version.in_history || active.contains(version.id.as_str()));
     repaired |= before != state.configuration_versions.len();
+    // Profiles of permanently closed sessions have no remaining owner.
+    let before = state.session_agent_profiles.len();
+    super::records::agent_library::prune_session_profiles(&mut state);
+    repaired |= before != state.session_agent_profiles.len();
     validate_current_state(&state)?;
     Ok((state, repaired))
 }

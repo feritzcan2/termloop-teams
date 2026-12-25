@@ -7,7 +7,6 @@ pub(crate) mod agent_work;
 pub(crate) mod change_history;
 mod companion;
 pub(crate) mod configuration_version;
-mod deleted_session;
 pub(crate) mod environment_automation;
 pub(crate) mod environment_setup;
 pub(crate) mod issue_link;

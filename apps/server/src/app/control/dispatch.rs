@@ -25,24 +25,19 @@ use super::handlers::{
     bind_task_branch, cleanup_task_worktree, close_session, close_task, create_skill_definition,
     create_skill_package, delete_project, delete_steward_configuration,
     dismiss_task_worktree_provisioning, dismiss_task_worktree_repair, fork_agent_session,
-    get_context_bank_catalog, get_context_bank_file, get_skill_catalog, get_skill_definition,
-    get_skill_package, git_host_pull_request_change_list, git_host_pull_request_diff,
-    git_host_pull_request_list, inspect_task_worktree_cleanup, inspect_task_worktree_repair,
-    launch_agent_session, launch_assistant_prompt_improver, launch_project_run,
-    launch_run_configuration_improver, launch_settings_improver, launch_task_run,
-    launch_task_session, list_deleted_sessions, preview_agent_session,
-    preview_assistant_prompt_improver, preview_project_workflow_session,
-    preview_resume_agent_session, preview_run_configuration_improver, preview_settings_improver,
-    preview_task_agent_session, preview_task_workflow_session, project_list_local_branches,
-    project_worktree_change_list, project_worktree_diff, project_worktree_pre_image,
-    project_worktree_summary, provision_task_worktree, read_session_conversation,
-    recreate_reopened_task_worktree, repair_provider_history, repair_task_worktree,
-    resolve_context_bank_sibling_conflict, resolve_stale_task_worktree, restart_agent_session,
-    restore_deleted_session, resume_agent_session, save_context_bank_file, save_skill_definition,
-    set_skill_deployment, set_steward_configuration, switch_agent_session_account,
-    task_branch_commit_change_list, task_branch_commit_diff, task_branch_commit_list,
-    task_branch_commit_pre_image, task_branch_commit_summary_list, task_worktree_change_list,
-    task_worktree_diff, task_worktree_pre_image, terminate_session,
+    get_skill_catalog, get_skill_definition, get_skill_package, git_host_pull_request_change_list,
+    git_host_pull_request_diff, git_host_pull_request_list, inspect_task_worktree_cleanup,
+    inspect_task_worktree_repair, launch_agent_session, launch_project_run, launch_task_run,
+    launch_task_session, preview_agent_session, preview_project_workflow_session,
+    preview_resume_agent_session, preview_task_agent_session, preview_task_workflow_session,
+    project_list_local_branches, project_worktree_change_list, project_worktree_diff,
+    project_worktree_pre_image, project_worktree_summary, provision_task_worktree,
+    read_session_conversation, recreate_reopened_task_worktree, repair_provider_history,
+    repair_task_worktree, resolve_stale_task_worktree, restart_agent_session, resume_agent_session,
+    save_skill_definition, set_skill_deployment, set_steward_configuration,
+    switch_agent_session_account, task_branch_commit_change_list, task_branch_commit_diff,
+    task_branch_commit_list, task_branch_commit_pre_image, task_branch_commit_summary_list,
+    task_worktree_change_list, task_worktree_diff, task_worktree_pre_image, terminate_session,
 };
 use super::{
     ClientScope, ConnectionOrigin, constant_time_equal, origin_allows_method, scope_allows_method,
@@ -880,12 +875,6 @@ async fn dispatch_inner(
             "skill.definitionCreate" => create_skill_definition(request.params, state).await,
             "skill.packageGet" => get_skill_package(request.params, state).await,
             "skill.packageCreate" => create_skill_package(request.params, state).await,
-            "contextBank.catalogGet" => get_context_bank_catalog(request.params, state).await,
-            "contextBank.fileGet" => get_context_bank_file(request.params, state).await,
-            "contextBank.fileSave" => save_context_bank_file(request.params, state).await,
-            "contextBank.siblingConflictResolve" => {
-                resolve_context_bank_sibling_conflict(request.params, state).await
-            }
             "system.shutdown" => {
                 // Reply success first: the notifier is scheduled behind a
                 // short grace delay so the response reaches the requesting
@@ -1559,20 +1548,6 @@ async fn dispatch_inner(
             "agent.creatorLaunch" => {
                 super::handlers::launch_agent_creator(request.params, state).await
             }
-            "runConfiguration.improvePreview" => {
-                preview_run_configuration_improver(request.params, state).await
-            }
-            "runConfiguration.improveLaunch" => {
-                launch_run_configuration_improver(request.params, state).await
-            }
-            "assistantPrompt.improvePreview" => {
-                preview_assistant_prompt_improver(request.params, state).await
-            }
-            "assistantPrompt.improveLaunch" => {
-                launch_assistant_prompt_improver(request.params, state).await
-            }
-            "settings.improvePreview" => preview_settings_improver(request.params, state).await,
-            "settings.improveLaunch" => launch_settings_improver(request.params, state).await,
             "configuration.versionRestore" => {
                 restore_configuration_version(request.params, state).await
             }
@@ -1617,8 +1592,6 @@ async fn dispatch_inner(
             "session.jiraTaskProposalRespond" => {
                 super::jira_task_proposal::respond(request.params, state).await
             }
-            "session.listDeleted" => list_deleted_sessions(request.params, state).await,
-            "session.restoreDeleted" => restore_deleted_session(request.params, state).await,
             "session.close" => close_session(request.params, state).await,
             "task.bindBranch" => bind_task_branch(request.params, state).await,
             "task.provisionWorktree" => provision_task_worktree(request.params, state).await,

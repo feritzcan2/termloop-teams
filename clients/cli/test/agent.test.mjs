@@ -100,8 +100,6 @@ test("parses agent commands in the grouped style and maps them to the existing m
   assert.equal(methodFor(parseArgs(["agent", "status"], {}).command), "agent.authStatusList");
   assert.equal(methodFor(parseArgs(["agent", "install", "--agent", "codex"], {}).command), "agent.install");
   assert.equal(methodFor(parseArgs(["agent", "logout", "--agent", "codex"], {}).command), "agent.authLogout");
-  // The pre-existing session launcher keeps its name.
-  assert.equal(methodFor(parseArgs(["agent-launch", "--project", "p", "--cwd", "/", "--agent", "claude", "--ticket", "t"], {}).command), "session.launchAgent");
   assert.deepEqual(parseAgentArgs("agent-login", ["--agent", "codex", "--code-stdin"]).codeFromStdin, true);
   assert.throws(() => parseAgentArgs("agent-login", ["--agent", "gemini"]), /claude or codex/);
   assert.throws(() => parseAgentArgs("agent-install", ["--agent", "claude", "--code-stdin"]), /only for agent login/);

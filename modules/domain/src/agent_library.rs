@@ -94,7 +94,7 @@ impl AgentLibrary {
 }
 
 /// Immutable instructions for the current logical Session, retained across
-/// library edits and the existing Deleted Agent recycle bin.
+/// library edits until the Session closes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SessionAgentProfile {
     pub session_id: String,

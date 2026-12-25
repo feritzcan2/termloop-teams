@@ -1035,7 +1035,6 @@ mod tests {
         let (observation, mcp) = super::super::preview_transport_bindings(plan);
         let conversation = super::super::launch_conversation(
             plan.fork_source_ref.as_ref(),
-            plan.history_source_ref.as_ref(),
             plan.resume_ref.as_ref(),
         );
         super::super::playbook_evaluation::playbook_evaluator_launch(

@@ -44,14 +44,7 @@ impl PreviewTicketRuntime {
 
     /// Assistant reset has a narrower scope than Project deletion. Ordinary
     /// launches and Task archives remain usable.
-    pub(crate) fn invalidate_assistant_reset(
-        &mut self,
-        project_id: &str,
-        session_ids: &HashSet<String>,
-    ) {
-        self.quick_action.retain(|ticket| {
-            ticket.project_id() != project_id || !ticket.is_assistant_prompt_improver()
-        });
+    pub(crate) fn invalidate_assistant_reset(&mut self, session_ids: &HashSet<String>) {
         self.agent_resume
             .retain(|ticket| !session_ids.contains(ticket.session_id()));
     }

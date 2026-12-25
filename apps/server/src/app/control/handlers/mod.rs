@@ -1,23 +1,16 @@
-mod context_bank;
 mod git_host;
 mod github_app;
 mod integration;
 mod package_registry;
 mod project;
 mod project_clone;
-mod prompt_improvement;
 mod session;
-mod settings_improvement;
 mod skills;
 mod slack;
 mod steward;
 mod task_close;
 mod workflow;
 mod worktree;
-pub(super) use context_bank::{
-    get_context_bank_catalog, get_context_bank_file, resolve_context_bank_sibling_conflict,
-    save_context_bank_file,
-};
 pub(in crate::app) use git_host::{
     git_host_project_repository, git_host_pull_request_change_list, git_host_pull_request_diff,
     git_host_pull_request_list, git_host_pull_request_list_background,
@@ -36,16 +29,12 @@ pub(super) use package_registry::package_registry;
 pub(super) use project::delete_project;
 pub(in crate::app) use project_clone::ProjectCloneGate;
 pub(super) use project_clone::clone_github_project;
-pub(super) use prompt_improvement::{
-    launch_assistant_prompt_improver, preview_assistant_prompt_improver,
-};
 pub(in crate::app) use session::{backfill_agent_activity, reconcile_agent_resumes_after_start};
 pub(super) use session::{
     close_session, fork_agent_session, launch_agent_creator, launch_agent_session,
-    launch_run_configuration_improver, launch_workflow_creator, list_deleted_sessions,
-    preview_agent_creator, preview_agent_session, preview_resume_agent_session,
-    preview_run_configuration_improver, preview_workflow_creator, read_session_conversation,
-    repair_provider_history, restart_agent_session, restore_deleted_session, resume_agent_session,
+    launch_workflow_creator, preview_agent_creator, preview_agent_session,
+    preview_resume_agent_session, preview_workflow_creator, read_session_conversation,
+    repair_provider_history, restart_agent_session, resume_agent_session,
     switch_agent_session_account,
 };
 pub(in crate::app) use session::{launch_playbook_evaluation_fork, terminate_session};
@@ -53,7 +42,6 @@ pub(in crate::app) use session::{
     launch_project_run, launch_task_run, launch_task_session, preview_steward_task_agent_session,
     preview_task_agent_session,
 };
-pub(super) use settings_improvement::{launch_settings_improver, preview_settings_improver};
 pub(in crate::app::control) use skills::platform_scope;
 pub(super) use skills::{
     create_skill_definition, create_skill_package, get_skill_catalog, get_skill_definition,
@@ -62,9 +50,7 @@ pub(super) use skills::{
 pub(super) use slack::slack;
 pub(super) use steward::{delete_steward_configuration, set_steward_configuration};
 pub(in crate::app) use steward::{launch_current_steward, schedule_current_steward};
-pub(in crate::app) use task_close::{
-    close_task, recreate_deleted_session_worktree, recreate_reopened_task_worktree,
-};
+pub(in crate::app) use task_close::{close_task, recreate_reopened_task_worktree};
 pub(in crate::app) use workflow::launch_automated_task_workflow;
 pub(super) use workflow::{preview_project_workflow_session, preview_task_workflow_session};
 pub(super) use worktree::{

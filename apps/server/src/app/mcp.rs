@@ -1263,25 +1263,23 @@ async fn refresh_managed_session_history(
     project_id: &str,
     state: &AppState,
 ) -> Result<(), termloop_core::CoreError> {
-    let outcome = state.core.lock().await.plan_session_history_list(json!({
-        "projectId": project_id,
-        "force": true,
-        "fillCache": true,
-    }))?;
-    if let termloop_core::session_launch::SessionHistoryListPlanOutcome::Observe(plan) = outcome {
-        let cancellation = Arc::new(AtomicBool::new(false));
-        let _cancel_on_drop = McpHistoryScanCancellation(cancellation.clone());
-        let observed = tokio::task::spawn_blocking(move || plan.observe(&cancellation))
-            .await
-            .map_err(|error| {
-                termloop_core::CoreError::Terminal(format!("Agent transcript scan failed: {error}"))
-            })?;
-        state
-            .core
-            .lock()
-            .await
-            .complete_session_history_list(observed)?;
-    }
+    let plan = state
+        .core
+        .lock()
+        .await
+        .plan_managed_history_scan(project_id)?;
+    let cancellation = Arc::new(AtomicBool::new(false));
+    let _cancel_on_drop = McpHistoryScanCancellation(cancellation.clone());
+    let observed = tokio::task::spawn_blocking(move || plan.observe(&cancellation))
+        .await
+        .map_err(|error| {
+            termloop_core::CoreError::Terminal(format!("Agent transcript scan failed: {error}"))
+        })?;
+    state
+        .core
+        .lock()
+        .await
+        .complete_managed_history_scan(observed)?;
     Ok(())
 }
 

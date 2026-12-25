@@ -13,8 +13,6 @@ import {
   type ProjectCreateParams,
   type ProjectDeleteParams,
   type ProjectUpdateDetailsParams,
-  type SessionLaunchAgentParams,
-  type SessionResumeAgentParams,
   type SessionCloseParams,
   type SessionForkAgentParams,
   type SessionTerminateParams,
@@ -38,7 +36,7 @@ import { interruptSignal, readHiddenLine, readPipedLine, sleep, stdinIsTty, writ
 import { TEAMS_COMMANDS, TEAMS_GROUPS, isTeamsCommand, TEAMS_METHODS, examplePlaybookText, parseTeamsArgs, plain, runTeams, safeJson, type TeamsCommand, type TeamsParams } from "./teams.js";
 
 type ServiceCommand = `service-${DaemonServiceAction}`;
-type CliCommand = TeamsCommand | AgentCommand | "version" | "capabilities" | "ping" | "access-status" | "access-enable" | "access-disable" | "access-pair" | "access-list" | "access-revoke" | "access-browser" | ServiceCommand | "project-create" | "project-list" | "project-update" | "project-delete" | "pr-list" | "task-list" | "task-inspect-archive" | "task-archive" | "task-abandon-archive" | "task-restore" | "task-archived-context" | "task-bind-branch" | "task-provision-worktree" | "task-inspect-cleanup" | "task-cleanup" | "agent-launch" | "session-list" | "session-terminate" | "session-resume" | "session-fork" | "session-close";
+type CliCommand = TeamsCommand | AgentCommand | "version" | "capabilities" | "ping" | "access-status" | "access-enable" | "access-disable" | "access-pair" | "access-list" | "access-revoke" | "access-browser" | ServiceCommand | "project-create" | "project-list" | "project-update" | "project-delete" | "pr-list" | "task-list" | "task-inspect-archive" | "task-archive" | "task-abandon-archive" | "task-restore" | "task-archived-context" | "task-bind-branch" | "task-provision-worktree" | "task-inspect-cleanup" | "task-cleanup" | "session-list" | "session-terminate" | "session-fork" | "session-close";
 type CliBase = {
   json: boolean;
   url: string | undefined;
@@ -66,8 +64,6 @@ export type CliOptions =
   | (CliBase & { command: "task-provision-worktree"; params: TaskProvisionWorktreeParams })
   | (CliBase & { command: "task-inspect-cleanup"; params: TaskInspectWorktreeCleanupParams })
   | (CliBase & { command: "task-cleanup"; params: TaskCleanupWorktreeParams })
-  | (CliBase & { command: "agent-launch"; params: SessionLaunchAgentParams })
-  | (CliBase & { command: "session-resume"; params: SessionResumeAgentParams })
   | (CliBase & { command: "session-fork"; params: SessionForkAgentParams })
   | (CliBase & { command: "session-close"; params: SessionCloseParams })
   | (CliBase & { command: "session-terminate"; params: SessionTerminateParams });
@@ -79,9 +75,9 @@ export function parseArgs(argv: string[], env: NodeJS.ProcessEnv): CliOptions {
   const command = (grouped && positional[1]
     ? `${positional[0]}-${positional[1]}`
     : positional[0]) as CliCommand | undefined;
-  const commands: CliCommand[] = ["version", "capabilities", "ping", "access-status", "access-enable", "access-disable", "access-pair", "access-list", "access-revoke", "access-browser", "service-install", "service-start", "service-stop", "service-status", "service-uninstall", "project-create", "project-list", "project-update", "project-delete", "pr-list", "task-list", "task-inspect-archive", "task-archive", "task-abandon-archive", "task-restore", "task-archived-context", "task-bind-branch", "task-provision-worktree", "task-inspect-cleanup", "task-cleanup", "agent-launch", "session-list", "session-terminate", "session-resume", "session-fork", "session-close", ...TEAMS_COMMANDS, ...AGENT_COMMANDS];
+  const commands: CliCommand[] = ["version", "capabilities", "ping", "access-status", "access-enable", "access-disable", "access-pair", "access-list", "access-revoke", "access-browser", "service-install", "service-start", "service-stop", "service-status", "service-uninstall", "project-create", "project-list", "project-update", "project-delete", "pr-list", "task-list", "task-inspect-archive", "task-archive", "task-abandon-archive", "task-restore", "task-archived-context", "task-bind-branch", "task-provision-worktree", "task-inspect-cleanup", "task-cleanup", "session-list", "session-terminate", "session-fork", "session-close", ...TEAMS_COMMANDS, ...AGENT_COMMANDS];
   if (!command || !commands.includes(command)) {
-    throw new Error("usage: termloopctl <version|capabilities|ping|access <status|enable|disable|pair|list|revoke|browser>|service <install|start|stop|status|uninstall>|project-create|project-list|project-update|project-delete|pr-list|task-list|task-inspect-archive|task-archive|task-abandon-archive|task-restore|task-archived-context|task-bind-branch|task-provision-worktree|task-inspect-cleanup|task-cleanup|agent-launch|session-list|session-terminate|session-resume|session-fork|session-close|source <create|update|list|delete|refresh>|playbook <apply|show|runtime>|evaluator <show|set|clear>|teams status|developers|work <start|list|cancel>|agent <status|install|login|logout>> [options]");
+    throw new Error("usage: termloopctl <version|capabilities|ping|access <status|enable|disable|pair|list|revoke|browser>|service <install|start|stop|status|uninstall>|project-create|project-list|project-update|project-delete|pr-list|task-list|task-inspect-archive|task-archive|task-abandon-archive|task-restore|task-archived-context|task-bind-branch|task-provision-worktree|task-inspect-cleanup|task-cleanup|session-list|session-terminate|session-fork|session-close|source <create|update|list|delete|refresh>|playbook <apply|show|runtime>|evaluator <show|set|clear>|teams status|developers|work <start|list|cancel>|agent <status|install|login|logout>> [options]");
   }
   const option = (name: string) => {
     const index = argv.indexOf(name);
@@ -211,9 +207,7 @@ export function parseArgs(argv: string[], env: NodeJS.ProcessEnv): CliOptions {
       },
     };
   }
-  if (command === "agent-launch") return { ...base, command, params: { projectId: required("--project"), cwd: required("--cwd"), agentId: required("--agent"), launchTicket: required("--ticket") } };
   if (command === "session-terminate") return { ...base, command, params: { sessionId: required("--session") } };
-  if (command === "session-resume") return { ...base, command, params: { sessionId: required("--session"), launchTicket: required("--ticket") } };
   if (command === "session-fork") return { ...base, command, params: { sessionId: required("--session") } };
   if (command === "session-close") return { ...base, command, params: { sessionId: required("--session") } };
   return { ...base, command, params: {} };
@@ -235,7 +229,7 @@ export function methodFor(command: CliOptions["command"]): Method {
     "task-provision-worktree": "task.provisionWorktree",
     "task-inspect-cleanup": "task.inspectWorktreeCleanup",
     "task-cleanup": "task.cleanupWorktree",
-    "agent-launch": "session.launchAgent", "session-list": "session.list", "session-terminate": "session.terminate", "session-resume": "session.resumeAgent", "session-fork": "session.forkAgent", "session-close": "session.close"
+    "session-list": "session.list", "session-terminate": "session.terminate", "session-fork": "session.forkAgent", "session-close": "session.close"
   };
   if (isAgentCommand(command)) return AGENT_METHODS[command];
   if (isTeamsCommand(command)) {
@@ -419,10 +413,8 @@ async function callForOptions(client: TermLoopControlClient, options: CliOptions
     case "task-provision-worktree": return client.call("task.provisionWorktree", options.params);
     case "task-inspect-cleanup": return client.call("task.inspectWorktreeCleanup", options.params);
     case "task-cleanup": return client.call("task.cleanupWorktree", options.params);
-    case "agent-launch": return client.call("session.launchAgent", options.params);
     case "session-list": return client.call("session.list");
     case "session-terminate": return client.call("session.terminate", options.params);
-    case "session-resume": return client.call("session.resumeAgent", options.params);
     case "session-fork": return client.call("session.forkAgent", options.params);
     case "session-close": return client.call("session.close", options.params);
   }

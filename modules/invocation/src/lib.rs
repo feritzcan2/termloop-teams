@@ -142,56 +142,6 @@ const QUICK_ACTION_TEMPLATE: PromptTemplate = PromptTemplate {
     authored_body: include_str!("../../../resources/prompts/builtin.quick-action.free-prompt.md"),
 };
 
-const IMPROVER_RUN_CONFIGURATION_TEMPLATE: PromptTemplate = PromptTemplate {
-    id: "builtin.improver.run-configuration",
-    version: 6,
-    authored_body: include_str!("../../../resources/prompts/builtin.improver.run-configuration.md"),
-};
-
-const IMPROVER_RUN_CONFIGURATION_NEW_TEMPLATE: PromptTemplate = PromptTemplate {
-    id: "builtin.improver.run-configuration-new",
-    version: 7,
-    authored_body: include_str!(
-        "../../../resources/prompts/builtin.improver.run-configuration-new.md"
-    ),
-};
-
-const IMPROVER_STEWARD_INSTRUCTIONS_TEMPLATE: PromptTemplate = PromptTemplate {
-    id: "builtin.improver.steward-instructions",
-    version: 8,
-    authored_body: include_str!(
-        "../../../resources/prompts/builtin.improver.steward-instructions.md"
-    ),
-};
-
-const IMPROVER_SKILL_DEFINITION_TEMPLATE: PromptTemplate = PromptTemplate {
-    id: "builtin.improver.skill-definition",
-    version: 4,
-    authored_body: include_str!("../../../resources/prompts/builtin.improver.skill-definition.md"),
-};
-
-const IMPROVER_PROMPT_ASSET_TEMPLATE: PromptTemplate = PromptTemplate {
-    id: "builtin.improver.prompt-asset",
-    version: 4,
-    authored_body: include_str!("../../../resources/prompts/builtin.improver.prompt-asset.md"),
-};
-
-const IMPROVER_MCP_TOOL_DESCRIPTION_TEMPLATE: PromptTemplate = PromptTemplate {
-    id: "builtin.improver.mcp-tool-description",
-    version: 4,
-    authored_body: include_str!(
-        "../../../resources/prompts/builtin.improver.mcp-tool-description.md"
-    ),
-};
-
-const IMPROVER_ROUTINE_INSTRUCTIONS_TEMPLATE: PromptTemplate = PromptTemplate {
-    id: "builtin.improver.routine-instructions",
-    version: 13,
-    authored_body: include_str!(
-        "../../../resources/prompts/builtin.improver.routine-instructions.md"
-    ),
-};
-
 const AGENT_CREATOR_TEMPLATE: PromptTemplate = PromptTemplate {
     id: "builtin.builder.agent",
     version: 1,
@@ -202,25 +152,6 @@ const WORKFLOW_CREATOR_TEMPLATE: PromptTemplate = PromptTemplate {
     id: "builtin.builder.workflow",
     version: 2,
     authored_body: include_str!("../../../resources/prompts/builtin.builder.workflow.md"),
-};
-
-const ROUTINE_BUILDER_TEMPLATE: PromptTemplate = PromptTemplate {
-    id: "builtin.builder.routine",
-    version: 12,
-    authored_body: include_str!("../../../resources/prompts/builtin.builder.routine.md"),
-};
-
-const PLAYBOOK_BUILDER_TEMPLATE: PromptTemplate = PromptTemplate {
-    id: "builtin.builder.playbook",
-    version: 40,
-    authored_body: include_str!("../../../resources/prompts/builtin.builder.playbook.md"),
-};
-
-/// The part of the Playbook Builder's prompt only a Teams daemon delivers.
-const PLAYBOOK_BUILDER_TEAMS_TEMPLATE: PromptTemplate = PromptTemplate {
-    id: "builtin.builder.playbook-teams",
-    version: 1,
-    authored_body: include_str!("../../../resources/prompts/builtin.builder.playbook-teams.md"),
 };
 
 const STEWARD_EXECUTOR_TEMPLATE: PromptTemplate = PromptTemplate {
@@ -328,18 +259,8 @@ pub fn prompt_templates() -> &'static [PromptTemplate] {
         profiles::EDGE_CASE_HUNTER_TEMPLATE,
         profiles::TEST_GAP_FINDER_TEMPLATE,
         profiles::ARCHITECTURE_BOUNDARY_REVIEWER_TEMPLATE,
-        IMPROVER_RUN_CONFIGURATION_TEMPLATE,
-        IMPROVER_RUN_CONFIGURATION_NEW_TEMPLATE,
-        IMPROVER_STEWARD_INSTRUCTIONS_TEMPLATE,
-        IMPROVER_SKILL_DEFINITION_TEMPLATE,
-        IMPROVER_PROMPT_ASSET_TEMPLATE,
-        IMPROVER_MCP_TOOL_DESCRIPTION_TEMPLATE,
-        IMPROVER_ROUTINE_INSTRUCTIONS_TEMPLATE,
-        ROUTINE_BUILDER_TEMPLATE,
         AGENT_CREATOR_TEMPLATE,
         WORKFLOW_CREATOR_TEMPLATE,
-        PLAYBOOK_BUILDER_TEMPLATE,
-        PLAYBOOK_BUILDER_TEAMS_TEMPLATE,
         TASK_EVIDENCE_POLICY_TEMPLATE,
         STEWARD_EXECUTOR_TEMPLATE,
         ROUTINE_TRACKER_TEMPLATE,
@@ -741,100 +662,10 @@ fn quick_action_template() -> Result<&'static PromptTemplate, InvocationError> {
     Ok(template)
 }
 
-/// One improvable TermLoop surface an "Improve with agent" launch is bound to.
-///
-/// Each variant resolves its own visible template, so the delivered
-/// instructions describe that exact surface — how to verify it, what its
-/// fields mean, what must never be proposed — instead of a generic
-/// "edit this configuration" prompt. Adding an improvable surface means adding
-/// a variant and its asset here, never composing instructions at a call site.
-/// Which application-settings catalog an entry improver is aimed at. A skill
-/// and a prompt are files the improver edits itself; an MCP tool description is
-/// daemon state, so that improver saves through its own narrow MCP profile.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SettingsEntryKind {
-    Skill,
-    Prompt,
-    McpTool,
-}
-
-impl SettingsEntryKind {
-    /// The contract value for this kind. A selector and a resolved entry are
-    /// compared on it, so one spelling serves both sides.
-    pub fn wire(self) -> &'static str {
-        match self {
-            Self::Skill => "skill",
-            Self::Prompt => "prompt",
-            Self::McpTool => "mcpTool",
-        }
-    }
-}
-
+/// The two Teams creators share the preview and launch pipeline.
 pub enum ImproverTarget<'a> {
-    WorkflowCreator {
-        context: &'a str,
-    },
-    AgentCreator {
-        project_name: &'a str,
-    },
-    /// One entry of an application-settings catalog: a skill's SKILL.md, a
-    /// built-in prompt, or an MCP tool description. The improver has direct
-    /// version-write authority over that entry after user confirmation.
-    SettingsEntry {
-        kind: SettingsEntryKind,
-        /// What the entry is called where the user found it.
-        name: &'a str,
-        /// Catalog id, rendered only for a prompt: its file is named after it.
-        id: &'a str,
-        /// Which launch profiles receive an MCP tool. Empty for the others.
-        context: &'a str,
-        max_bytes: usize,
-    },
-    RunConfiguration {
-        configuration_id: &'a str,
-        configuration_name: &'a str,
-    },
-    /// A run configuration this Project does not have yet.
-    NewRunConfiguration {
-        /// Wire value of the kind, which the complete snapshot carries exactly.
-        kind: &'a str,
-        /// Human label for the same kind, used where the prompt addresses the
-        /// user's own words rather than the stored value.
-        kind_label: &'a str,
-        /// Suggested name the agent starts from.
-        name: &'a str,
-    },
-    /// The Project's editable Steward instructions. The improver rewrites only
-    /// the editable part; the built-in role prompt is bound as read-only
-    /// context so the editable value neither restates nor contradicts it.
-    StewardInstructions {
-        project_name: &'a str,
-        built_in_instructions: &'a str,
-        max_bytes: usize,
-    },
-    /// One Routine's editable instructions — the surface that says where the
-    /// answer to its recurring question actually comes from.
-    RoutineInstructions {
-        routine_id: &'a str,
-        routine_name: &'a str,
-        project_name: &'a str,
-        /// The built-in prompt for this Routine's kind.
-        built_in_instructions: &'a str,
-        max_bytes: usize,
-    },
-    /// A new scheduled Routine for one exact Project. The Builder proposes
-    /// both the factual observation and the Steward's response
-    /// response policy; no Routine exists until the user accepts it.
-    RoutineBuilder {
-        project_name: &'a str,
-        routine_summary: &'a str,
-    },
-    /// The Project's delivery Playbook Builder. Its authenticated MCP profile
-    /// reads current state and performs revision-checked complete replacements;
-    /// these legacy bindings remain validated for launch compatibility.
-    Playbook {
-        project_name: &'a str,
-    },
+    WorkflowCreator { context: &'a str },
+    AgentCreator { project_name: &'a str },
 }
 
 impl ImproverTarget<'_> {
@@ -842,24 +673,6 @@ impl ImproverTarget<'_> {
         match self {
             Self::WorkflowCreator { .. } => "builtin.builder.workflow",
             Self::AgentCreator { .. } => "builtin.builder.agent",
-            Self::SettingsEntry {
-                kind: SettingsEntryKind::Skill,
-                ..
-            } => "builtin.improver.skill-definition",
-            Self::SettingsEntry {
-                kind: SettingsEntryKind::Prompt,
-                ..
-            } => "builtin.improver.prompt-asset",
-            Self::SettingsEntry {
-                kind: SettingsEntryKind::McpTool,
-                ..
-            } => "builtin.improver.mcp-tool-description",
-            Self::RunConfiguration { .. } => "builtin.improver.run-configuration",
-            Self::NewRunConfiguration { .. } => "builtin.improver.run-configuration-new",
-            Self::StewardInstructions { .. } => "builtin.improver.steward-instructions",
-            Self::RoutineInstructions { .. } => "builtin.improver.routine-instructions",
-            Self::RoutineBuilder { .. } => "builtin.builder.routine",
-            Self::Playbook { .. } => "builtin.builder.playbook",
         }
     }
 
@@ -893,172 +706,13 @@ impl ImproverTarget<'_> {
                 bounded_binding(project_name, 200)?;
                 bind_ordered(template.body(), &[("project_name", project_name)])
             }
-            Self::SettingsEntry {
-                kind,
-                name,
-                id,
-                context,
-                max_bytes,
-            } => {
-                bounded_binding(name, 200)?;
-                bounded_binding(id, 256)?;
-                let max_bytes = max_bytes.to_string();
-                let mut bindings: Vec<(&str, &str)> = vec![("entry_name", name)];
-                match kind {
-                    SettingsEntryKind::Skill => {}
-                    SettingsEntryKind::Prompt => {
-                        bindings.push(("entry_id", id));
-                    }
-                    SettingsEntryKind::McpTool => {
-                        bounded_binding(context, 200)?;
-                        bindings.push(("entry_context", context));
-                    }
-                }
-                bindings.push(("max_bytes", &max_bytes));
-                bind_ordered(template.body(), &bindings)
-            }
-            Self::RunConfiguration {
-                configuration_id,
-                configuration_name,
-            } => {
-                bounded_binding(configuration_id, 64)?;
-                bounded_binding(configuration_name, 80)?;
-                bind_ordered(
-                    template.body(),
-                    &[
-                        ("configuration_name", configuration_name),
-                        ("configuration_id", configuration_id),
-                    ],
-                )
-            }
-            Self::NewRunConfiguration {
-                kind,
-                kind_label,
-                name,
-            } => {
-                bounded_binding(kind, 40)?;
-                bounded_binding(kind_label, 40)?;
-                bounded_binding(name, 80)?;
-                bind_ordered(
-                    template.body(),
-                    &[
-                        ("run_kind_label", kind_label),
-                        ("run_name", name),
-                        ("run_kind", kind),
-                    ],
-                )
-            }
-            Self::StewardInstructions {
-                project_name,
-                built_in_instructions,
-                max_bytes,
-            } => {
-                bounded_binding(project_name, 200)?;
-                bounded_document(built_in_instructions, false, PROMPT_DOCUMENT_MAX_BYTES)?;
-                bind_ordered(
-                    template.body(),
-                    &[
-                        ("project_name", project_name),
-                        ("built_in_instructions", built_in_instructions),
-                        ("max_bytes", &max_bytes.to_string()),
-                    ],
-                )
-            }
-            Self::RoutineInstructions {
-                routine_id,
-                routine_name,
-                project_name,
-                built_in_instructions,
-                max_bytes,
-            } => {
-                bounded_binding(routine_id, 64)?;
-                bounded_binding(routine_name, 200)?;
-                bounded_binding(project_name, 200)?;
-                bounded_document(built_in_instructions, false, PROMPT_DOCUMENT_MAX_BYTES)?;
-                bind_ordered(
-                    template.body(),
-                    &[
-                        ("routine_name", routine_name),
-                        ("project_name", project_name),
-                        ("built_in_instructions", built_in_instructions),
-                        ("owner_id", routine_id),
-                        ("max_bytes", &max_bytes.to_string()),
-                        ("task_evidence_policy", task_evidence_policy_body()),
-                    ],
-                )
-            }
-            Self::RoutineBuilder {
-                project_name,
-                routine_summary,
-            } => {
-                bounded_binding(project_name, 200)?;
-                bounded_embedded_document(
-                    routine_summary,
-                    false,
-                    ROUTINE_BUILDER_SUMMARY_MAX_BYTES,
-                )?;
-                bind_ordered(
-                    template.body(),
-                    &[
-                        ("project_name", project_name),
-                        ("routine_summary", routine_summary),
-                        ("task_evidence_policy", task_evidence_policy_body()),
-                    ],
-                )
-            }
-            Self::Playbook { project_name } => {
-                bounded_binding(project_name, 200)?;
-                let teams_settings = PLAYBOOK_BUILDER_TEAMS_TEMPLATE.body().trim();
-                bind_ordered(
-                    template.body(),
-                    &[
-                        ("project_name", project_name),
-                        ("task_evidence_policy", task_evidence_policy_body()),
-                        ("teams_settings", teams_settings),
-                    ],
-                )
-            }
         }
     }
 }
 
-/// The bound for one multi-line block rendered inside an improver prompt. It is
-/// generous enough for a complete built-in role prompt plus the Project's own
-/// additions, and still refuses a document that could only have come from
-/// somewhere other than TermLoop's own bounded state.
-const PROMPT_DOCUMENT_MAX_BYTES: usize = 64 * 1024;
-
-/// A Routine Builder receives one serialized inventory for every Routine in a
-/// Project. The inventory can legitimately exceed the per-document limit when
-/// a Project owns several fully configured Routines. Keep enough headroom for
-/// the authored prompt inside the terminal input ceiling.
-const ROUTINE_BUILDER_SUMMARY_MAX_BYTES: usize = 160 * 1024;
-
-/// A multi-line binding. Unlike a single-line binding it keeps newlines, and it
-/// may be empty when emptiness is itself the fact the asset explains — a
-/// Project that has added no instructions yet. It never carries a marker, so a
-/// stored value cannot forge a binding site.
-fn bounded_document(
-    value: &str,
-    may_be_empty: bool,
-    max_bytes: usize,
-) -> Result<(), InvocationError> {
-    if (!may_be_empty && value.trim().is_empty())
-        || value.len() > max_bytes
-        || value
-            .chars()
-            .any(|character| character.is_control() && !matches!(character, '\n' | '\t'))
-        || value.contains("{{")
-        || value.contains("}}")
-    {
-        return Err(InvocationError::InvalidPromptBinding);
-    }
-    Ok(())
-}
-
 /// A data document inserted as one already-bound value. `bind_ordered` never
 /// scans inserted values for later markers, so literal template syntax inside
-/// the Routine inventory remains inert while authored template markers stay
+/// the workflow context remains inert while authored template markers stay
 /// strictly validated.
 fn bounded_embedded_document(
     value: &str,
@@ -1088,9 +742,7 @@ fn bounded_binding(value: &str, max_bytes: usize) -> Result<(), InvocationError>
     Ok(())
 }
 
-/// The launch constructor for Improve-with-agent. The improver is an ordinary
-/// Agent: it receives the caller's permission selection and never
-/// `bypassPermissions`. Every target receives Core's same closed version role.
+/// Launches a creator with the selected permission and a target-bound MCP profile.
 #[allow(clippy::too_many_arguments)]
 pub fn improver_agent(
     agent_id: &str,

@@ -89,16 +89,11 @@ fn an_agent_held_by_an_unfinished_task_archive_cannot_be_deleted() {
     let journal_conflict = |result: Result<_, StoreError>| matches!(result, Err(StoreError::JournalConflict { operation_id }) if operation_id == "archive");
     assert!(journal_conflict(
         store
-            .move_agent_session_to_deleted(&authority, "archived-agent", 100)
-            .map(|_| ())
-    ));
-    assert!(journal_conflict(
-        store
             .delete_session_descriptor(&authority, "archived-agent")
             .map(|_| ())
     ));
     store
-        .move_agent_session_to_deleted(&authority, "surviving-agent", 100)
+        .delete_session_descriptor(&authority, "surviving-agent")
         .unwrap();
     assert!(Store::open(&store.path).is_ok());
     std::fs::remove_file(&store.path).unwrap();

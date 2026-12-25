@@ -236,9 +236,6 @@ impl Store {
             .sessions
             .retain(|session| session.project_id != project_id);
         self.state
-            .deleted_sessions
-            .retain(|deleted| deleted.session.project_id != project_id);
-        self.state
             .agent_plans
             .retain(|plan| !session_ids.contains(&plan.session_id));
         self.state

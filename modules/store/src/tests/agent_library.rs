@@ -67,6 +67,18 @@ fn profiled_helper_session_pins_the_agent_library_snapshot() {
     store
         .insert_personal_agent_session(&authority, helper, profile.clone(), false)
         .unwrap();
+    let mut snapshot = serde_json::to_value(&store.state).unwrap();
+    let mut closed = snapshot["session_agent_profiles"][0].clone();
+    closed["session_id"] = "closed-helper".into();
+    snapshot["session_agent_profiles"]
+        .as_array_mut()
+        .unwrap()
+        .push(closed);
+    let (loaded, repaired) =
+        super::super::snapshot::decode_state(&serde_json::to_vec(&snapshot).unwrap()).unwrap();
+    assert!(repaired);
+    assert_eq!(loaded.session_agent_profiles.len(), 1);
+    assert_eq!(loaded.session_agent_profiles[0].session_id, "helper");
     drop(store);
 
     let mut reopened = Store::open(&path).unwrap();

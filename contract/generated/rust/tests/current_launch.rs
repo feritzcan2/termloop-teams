@@ -42,42 +42,39 @@ fn agent_profile_catalog_is_strict_and_read_only() {
 }
 
 #[test]
-fn assistant_prompt_preview_accepts_large_routine_builder_content_and_remains_bounded() {
+fn workflow_creator_preview_accepts_large_content_and_remains_bounded() {
     use termloop_contract::current::validate_method_result;
 
     let digest = format!("sha256:{}", "0".repeat(64));
     let delivered = "x".repeat(256 * 1024);
     let preview = serde_json::json!({
         "agent_id":"codex", "model":"gpt-5.6-sol", "permission":"plan", "reasoning":"high",
-        "template_ref":"builtin.builder.routine",
+        "template_ref":"builtin.builder.workflow",
         "template_version":1, "delivery":"terminalInput", "delivered_preview":delivered,
         "launch_ticket":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "manifest": {
             "digest":digest,
             "target":{"agent_id":"codex","executable":"codex","model":"gpt-5.6-sol","permission":"plan","reasoning":"high","cwd":"/tmp/project","conversation":"fresh"},
-            "provenance":{"template_ref":"builtin.builder.routine","template_version":1,"authored_digest":digest,"delivered_digest":digest},
-            "content_parts":[{"id":"first-message","kind":"firstMessage","source":"resources/prompts/builtin.builder.routine","scope":"launch","delivery":"terminalInput","content":delivered,"byte_length":delivered.len(),"digest":digest}],
+            "provenance":{"template_ref":"builtin.builder.workflow","template_version":1,"authored_digest":digest,"delivered_digest":digest},
+            "content_parts":[{"id":"first-message","kind":"firstMessage","source":"resources/prompts/builtin.builder.workflow","scope":"launch","delivery":"terminalInput","content":delivered,"byte_length":delivered.len(),"digest":digest}],
             "transport":{"kind":"terminalInput","delivered_content":delivered,"byte_length":delivered.len(),"digest":digest},
             "arguments":[],"environment":[],"generated_files":[],"limitations":[]
         }
     });
-    assert!(validate_method_result(
-        "assistantPrompt.improvePreview",
-        &preview
-    ));
+    assert!(validate_method_result("workflow.creatorPreview", &preview));
 
     let oversized = "x".repeat(256 * 1024 + 1);
     let mut oversized_part = preview.clone();
     oversized_part["manifest"]["content_parts"][0]["content"] = oversized.clone().into();
     assert!(!validate_method_result(
-        "assistantPrompt.improvePreview",
+        "workflow.creatorPreview",
         &oversized_part
     ));
 
     let mut oversized_transport = preview;
     oversized_transport["manifest"]["transport"]["delivered_content"] = oversized.into();
     assert!(!validate_method_result(
-        "assistantPrompt.improvePreview",
+        "workflow.creatorPreview",
         &oversized_transport
     ));
 }

@@ -156,7 +156,6 @@ mod branch_binding;
 mod cleanup;
 mod companion;
 mod configuration_version;
-mod deleted_session;
 mod environment_setup;
 mod issue_link;
 mod mcp_settings;

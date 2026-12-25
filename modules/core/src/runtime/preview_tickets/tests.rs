@@ -114,7 +114,6 @@ struct ProjectPreviews {
     session_id: String,
     task_id: String,
     quick_action: String,
-    improver: String,
     launch: String,
     resume: String,
     task_archive: String,
@@ -200,10 +199,6 @@ impl ProjectPreviews {
             "model": "default", "permission": "plan", "reasoning": "default",
             "templateRef": "builtin.quick-action.free-prompt", "bindings": {"prompt": "Inspect"}, "attachments": []
         })).unwrap();
-        let improver = runtime.preview_assistant_prompt_improver(json!({
-            "projectId": project_id, "agentId": "codex", "model": "default", "permission": "plan", "reasoning": "default",
-            "templateRef": "builtin.improver.steward-instructions", "bindings": {"surface": "stewardInstructions"}
-        })).unwrap();
         let resume = runtime
             .preview_agent_resume(json!({"sessionId": session_id}))
             .unwrap();
@@ -217,7 +212,6 @@ impl ProjectPreviews {
             session_id,
             task_id,
             quick_action: token(&quick_action, "launch_ticket"),
-            improver: token(&improver, "launch_ticket"),
             launch: token(&launch, "launch_ticket"),
             resume: token(&resume, "launch_ticket"),
             task_archive: token(&task_archive, "archive_ticket"),
@@ -247,10 +241,6 @@ impl ProjectPreviews {
                 .consume_once(&self.task_archive)
                 .is_some(),
             ordinary
-        );
-        assert_eq!(
-            tickets.quick_action.consume_once(&self.improver).is_some(),
-            assistant
         );
         assert_eq!(
             tickets.agent_resume.consume_once(&self.resume).is_some(),
@@ -286,7 +276,7 @@ fn assistant_reset_invalidates_only_its_assistant_tickets_after_commit() {
     ));
     assert_eq!(
         fixture.runtime.preview_tickets.quick_action.entries.len(),
-        4
+        2
     );
     let commit = fixture
         .runtime

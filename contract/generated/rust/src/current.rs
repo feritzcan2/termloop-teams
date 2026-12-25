@@ -251,10 +251,10 @@ fn contract_pattern_matches(pattern: &str, text: &str) -> bool {
 }
 
 pub const CONTRACT_IDENTITY: &str =
-    "sha256:822a325512b4b1766fd6b5101893000bfced3292fd2cdb4fafcd9c96f7a2d181";
-pub const CONTRACT_MAJOR: u32 = 7;
+    "sha256:2c5f734e2b0b32b7bf1f8afe2eaea594d6d758bfc93f07cb55d20efbbe1dab5e";
+pub const CONTRACT_MAJOR: u32 = 8;
 pub const CONTRACT_REVISION: &str =
-    "sha256:6402a4022dffb5d2562bfef463b88b5454e699612b9e905432aa7e37ef5722c8";
+    "sha256:aa748fee375e10b2c0fc8ff0a0ee70c6d7b884e17535ea641a2bb82ae9f174a8";
 pub const ACCESS_PROTOCOL_IDENTITY: &str =
     "sha256:9dcd6794425b25e3f7740fda8a5e7607bcb5716962bcf5f234f4d0a8a8933beb";
 pub const METHODS: &[&str] = &[
@@ -282,10 +282,6 @@ pub const METHODS: &[&str] = &[
     "skill.definitionCreate",
     "skill.packageGet",
     "skill.packageCreate",
-    "contextBank.catalogGet",
-    "contextBank.fileGet",
-    "contextBank.fileSave",
-    "contextBank.siblingConflictResolve",
     "project.create",
     "project.cloneGitHubRepository",
     "project.list",
@@ -355,8 +351,6 @@ pub const METHODS: &[&str] = &[
     "session.repairProviderHistory",
     "session.conversationRead",
     "session.list",
-    "session.listDeleted",
-    "session.restoreDeleted",
     "session.terminate",
     "session.previewResumeAgent",
     "session.resumeAgent",
@@ -383,12 +377,6 @@ pub const METHODS: &[&str] = &[
     "workflow.configurationUpdate",
     "workflow.configurationDelete",
     "workflow.executionCancel",
-    "runConfiguration.improvePreview",
-    "runConfiguration.improveLaunch",
-    "assistantPrompt.improvePreview",
-    "assistantPrompt.improveLaunch",
-    "settings.improvePreview",
-    "settings.improveLaunch",
     "configuration.versionList",
     "configuration.versionRestore",
     "run.runtimeList",
@@ -5913,25 +5901,6 @@ pub struct SessionDto {
     pub jira_task_proposal: Option<JiraTaskProposalDto>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum DeletedSessionRestoreBlocker {
-    #[serde(rename = "sourceUnavailable")]
-    SourceUnavailable,
-    #[serde(rename = "taskArchived")]
-    TaskArchived,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct DeletedSessionDto {
-    pub session: SessionDto,
-    pub deleted_at_epoch_ms: u64,
-    pub purge_at_epoch_ms: u64,
-    pub source_available: bool,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub restore_blocker: Option<DeletedSessionRestoreBlocker>,
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct SystemVersionResult {
@@ -6005,125 +5974,6 @@ pub struct ProjectionInvalidatedPayload {
     pub observation_sequence: u64,
     #[serde(rename = "entityScopes", skip_serializing_if = "Option::is_none")]
     pub entity_scopes: Option<Vec<TaskProjectionEntityScopeDto>>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum ContextBankFileKind {
-    #[serde(rename = "claude")]
-    Claude,
-    #[serde(rename = "agents")]
-    Agents,
-    #[serde(rename = "gemini")]
-    Gemini,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct ContextBankCatalogItemDto {
-    pub id: String,
-    #[serde(rename = "relativePath")]
-    pub relative_path: String,
-    pub kind: ContextBankFileKind,
-    #[serde(rename = "lineCount")]
-    pub line_count: u64,
-    #[serde(rename = "lineLimit")]
-    pub line_limit: u64,
-    #[serde(rename = "overLimit")]
-    pub over_limit: bool,
-    #[serde(rename = "isSymlink")]
-    pub is_symlink: bool,
-    #[serde(
-        rename = "symlinkTargetPath",
-        deserialize_with = "deserialize_required_nullable"
-    )]
-    pub symlink_target_path: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct ContextBankCatalogGetParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct ContextBankSiblingConflictDto {
-    pub id: String,
-    #[serde(rename = "directoryPath")]
-    pub directory_path: String,
-    #[serde(rename = "fileIds")]
-    pub file_ids: Vec<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct ContextBankCatalogResult {
-    pub files: Vec<ContextBankCatalogItemDto>,
-    #[serde(rename = "siblingConflicts")]
-    pub sibling_conflicts: Vec<ContextBankSiblingConflictDto>,
-    pub warnings: Vec<String>,
-    #[serde(rename = "projectName")]
-    pub project_name: String,
-    pub truncated: bool,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct ContextBankFileGetParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    #[serde(rename = "fileId")]
-    pub file_id: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct ContextBankFileSaveParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    #[serde(rename = "fileId")]
-    pub file_id: String,
-    #[serde(rename = "expectedContentSha256")]
-    pub expected_content_sha256: String,
-    pub content: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct ContextBankSiblingConflictResolveParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    #[serde(rename = "conflictId")]
-    pub conflict_id: String,
-    #[serde(rename = "sourceFileId")]
-    pub source_file_id: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct ContextBankFileDto {
-    #[serde(rename = "fileId")]
-    pub file_id: String,
-    #[serde(rename = "relativePath")]
-    pub relative_path: String,
-    pub path: String,
-    pub kind: ContextBankFileKind,
-    pub content: String,
-    #[serde(rename = "contentSha256")]
-    pub content_sha256: String,
-    #[serde(rename = "lineCount")]
-    pub line_count: u64,
-    #[serde(rename = "lineLimit")]
-    pub line_limit: u64,
-    #[serde(rename = "isSymlink")]
-    pub is_symlink: bool,
-    #[serde(
-        rename = "symlinkTargetPath",
-        deserialize_with = "deserialize_required_nullable"
-    )]
-    pub symlink_target_path: Option<String>,
-    pub editable: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -6751,15 +6601,6 @@ pub struct SessionJiraTaskProposalRespondResult {
     #[serde(rename = "sessionId")]
     pub session_id: String,
     pub status: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionRestoreParams {
-    #[serde(rename = "sessionId")]
-    pub session_id: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub cwd: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -9152,157 +8993,6 @@ pub enum AssistantPromptSurface {
     RoutineBuilder,
     #[serde(rename = "playbook")]
     Playbook,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum SettingsImproverTargetKind {
-    #[serde(rename = "skill")]
-    Skill,
-    #[serde(rename = "prompt")]
-    Prompt,
-    #[serde(rename = "mcpTool")]
-    McpTool,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SettingsImproverTarget {
-    pub kind: SettingsImproverTargetKind,
-    pub id: String,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub name: Option<String>,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub path: Option<String>,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub content: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SettingsImproveParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    #[serde(rename = "agentId")]
-    pub agent_id: String,
-    pub model: String,
-    pub permission: String,
-    pub reasoning: String,
-    #[serde(rename = "templateRef")]
-    pub template_ref: String,
-    pub bindings: SettingsImproverTarget,
-    #[serde(rename = "accountId", skip_serializing_if = "Option::is_none")]
-    pub account_id: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SettingsImproveLaunchParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    #[serde(rename = "agentId")]
-    pub agent_id: String,
-    pub model: String,
-    pub permission: String,
-    pub reasoning: String,
-    #[serde(rename = "templateRef")]
-    pub template_ref: String,
-    pub bindings: SettingsImproverTarget,
-    #[serde(rename = "launchTicket")]
-    pub launch_ticket: String,
-    #[serde(rename = "accountId", skip_serializing_if = "Option::is_none")]
-    pub account_id: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct AssistantPromptImproverTarget {
-    pub surface: AssistantPromptSurface,
-    #[serde(rename = "ownerId", deserialize_with = "deserialize_required_nullable")]
-    pub owner_id: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct AssistantPromptImproveParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    #[serde(rename = "agentId")]
-    pub agent_id: String,
-    pub model: String,
-    pub permission: String,
-    pub reasoning: String,
-    #[serde(rename = "templateRef")]
-    pub template_ref: String,
-    pub bindings: AssistantPromptImproverTarget,
-    #[serde(rename = "accountId", skip_serializing_if = "Option::is_none")]
-    pub account_id: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct AssistantPromptImproveLaunchParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    #[serde(rename = "agentId")]
-    pub agent_id: String,
-    pub model: String,
-    pub permission: String,
-    pub reasoning: String,
-    #[serde(rename = "templateRef")]
-    pub template_ref: String,
-    pub bindings: AssistantPromptImproverTarget,
-    #[serde(rename = "launchTicket")]
-    pub launch_ticket: String,
-    #[serde(rename = "accountId", skip_serializing_if = "Option::is_none")]
-    pub account_id: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct RunConfigurationImproveParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    #[serde(rename = "agentId")]
-    pub agent_id: String,
-    pub model: String,
-    pub permission: String,
-    pub reasoning: String,
-    #[serde(rename = "templateRef")]
-    pub template_ref: String,
-    pub bindings: RunConfigurationImproverTarget,
-    #[serde(rename = "accountId", skip_serializing_if = "Option::is_none")]
-    pub account_id: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct RunConfigurationImproveLaunchParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    #[serde(rename = "agentId")]
-    pub agent_id: String,
-    pub model: String,
-    pub permission: String,
-    pub reasoning: String,
-    #[serde(rename = "templateRef")]
-    pub template_ref: String,
-    pub bindings: RunConfigurationImproverTarget,
-    #[serde(rename = "launchTicket")]
-    pub launch_ticket: String,
-    #[serde(rename = "accountId", skip_serializing_if = "Option::is_none")]
-    pub account_id: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct RunConfigurationImproverTarget {
-    #[serde(
-        rename = "configurationId",
-        deserialize_with = "deserialize_required_nullable"
-    )]
-    pub configuration_id: Option<String>,
-    #[serde(rename = "newKind", deserialize_with = "deserialize_required_nullable")]
-    pub new_kind: Option<RunConfigurationKind>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -14986,10 +14676,6 @@ pub type SkillDefinitionCreateResult = SkillCatalogResult;
 pub type SkillPackageGetParams = SkillDefinitionGetParams;
 pub type SkillPackageGetResult = SkillPackageDto;
 pub type SkillPackageCreateResult = SkillCatalogResult;
-pub type ContextBankCatalogGetResult = ContextBankCatalogResult;
-pub type ContextBankFileGetResult = ContextBankFileDto;
-pub type ContextBankFileSaveResult = ContextBankFileDto;
-pub type ContextBankSiblingConflictResolveResult = ContextBankCatalogResult;
 pub type ProjectCreateResult = ProjectDto;
 pub type ProjectCloneGitHubRepositoryResult = ProjectDto;
 pub type ProjectListParams = EmptyParams;
@@ -15055,10 +14741,6 @@ pub type SessionLaunchAgentResult = SessionDto;
 pub type SessionForkAgentResult = SessionDto;
 pub type SessionListParams = EmptyParams;
 pub type SessionListResult = Vec<SessionDto>;
-pub type SessionListDeletedParams = ProjectIdParams;
-pub type SessionListDeletedResult = Vec<DeletedSessionDto>;
-pub type SessionRestoreDeletedParams = SessionRestoreParams;
-pub type SessionRestoreDeletedResult = SessionDto;
 pub type SessionPreviewResumeAgentResult = AgentLaunchPreviewResult;
 pub type SessionResumeAgentResult = SessionDto;
 pub type SessionSwitchAgentAccountResult = SessionDto;
@@ -15074,15 +14756,6 @@ pub type RunConfigurationCreateResult = RunConfigurationMutationResult;
 pub type RunConfigurationUpdateResult = RunConfigurationMutationResult;
 pub type WorkflowConfigurationCreateResult = WorkflowConfigurationMutationResult;
 pub type WorkflowConfigurationUpdateResult = WorkflowConfigurationMutationResult;
-pub type RunConfigurationImprovePreviewParams = RunConfigurationImproveParams;
-pub type RunConfigurationImprovePreviewResult = QuickActionPreviewResult;
-pub type RunConfigurationImproveLaunchResult = SessionDto;
-pub type AssistantPromptImprovePreviewParams = AssistantPromptImproveParams;
-pub type AssistantPromptImprovePreviewResult = QuickActionPreviewResult;
-pub type AssistantPromptImproveLaunchResult = SessionDto;
-pub type SettingsImprovePreviewParams = SettingsImproveParams;
-pub type SettingsImprovePreviewResult = QuickActionPreviewResult;
-pub type SettingsImproveLaunchResult = SessionDto;
 pub type ConfigurationVersionRestoreResult = ConfigurationVersionMutationResult;
 pub type RoutineConfigurationCreateResult = RoutineConfigurationMutationResult;
 pub type RoutineConfigurationUpdateResult = RoutineConfigurationMutationResult;
@@ -15244,10 +14917,6 @@ fn validate_method(value: &Value) -> bool {
             "skill.definitionCreate",
             "skill.packageGet",
             "skill.packageCreate",
-            "contextBank.catalogGet",
-            "contextBank.fileGet",
-            "contextBank.fileSave",
-            "contextBank.siblingConflictResolve",
             "project.create",
             "project.cloneGitHubRepository",
             "project.list",
@@ -15317,8 +14986,6 @@ fn validate_method(value: &Value) -> bool {
             "session.repairProviderHistory",
             "session.conversationRead",
             "session.list",
-            "session.listDeleted",
-            "session.restoreDeleted",
             "session.terminate",
             "session.previewResumeAgent",
             "session.resumeAgent",
@@ -15345,12 +15012,6 @@ fn validate_method(value: &Value) -> bool {
             "workflow.configurationUpdate",
             "workflow.configurationDelete",
             "workflow.executionCancel",
-            "runConfiguration.improvePreview",
-            "runConfiguration.improveLaunch",
-            "assistantPrompt.improvePreview",
-            "assistantPrompt.improveLaunch",
-            "settings.improvePreview",
-            "settings.improveLaunch",
             "configuration.versionList",
             "configuration.versionRestore",
             "run.runtimeList",
@@ -28261,66 +27922,6 @@ fn validate_session_dto(value: &Value) -> bool {
     clippy::len_zero,
     clippy::redundant_closure
 )]
-fn validate_deleted_session_restore_blocker(value: &Value) -> bool {
-    value
-        .as_str()
-        .is_some_and(|text| ["sourceUnavailable", "taskArchived"].contains(&text))
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_deleted_session_dto(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("session")
-            .is_some_and(|field| validate_session_dto(field))
-            && object.get("deleted_at_epoch_ms").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                })
-            })
-            && object.get("purge_at_epoch_ms").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                })
-            })
-            && object
-                .get("source_available")
-                .is_some_and(|field| field.is_boolean())
-            && object.get("restore_blocker").is_some_and(|field| {
-                (validate_deleted_session_restore_blocker(field) || field.is_null())
-            })
-            && object.keys().all(|key| {
-                [
-                    "session",
-                    "deleted_at_epoch_ms",
-                    "purge_at_epoch_ms",
-                    "source_available",
-                    "restore_blocker",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
 fn validate_system_version_result(value: &Value) -> bool {
     value.as_object().is_some_and(|object| {
         object
@@ -28562,363 +28163,6 @@ fn validate_projection_invalidated_payload(value: &Value) -> bool {
             ]
             .contains(&key.as_str())
         })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_context_bank_file_kind(value: &Value) -> bool {
-    value
-        .as_str()
-        .is_some_and(|text| ["claude", "agents", "gemini"].contains(&text))
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_context_bank_catalog_item_dto(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("id").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| contract_pattern_matches("^[0-9a-f]{64}$", text))
-        }) && object.get("relativePath").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 4096)
-        }) && object
-            .get("kind")
-            .is_some_and(|field| validate_context_bank_file_kind(field))
-            && object.get("lineCount").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                        && (number.as_u64().is_some_and(|number| number <= 1000000_u64))
-                })
-            })
-            && object.get("lineLimit").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 1_u64))
-                        && (number.as_u64().is_some_and(|number| number <= 1000000_u64))
-                })
-            })
-            && object
-                .get("overLimit")
-                .is_some_and(|field| field.is_boolean())
-            && object
-                .get("isSymlink")
-                .is_some_and(|field| field.is_boolean())
-            && object.get("symlinkTargetPath").is_some_and(|field| {
-                (field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() <= 4096)
-                    || field.is_null())
-            })
-            && object.keys().all(|key| {
-                [
-                    "id",
-                    "relativePath",
-                    "kind",
-                    "lineCount",
-                    "lineLimit",
-                    "overLimit",
-                    "isSymlink",
-                    "symlinkTargetPath",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_context_bank_catalog_get_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("projectId").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 128)
-        }) && object
-            .keys()
-            .all(|key| ["projectId"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_context_bank_sibling_conflict_dto(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("id").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| contract_pattern_matches("^[0-9a-f]{64}$", text))
-        }) && object.get("directoryPath").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 4096)
-        }) && object.get("fileIds").is_some_and(|field| {
-            field.as_array().is_some_and(|items| {
-                items.len() >= 2
-                    && items.len() <= 3
-                    && json_array_unique(items)
-                    && items.iter().all(|item| {
-                        item.as_str()
-                            .is_some_and(|text| contract_pattern_matches("^[0-9a-f]{64}$", text))
-                    })
-            })
-        }) && object
-            .keys()
-            .all(|key| ["id", "directoryPath", "fileIds"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_context_bank_catalog_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("files").is_some_and(|field| {
-            field.as_array().is_some_and(|items| {
-                items.len() <= 500
-                    && items
-                        .iter()
-                        .all(|item| validate_context_bank_catalog_item_dto(item))
-            })
-        }) && object.get("siblingConflicts").is_some_and(|field| {
-            field.as_array().is_some_and(|items| {
-                items.len() <= 250
-                    && items
-                        .iter()
-                        .all(|item| validate_context_bank_sibling_conflict_dto(item))
-            })
-        }) && object.get("warnings").is_some_and(|field| {
-            field.as_array().is_some_and(|items| {
-                items.len() <= 16
-                    && items.iter().all(|item| {
-                        item.as_str().is_some_and(|text| {
-                            text.chars().count() >= 1 && text.chars().count() <= 400
-                        })
-                    })
-            })
-        }) && object.get("projectName").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 120)
-        }) && object
-            .get("truncated")
-            .is_some_and(|field| field.is_boolean())
-            && object.keys().all(|key| {
-                [
-                    "files",
-                    "siblingConflicts",
-                    "warnings",
-                    "projectName",
-                    "truncated",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_context_bank_file_get_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("projectId").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 128)
-        }) && object.get("fileId").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| contract_pattern_matches("^[0-9a-f]{64}$", text))
-        }) && object
-            .keys()
-            .all(|key| ["projectId", "fileId"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_context_bank_file_save_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("projectId").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 128)
-        }) && object.get("fileId").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| contract_pattern_matches("^[0-9a-f]{64}$", text))
-        }) && object.get("expectedContentSha256").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| contract_pattern_matches("^[0-9a-f]{64}$", text))
-        }) && object.get("content").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() <= 524288 && text.len() <= 524288)
-        }) && object.keys().all(|key| {
-            ["projectId", "fileId", "expectedContentSha256", "content"].contains(&key.as_str())
-        })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_context_bank_sibling_conflict_resolve_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("projectId").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 128)
-        }) && object.get("conflictId").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| contract_pattern_matches("^[0-9a-f]{64}$", text))
-        }) && object.get("sourceFileId").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| contract_pattern_matches("^[0-9a-f]{64}$", text))
-        }) && object
-            .keys()
-            .all(|key| ["projectId", "conflictId", "sourceFileId"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_context_bank_file_dto(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("fileId").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| contract_pattern_matches("^[0-9a-f]{64}$", text))
-        }) && object.get("relativePath").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 4096)
-        }) && object.get("path").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 4096)
-        }) && object
-            .get("kind")
-            .is_some_and(|field| validate_context_bank_file_kind(field))
-            && object.get("content").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() <= 524288 && text.len() <= 524288)
-            })
-            && object.get("contentSha256").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| contract_pattern_matches("^[0-9a-f]{64}$", text))
-            })
-            && object.get("lineCount").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                        && (number.as_u64().is_some_and(|number| number <= 1000000_u64))
-                })
-            })
-            && object.get("lineLimit").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 1_u64))
-                        && (number.as_u64().is_some_and(|number| number <= 1000000_u64))
-                })
-            })
-            && object
-                .get("isSymlink")
-                .is_some_and(|field| field.is_boolean())
-            && object.get("symlinkTargetPath").is_some_and(|field| {
-                (field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() <= 4096)
-                    || field.is_null())
-            })
-            && object
-                .get("editable")
-                .is_some_and(|field| field.is_boolean())
-            && object.keys().all(|key| {
-                [
-                    "fileId",
-                    "relativePath",
-                    "path",
-                    "kind",
-                    "content",
-                    "contentSha256",
-                    "lineCount",
-                    "lineLimit",
-                    "isSymlink",
-                    "symlinkTargetPath",
-                    "editable",
-                ]
-                .contains(&key.as_str())
-            })
     })
 }
 
@@ -31087,31 +30331,6 @@ fn validate_session_jira_task_proposal_respond_result(value: &Value) -> bool {
             && object
                 .keys()
                 .all(|key| ["sessionId", "status"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_restore_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("sessionId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("cwd").is_none_or(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 4096)
-            })
-            && object
-                .keys()
-                .all(|key| ["sessionId", "cwd"].contains(&key.as_str()))
     })
 }
 
@@ -37270,577 +36489,6 @@ fn validate_assistant_prompt_surface(value: &Value) -> bool {
             "playbook",
         ]
         .contains(&text)
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_settings_improver_target_kind(value: &Value) -> bool {
-    value
-        .as_str()
-        .is_some_and(|text| ["skill", "prompt", "mcpTool"].contains(&text))
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_settings_improver_target(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("kind")
-            .is_some_and(|field| validate_settings_improver_target_kind(field))
-            && object.get("id").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 256)
-            })
-            && object.get("name").is_some_and(|field| {
-                (field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 200)
-                    || field.is_null())
-            })
-            && object.get("path").is_some_and(|field| {
-                (field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 4096)
-                    || field.is_null())
-            })
-            && object.get("content").is_some_and(|field| {
-                (field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() <= 262144)
-                    || field.is_null())
-            })
-            && object
-                .keys()
-                .all(|key| ["kind", "id", "name", "path", "content"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_settings_improve_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("projectId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("agentId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| ["claude", "codex"].contains(&text))
-            })
-            && object.get("model").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 80)
-            })
-            && object.get("permission").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    ["default", "acceptEdits", "plan", "bypassPermissions"].contains(&text)
-                })
-            })
-            && object.get("reasoning").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    [
-                        "default", "low", "medium", "high", "xhigh", "max", "none", "thinking",
-                    ]
-                    .contains(&text)
-                })
-            })
-            && object.get("templateRef").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    [
-                        "builtin.improver.skill-definition",
-                        "builtin.improver.prompt-asset",
-                        "builtin.improver.mcp-tool-description",
-                    ]
-                    .contains(&text)
-                })
-            })
-            && object
-                .get("bindings")
-                .is_some_and(|field| validate_settings_improver_target(field))
-            && object.get("accountId").is_none_or(|field| {
-                field.as_str().is_some_and(|text| {
-                    contract_pattern_matches(
-                        "^(default|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$",
-                        text,
-                    )
-                })
-            })
-            && object.keys().all(|key| {
-                [
-                    "projectId",
-                    "agentId",
-                    "model",
-                    "permission",
-                    "reasoning",
-                    "templateRef",
-                    "bindings",
-                    "accountId",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_settings_improve_launch_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("projectId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("agentId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| ["claude", "codex"].contains(&text))
-            })
-            && object.get("model").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 80)
-            })
-            && object.get("permission").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    ["default", "acceptEdits", "plan", "bypassPermissions"].contains(&text)
-                })
-            })
-            && object.get("reasoning").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    [
-                        "default", "low", "medium", "high", "xhigh", "max", "none", "thinking",
-                    ]
-                    .contains(&text)
-                })
-            })
-            && object.get("templateRef").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    [
-                        "builtin.improver.skill-definition",
-                        "builtin.improver.prompt-asset",
-                        "builtin.improver.mcp-tool-description",
-                    ]
-                    .contains(&text)
-                })
-            })
-            && object
-                .get("bindings")
-                .is_some_and(|field| validate_settings_improver_target(field))
-            && object.get("launchTicket").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| contract_pattern_matches("^[0-9a-f]{64}$", text))
-            })
-            && object.get("accountId").is_none_or(|field| {
-                field.as_str().is_some_and(|text| {
-                    contract_pattern_matches(
-                        "^(default|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$",
-                        text,
-                    )
-                })
-            })
-            && object.keys().all(|key| {
-                [
-                    "projectId",
-                    "agentId",
-                    "model",
-                    "permission",
-                    "reasoning",
-                    "templateRef",
-                    "bindings",
-                    "launchTicket",
-                    "accountId",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_assistant_prompt_improver_target(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("surface")
-            .is_some_and(|field| validate_assistant_prompt_surface(field))
-            && object.get("ownerId").is_some_and(|field| {
-                (field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-                    || field.is_null())
-            })
-            && object
-                .keys()
-                .all(|key| ["surface", "ownerId"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_assistant_prompt_improve_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("projectId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("agentId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| ["claude", "codex"].contains(&text))
-            })
-            && object.get("model").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 80)
-            })
-            && object.get("permission").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    ["default", "acceptEdits", "plan", "bypassPermissions"].contains(&text)
-                })
-            })
-            && object.get("reasoning").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    [
-                        "default", "low", "medium", "high", "xhigh", "max", "none", "thinking",
-                    ]
-                    .contains(&text)
-                })
-            })
-            && object.get("templateRef").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    [
-                        "builtin.improver.steward-instructions",
-                        "builtin.improver.routine-instructions",
-                        "builtin.builder.routine",
-                        "builtin.builder.playbook",
-                    ]
-                    .contains(&text)
-                })
-            })
-            && object
-                .get("bindings")
-                .is_some_and(|field| validate_assistant_prompt_improver_target(field))
-            && object.get("accountId").is_none_or(|field| {
-                field.as_str().is_some_and(|text| {
-                    contract_pattern_matches(
-                        "^(default|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$",
-                        text,
-                    )
-                })
-            })
-            && object.keys().all(|key| {
-                [
-                    "projectId",
-                    "agentId",
-                    "model",
-                    "permission",
-                    "reasoning",
-                    "templateRef",
-                    "bindings",
-                    "accountId",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_assistant_prompt_improve_launch_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("projectId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("agentId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| ["claude", "codex"].contains(&text))
-            })
-            && object.get("model").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 80)
-            })
-            && object.get("permission").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    ["default", "acceptEdits", "plan", "bypassPermissions"].contains(&text)
-                })
-            })
-            && object.get("reasoning").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    [
-                        "default", "low", "medium", "high", "xhigh", "max", "none", "thinking",
-                    ]
-                    .contains(&text)
-                })
-            })
-            && object.get("templateRef").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    [
-                        "builtin.improver.steward-instructions",
-                        "builtin.improver.routine-instructions",
-                        "builtin.builder.routine",
-                        "builtin.builder.playbook",
-                    ]
-                    .contains(&text)
-                })
-            })
-            && object
-                .get("bindings")
-                .is_some_and(|field| validate_assistant_prompt_improver_target(field))
-            && object.get("launchTicket").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| contract_pattern_matches("^[0-9a-f]{64}$", text))
-            })
-            && object.get("accountId").is_none_or(|field| {
-                field.as_str().is_some_and(|text| {
-                    contract_pattern_matches(
-                        "^(default|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$",
-                        text,
-                    )
-                })
-            })
-            && object.keys().all(|key| {
-                [
-                    "projectId",
-                    "agentId",
-                    "model",
-                    "permission",
-                    "reasoning",
-                    "templateRef",
-                    "bindings",
-                    "launchTicket",
-                    "accountId",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_run_configuration_improve_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("projectId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("agentId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| ["claude", "codex"].contains(&text))
-            })
-            && object.get("model").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 80)
-            })
-            && object.get("permission").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    ["default", "acceptEdits", "plan", "bypassPermissions"].contains(&text)
-                })
-            })
-            && object.get("reasoning").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    [
-                        "default", "low", "medium", "high", "xhigh", "max", "none", "thinking",
-                    ]
-                    .contains(&text)
-                })
-            })
-            && object.get("templateRef").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    [
-                        "builtin.improver.run-configuration",
-                        "builtin.improver.run-configuration-new",
-                    ]
-                    .contains(&text)
-                })
-            })
-            && object
-                .get("bindings")
-                .is_some_and(|field| validate_run_configuration_improver_target(field))
-            && object.get("accountId").is_none_or(|field| {
-                field.as_str().is_some_and(|text| {
-                    contract_pattern_matches(
-                        "^(default|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$",
-                        text,
-                    )
-                })
-            })
-            && object.keys().all(|key| {
-                [
-                    "projectId",
-                    "agentId",
-                    "model",
-                    "permission",
-                    "reasoning",
-                    "templateRef",
-                    "bindings",
-                    "accountId",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_run_configuration_improve_launch_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("projectId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("agentId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| ["claude", "codex"].contains(&text))
-            })
-            && object.get("model").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 80)
-            })
-            && object.get("permission").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    ["default", "acceptEdits", "plan", "bypassPermissions"].contains(&text)
-                })
-            })
-            && object.get("reasoning").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    [
-                        "default", "low", "medium", "high", "xhigh", "max", "none", "thinking",
-                    ]
-                    .contains(&text)
-                })
-            })
-            && object.get("templateRef").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    [
-                        "builtin.improver.run-configuration",
-                        "builtin.improver.run-configuration-new",
-                    ]
-                    .contains(&text)
-                })
-            })
-            && object
-                .get("bindings")
-                .is_some_and(|field| validate_run_configuration_improver_target(field))
-            && object.get("launchTicket").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| contract_pattern_matches("^[0-9a-f]{64}$", text))
-            })
-            && object.get("accountId").is_none_or(|field| {
-                field.as_str().is_some_and(|text| {
-                    contract_pattern_matches(
-                        "^(default|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$",
-                        text,
-                    )
-                })
-            })
-            && object.keys().all(|key| {
-                [
-                    "projectId",
-                    "agentId",
-                    "model",
-                    "permission",
-                    "reasoning",
-                    "templateRef",
-                    "bindings",
-                    "launchTicket",
-                    "accountId",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_run_configuration_improver_target(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("configurationId").is_some_and(|field| {
-            (field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-                || field.is_null())
-        }) && object
-            .get("newKind")
-            .is_some_and(|field| (validate_run_configuration_kind(field) || field.is_null()))
-            && object
-                .keys()
-                .all(|key| ["configurationId", "newKind"].contains(&key.as_str()))
     })
 }
 
@@ -54566,23 +53214,6 @@ pub fn validate_method_params(method: &str, params: &Value) -> bool {
             serde_json::from_value::<SkillPackageCreateParams>(params.clone()).is_ok()
                 && validate_skill_package_create_params(params)
         }
-        "contextBank.catalogGet" => {
-            serde_json::from_value::<ContextBankCatalogGetParams>(params.clone()).is_ok()
-                && validate_context_bank_catalog_get_params(params)
-        }
-        "contextBank.fileGet" => {
-            serde_json::from_value::<ContextBankFileGetParams>(params.clone()).is_ok()
-                && validate_context_bank_file_get_params(params)
-        }
-        "contextBank.fileSave" => {
-            serde_json::from_value::<ContextBankFileSaveParams>(params.clone()).is_ok()
-                && validate_context_bank_file_save_params(params)
-        }
-        "contextBank.siblingConflictResolve" => {
-            serde_json::from_value::<ContextBankSiblingConflictResolveParams>(params.clone())
-                .is_ok()
-                && validate_context_bank_sibling_conflict_resolve_params(params)
-        }
         "project.create" => {
             serde_json::from_value::<ProjectCreateParams>(params.clone()).is_ok()
                 && validate_project_create_params(params)
@@ -54860,14 +53491,6 @@ pub fn validate_method_params(method: &str, params: &Value) -> bool {
             serde_json::from_value::<SessionListParams>(params.clone()).is_ok()
                 && validate_empty_params(params)
         }
-        "session.listDeleted" => {
-            serde_json::from_value::<SessionListDeletedParams>(params.clone()).is_ok()
-                && validate_project_id_params(params)
-        }
-        "session.restoreDeleted" => {
-            serde_json::from_value::<SessionRestoreDeletedParams>(params.clone()).is_ok()
-                && validate_session_restore_params(params)
-        }
         "session.terminate" => {
             serde_json::from_value::<SessionTerminateParams>(params.clone()).is_ok()
                 && validate_session_terminate_params(params)
@@ -54971,30 +53594,6 @@ pub fn validate_method_params(method: &str, params: &Value) -> bool {
         "workflow.executionCancel" => {
             serde_json::from_value::<WorkflowExecutionCancelParams>(params.clone()).is_ok()
                 && validate_workflow_execution_cancel_params(params)
-        }
-        "runConfiguration.improvePreview" => {
-            serde_json::from_value::<RunConfigurationImprovePreviewParams>(params.clone()).is_ok()
-                && validate_run_configuration_improve_params(params)
-        }
-        "runConfiguration.improveLaunch" => {
-            serde_json::from_value::<RunConfigurationImproveLaunchParams>(params.clone()).is_ok()
-                && validate_run_configuration_improve_launch_params(params)
-        }
-        "assistantPrompt.improvePreview" => {
-            serde_json::from_value::<AssistantPromptImprovePreviewParams>(params.clone()).is_ok()
-                && validate_assistant_prompt_improve_params(params)
-        }
-        "assistantPrompt.improveLaunch" => {
-            serde_json::from_value::<AssistantPromptImproveLaunchParams>(params.clone()).is_ok()
-                && validate_assistant_prompt_improve_launch_params(params)
-        }
-        "settings.improvePreview" => {
-            serde_json::from_value::<SettingsImprovePreviewParams>(params.clone()).is_ok()
-                && validate_settings_improve_params(params)
-        }
-        "settings.improveLaunch" => {
-            serde_json::from_value::<SettingsImproveLaunchParams>(params.clone()).is_ok()
-                && validate_settings_improve_launch_params(params)
         }
         "configuration.versionList" => {
             serde_json::from_value::<ConfigurationVersionListParams>(params.clone()).is_ok()
@@ -55673,23 +54272,6 @@ pub fn validate_method_result(method: &str, result: &Value) -> bool {
             serde_json::from_value::<SkillPackageCreateResult>(result.clone()).is_ok()
                 && validate_skill_catalog_result(result)
         }
-        "contextBank.catalogGet" => {
-            serde_json::from_value::<ContextBankCatalogGetResult>(result.clone()).is_ok()
-                && validate_context_bank_catalog_result(result)
-        }
-        "contextBank.fileGet" => {
-            serde_json::from_value::<ContextBankFileGetResult>(result.clone()).is_ok()
-                && validate_context_bank_file_dto(result)
-        }
-        "contextBank.fileSave" => {
-            serde_json::from_value::<ContextBankFileSaveResult>(result.clone()).is_ok()
-                && validate_context_bank_file_dto(result)
-        }
-        "contextBank.siblingConflictResolve" => {
-            serde_json::from_value::<ContextBankSiblingConflictResolveResult>(result.clone())
-                .is_ok()
-                && validate_context_bank_catalog_result(result)
-        }
         "project.create" => {
             serde_json::from_value::<ProjectCreateResult>(result.clone()).is_ok()
                 && validate_project_dto(result)
@@ -55976,16 +54558,6 @@ pub fn validate_method_result(method: &str, result: &Value) -> bool {
                     .as_array()
                     .is_some_and(|items| items.iter().all(|item| validate_session_dto(item)))
         }
-        "session.listDeleted" => {
-            serde_json::from_value::<SessionListDeletedResult>(result.clone()).is_ok()
-                && result.as_array().is_some_and(|items| {
-                    items.iter().all(|item| validate_deleted_session_dto(item))
-                })
-        }
-        "session.restoreDeleted" => {
-            serde_json::from_value::<SessionRestoreDeletedResult>(result.clone()).is_ok()
-                && validate_session_dto(result)
-        }
         "session.terminate" => {
             serde_json::from_value::<SessionTerminateResult>(result.clone()).is_ok()
                 && validate_session_terminate_result(result)
@@ -56095,30 +54667,6 @@ pub fn validate_method_result(method: &str, result: &Value) -> bool {
         "workflow.executionCancel" => {
             serde_json::from_value::<WorkflowExecutionCancelResult>(result.clone()).is_ok()
                 && validate_workflow_execution_cancel_result(result)
-        }
-        "runConfiguration.improvePreview" => {
-            serde_json::from_value::<RunConfigurationImprovePreviewResult>(result.clone()).is_ok()
-                && validate_quick_action_preview_result(result)
-        }
-        "runConfiguration.improveLaunch" => {
-            serde_json::from_value::<RunConfigurationImproveLaunchResult>(result.clone()).is_ok()
-                && validate_session_dto(result)
-        }
-        "assistantPrompt.improvePreview" => {
-            serde_json::from_value::<AssistantPromptImprovePreviewResult>(result.clone()).is_ok()
-                && validate_quick_action_preview_result(result)
-        }
-        "assistantPrompt.improveLaunch" => {
-            serde_json::from_value::<AssistantPromptImproveLaunchResult>(result.clone()).is_ok()
-                && validate_session_dto(result)
-        }
-        "settings.improvePreview" => {
-            serde_json::from_value::<SettingsImprovePreviewResult>(result.clone()).is_ok()
-                && validate_quick_action_preview_result(result)
-        }
-        "settings.improveLaunch" => {
-            serde_json::from_value::<SettingsImproveLaunchResult>(result.clone()).is_ok()
-                && validate_session_dto(result)
         }
         "configuration.versionList" => {
             serde_json::from_value::<ConfigurationVersionListResult>(result.clone()).is_ok()

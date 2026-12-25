@@ -29,38 +29,6 @@ pub(in crate::app) async fn recreate_reopened_task_worktree(params: &Value, stat
     }
 }
 
-/// Recreates the Task checkout a deleted Agent worked in, at its exact former
-/// path, so restore reopens the Agent inside the Task. Without it, restore
-/// falls back to the Project root.
-pub(in crate::app) async fn recreate_deleted_session_worktree(params: &Value, state: &AppState) {
-    let Some(session_id) = params.get("sessionId").and_then(Value::as_str) else {
-        return;
-    };
-    // A user-chosen folder replaces the recorded one, so the old Task worktree
-    // is not needed.
-    if params.get("cwd").is_some() {
-        return;
-    }
-    let plan = state
-        .core
-        .lock()
-        .await
-        .plan_deleted_session_worktree(session_id);
-    let Some(plan) = plan else {
-        return;
-    };
-    if plan
-        .destination_path
-        .as_deref()
-        .is_some_and(|path| std::path::Path::new(path).exists())
-    {
-        return;
-    }
-    if let Err(error) = recreate_task_worktree(&plan, state).await {
-        tracing::warn!(%error, session_id, "Deleted Agent's Task worktree could not be recreated");
-    }
-}
-
 async fn recreate_task_worktree(
     plan: &TaskWorktreeRecreationPlan,
     state: &AppState,

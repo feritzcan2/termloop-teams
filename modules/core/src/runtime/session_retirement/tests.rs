@@ -420,7 +420,7 @@ fn assistant_reset_retires_after_commit_and_preserves_its_teardown_reservation()
 }
 
 #[test]
-fn close_retires_runtime_but_preserves_the_deleted_agent_descriptor() {
+fn close_retires_runtime_and_removes_the_agent_descriptor() {
     let mut fixture = Fixture::new();
     fixture
         .core
@@ -428,12 +428,12 @@ fn close_retires_runtime_but_preserves_the_deleted_agent_descriptor() {
         .unwrap();
     fixture.assert_retired();
     assert!(
-        fixture
+        !fixture
             .core
             .store
-            .deleted_sessions()
+            .sessions()
             .iter()
-            .any(|deleted| deleted.session.id == "retiring")
+            .any(|session| session.id == "retiring")
     );
 }
 

@@ -167,56 +167,6 @@ impl CoreRuntime {
         Ok(())
     }
 
-    /// Present only when a deleted Agent's folder is exactly the checkout
-    /// location of a non-archived Task that has no worktree now, so restore
-    /// can recreate that checkout in place before reopening the Agent there.
-    pub fn plan_deleted_session_worktree(
-        &self,
-        session_id: &str,
-    ) -> Option<TaskWorktreeRecreationPlan> {
-        let session = &self
-            .store
-            .deleted_sessions()
-            .iter()
-            .find(|deleted| deleted.session.id == session_id)?
-            .session;
-        let cwd = Path::new(&session.process.cwd);
-        let project = self
-            .store
-            .projects()
-            .iter()
-            .find(|project| project.id == session.project_id)?;
-        // Pure path arithmetic under the lock: managed checkouts sit beside the
-        // Project folder, which core stores canonically.
-        let checkout_parent = Path::new(&project.folder_path).parent()?;
-        let task = self.store.tasks().iter().find(|task| {
-            task.project_id == session.project_id
-                && task.archived_at_epoch_ms.is_none()
-                && task.worktree.is_none()
-                && task.branch.as_ref().is_some_and(|branch| {
-                    checkout_parent.join(branch_worktree_leaf(&branch.name)) == cwd
-                })
-        })?;
-        if self
-            .store
-            .provisioning_operations()
-            .iter()
-            .any(|operation| operation.task_id == task.id)
-        {
-            return None;
-        }
-        let branch = task.branch.as_ref()?;
-        Some(TaskWorktreeRecreationPlan {
-            project_id: task.project_id.clone(),
-            task_id: task.id.clone(),
-            branch_name: branch.name.clone(),
-            worktree_leaf: branch_worktree_leaf(&branch.name),
-            destination_path: Some(session.process.cwd.clone()),
-            operation_id: termloop_platform::generate_uuid_v4(),
-            base: TaskWorktreeRecreationBase::ExistingBranch,
-        })
-    }
-
     #[cfg(test)]
     pub(crate) fn close_task(&mut self, params: Value) -> Result<Value, CoreError> {
         let plan = match self.prepare_task_close(params)? {

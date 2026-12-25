@@ -133,7 +133,6 @@ const STATE_RULES: &[StateRule] = &[
         super::records::shared_run_limits::limits_are_invalid,
     ),
     ("sessions", sessions_are_invalid),
-    ("deleted sessions", deleted_sessions_are_invalid),
     (
         "agent conversation readiness",
         agent_conversation_readiness_is_invalid,
@@ -732,37 +731,6 @@ fn sessions_are_invalid(state: &CurrentState) -> bool {
             || invalid_run_configuration
             || invalid_improver_target
     })
-}
-
-fn deleted_sessions_are_invalid(state: &CurrentState) -> bool {
-    state
-        .deleted_sessions
-        .iter()
-        .enumerate()
-        .any(|(index, deleted)| {
-            let session = &deleted.session;
-            deleted.deleted_at_epoch_ms == 0
-                || session.kind != SessionKind::Agent
-                || session.process.agent_id.is_none()
-                || !session.launch_selection.is_well_formed()
-                || session.archived_at_epoch_ms.is_some()
-                || !matches!(
-                    session.lifecycle_state.as_str(),
-                    "exited" | "stale" | "resumeFailed"
-                )
-                || matches!(
-                    session.resume_failure,
-                    Some(
-                        termloop_domain::ResumeFailureReason::RuntimeOwnershipUncertain
-                            | termloop_domain::ResumeFailureReason::RuntimeConflict
-                    )
-                )
-                || session.ask_to_continuation.is_some()
-                || state.sessions.iter().any(|active| active.id == session.id)
-                || state.deleted_sessions[index + 1..]
-                    .iter()
-                    .any(|candidate| candidate.session.id == session.id)
-        })
 }
 
 fn agent_conversation_readiness_is_invalid(state: &CurrentState) -> bool {

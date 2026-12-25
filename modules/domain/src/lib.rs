@@ -1682,11 +1682,6 @@ impl SavedAgentLaunchSelection {
 
 pub const MAX_AGENT_ID_BYTES: usize = 64;
 
-/// Closed Agent Sessions remain recoverable for one fixed recycle-bin window.
-/// The timestamp lives beside the retained current Session descriptor rather
-/// than turning lifecycle state into stored history.
-pub const DELETED_SESSION_RETENTION_MS: u64 = 30 * 24 * 60 * 60 * 1_000;
-
 /// Durable and wire agent identities are provider-neutral slugs. Whether this
 /// build can launch a well-formed identity is a catalog decision owned by the
 /// agents module, not a domain invariant.
@@ -1748,20 +1743,6 @@ pub struct SessionRecord {
     /// state has no value and stays visible.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub hidden_in_archive: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct DeletedSessionRecord {
-    pub session: SessionRecord,
-    pub deleted_at_epoch_ms: u64,
-    pub conversation_readiness: AgentConversationReadiness,
-}
-
-impl DeletedSessionRecord {
-    pub fn purge_at_epoch_ms(&self) -> u64 {
-        self.deleted_at_epoch_ms
-            .saturating_add(DELETED_SESSION_RETENTION_MS)
-    }
 }
 
 #[cfg(test)]

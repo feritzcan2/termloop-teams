@@ -154,12 +154,6 @@ pub(crate) fn prune_session_profiles(state: &mut CurrentState) {
         .sessions
         .iter()
         .map(|session| session.id.as_str())
-        .chain(
-            state
-                .deleted_sessions
-                .iter()
-                .map(|entry| entry.session.id.as_str()),
-        )
         .collect();
     state
         .session_agent_profiles
@@ -176,26 +170,18 @@ pub(crate) fn session_profiles_are_invalid(state: &CurrentState) -> bool {
                 || state.session_agent_profiles[index + 1..]
                     .iter()
                     .any(|other| other.session_id == entry.session_id)
-                || !state
-                    .sessions
-                    .iter()
-                    .chain(state.deleted_sessions.iter().map(|entry| &entry.session))
-                    .any(|session| {
-                        session.id == entry.session_id
-                            && session_matches_agent_profile(session, &entry.agent)
-                    })
+                || !state.sessions.iter().any(|session| {
+                    session.id == entry.session_id
+                        && session_matches_agent_profile(session, &entry.agent)
+                })
         })
-        || state
-            .sessions
-            .iter()
-            .chain(state.deleted_sessions.iter().map(|entry| &entry.session))
-            .any(|session| {
-                session.process.template_ref.as_deref() == Some("builtin.agent.personal")
-                    && !state
-                        .session_agent_profiles
-                        .iter()
-                        .any(|entry| entry.session_id == session.id)
-            })
+        || state.sessions.iter().any(|session| {
+            session.process.template_ref.as_deref() == Some("builtin.agent.personal")
+                && !state
+                    .session_agent_profiles
+                    .iter()
+                    .any(|entry| entry.session_id == session.id)
+        })
 }
 
 fn session_matches_agent_profile(session: &SessionRecord, agent: &PersonalAgent) -> bool {

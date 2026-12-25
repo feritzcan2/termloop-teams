@@ -236,7 +236,7 @@ test("maps explicit Task archive lifecycle parameters", () => {
 });
 
 test("retired manual session commands fail before connecting", () => {
-  for (const command of ["terminal-launch", "session-rename", "session-list-archived", "session-inspect-archive", "session-archive", "session-restore-archived", "session-delete-archived"]) {
+  for (const command of ["agent-launch", "session-resume", "terminal-launch", "session-rename", "session-list-archived", "session-inspect-archive", "session-archive", "session-restore-archived", "session-delete-archived"]) {
     assert.throws(() => parseArgs([command], {}), /usage: termloopctl/);
   }
 });
@@ -321,10 +321,7 @@ test("renders typed Task conflict details without parsing the message", () => {
   );
 });
 
-test("maps ticketed Session resume, fork, and close without provider metadata", () => {
-  const resumed = parseArgs(["session-resume", "--session", "session-1", "--ticket", "a".repeat(64)], {});
-  assert.equal(methodFor(resumed.command), "session.resumeAgent");
-  assert.deepEqual(resumed.params, { sessionId: "session-1", launchTicket: "a".repeat(64) });
+test("maps Session fork and close without provider metadata", () => {
   const forked = parseArgs(["session-fork", "--session", "session-1"], {});
   assert.equal(methodFor(forked.command), "session.forkAgent");
   assert.deepEqual(forked.params, { sessionId: "session-1" });

@@ -108,26 +108,9 @@ impl CoreRuntime {
         {
             return Err(CoreError::InvalidParams("sessionId".into()));
         }
-        let session_kind = self
-            .store
-            .sessions()
-            .iter()
-            .find(|session| session.id == session_id)
-            .map(|session| session.kind.clone())
-            .ok_or(CoreError::NotFound)?;
-        if session_kind == SessionKind::Agent {
-            self.store
-                .move_agent_session_to_deleted(
-                    &self.write_authority,
-                    &session_id,
-                    termloop_platform::current_epoch_ms(),
-                )
-                .map_err(store_error)?;
-        } else {
-            self.store
-                .delete_session_descriptor(&self.write_authority, &session_id)
-                .map_err(store_error)?;
-        }
+        self.store
+            .delete_session_descriptor(&self.write_authority, &session_id)
+            .map_err(store_error)?;
         // Eligibility above proves there is no process-owning runtime to reap.
         let retired_runtime = self.retire_closed_session_runtime(&session_id);
         debug_assert!(retired_runtime.is_none());

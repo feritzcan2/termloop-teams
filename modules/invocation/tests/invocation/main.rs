@@ -15,6 +15,5 @@ mod personal_agent;
 mod playbook_evaluation;
 mod playbook_fixer;
 mod product_owner;
-mod run_configuration_improver;
 mod workflow_assistant;
 mod workflow_creator;
