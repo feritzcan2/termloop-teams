@@ -1,6 +1,6 @@
 import type { TeamAgentDto } from "@termloop/contract/current";
 import { READING_TOOLS_ONLY } from "../model/outside-tools.js";
-import { askAboutAgents } from "../model/team-model.js";
+import { askAboutAgents, usesContainer } from "../model/team-model.js";
 import { cleanLine } from "../model/untrusted.js";
 import { agentFacts } from "../model/workflow-facts.js";
 import { routeHref } from "../state/route.js";
@@ -35,7 +35,7 @@ export function TeamAgentView(props: { agent: TeamAgentDto; snapshot: TeamsSnaps
       <section className="detail-section">
         <h3 className="section-title">Settings</h3>
         <FactList facts={agentFacts(agent)} />
-        <p className="field-hint team-note">{TEAM_AGENT_PERMISSIONS.find((level) => level.id === agent.permission)?.description}</p>
+        <p className="field-hint team-note">{agent.permission !== "write" && usesContainer(agent) ? "Runs commands, builds and tests in an isolated container when available. Cannot submit changes." : TEAM_AGENT_PERMISSIONS.find((level) => level.id === agent.permission)?.description}</p>
         {agent.outsideTools?.length || agent.outsideServices?.length ? <p className="field-hint team-note">{READING_TOOLS_ONLY}</p> : null}
       </section>
       <Attachments agent={agent} />

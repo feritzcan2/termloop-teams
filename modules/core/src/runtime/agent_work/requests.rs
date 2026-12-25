@@ -91,7 +91,7 @@ impl CoreRuntime {
         } else {
             match agent {
                 None => Some(TEAM_AGENT_MISSING),
-                Some(agent) if agent.permission != TeamAgentPermission::Write => {
+                Some(agent) if agent.access.permission != TeamAgentPermission::Write => {
                     Some(TEAM_AGENT_CANNOT_WRITE)
                 }
                 Some(_) if open >= AGENT_WORK_OPEN_MAX => Some(TOO_MANY_OPEN),

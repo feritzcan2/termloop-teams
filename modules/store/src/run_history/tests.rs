@@ -360,7 +360,7 @@ fn runs_of_a_deleted_task_and_checks_of_a_deleted_agent_keep_their_names() {
         provider: "claude".into(),
         model: None,
         reasoning: None,
-        permission: Default::default(),
+        access: Default::default(),
         outside_tools: vec![],
         outside_services: vec![],
     };

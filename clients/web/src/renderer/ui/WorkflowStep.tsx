@@ -9,6 +9,7 @@ import type { StepGroup } from "../model/step-groups.js";
 import type { StepLearning } from "../model/step-learning.js";
 import type { StepTrial } from "../model/step-trials.js";
 import type { ChangePath } from "../model/change-path.js";
+import { answeringReach, type ReachPlace } from "../model/agent-reach.js";
 import { agentDecides, agentName, stepFacts, type Fact, type NamedAgents } from "../model/workflow-facts.js";
 import { routeHref } from "../state/route.js";
 import { StatusIcon } from "./icons.js";
@@ -32,6 +33,7 @@ export function StepPanel(props: Readonly<{
   steps: readonly PlaybookMilestoneDto[];
   index: number;
   agents: NamedAgents;
+  place: ReachPlace;
   /** How often a fixer may try; null while that is not known. */
   attempts: number | null;
   path: ChangePath;
@@ -68,6 +70,9 @@ export function StepPanel(props: Readonly<{
 }>) {
   const { steps, index, agents } = props;
   const step = steps[index]!;
+  const reach = agentDecides(step) && step.gate !== "human"
+    ? answeringReach(agents.find((agent) => agent.id === step.teamAgentId), props.readingOnly ? { enabled: false, ownDocker: false } : props.place)
+    : null;
   const story = stepStory(steps, index, agents, props.attempts, props.path, props.independent);
   const facts = stepFacts(steps, index, agents, props.independent, props.path.tracked).filter((fact) => !TOLD.has(fact.label));
   const quoted = (fact: Fact) => fact.quoted === true || fact.label === "Told to";
@@ -78,6 +83,7 @@ export function StepPanel(props: Readonly<{
   const [asksForTrial, setAsksForTrial] = useState(props.runTrial?.asked ?? false);
   return <div className="step-panel">
     <p className="step-byline">{stepByline(step, agents, props.path)}</p>
+    {reach ? <p className="quiet">{reach.permission} · {reach.detail}</p> : null}
     {props.readingOnly ? <p className="step-note"><StatusIcon tone="error" /><span>Cannot run tests here<WaitRemedyLink projectId={props.projectId} /></span></p> : null}
     {props.followed && !listed ? <section className="step-followed">
       <h4><a href={routeHref({ view: "change", projectId: props.projectId, taskId: props.followed.taskId })}>{props.followed.label}</a>{props.followed.answer.parts.length ? `: ${props.followed.answer.parts.map((part) => part.text).join(", ")}` : null}</h4>

@@ -73,12 +73,12 @@ describe("what a proposal changes", () => {
   });
 
   it("tells changed agents and Jobs, and removed Jobs", () => {
-    const reading: ProposalBase = { ...BASE, agents: BASE.agents.map((value) => value.id === "pr-reviewer" ? { ...value, permission: "read" } : value) };
+    const reading: ProposalBase = { ...BASE, agents: BASE.agents.map((value) => value.id === "pr-reviewer" ? { ...value, permission: "read", useContainer: false } : value) };
     const agent = reading.agents.find((value) => value.id === "pr-reviewer")!;
     const job = FIXTURE_JOBS.find((value) => value.id === "job-release-note")!;
-    const value = proposal({ teamAgents: [{ ...agent, permission: "run" }], jobs: [{ ...job, question: "Other." }], removedJobIds: ["job-release-note"] });
+    const value = proposal({ teamAgents: [{ ...agent, permission: "read", useContainer: true }], jobs: [{ ...job, question: "Other." }], removedJobIds: ["job-release-note"] });
     expect(told(value, reading)).toEqual(["changed Agent PR Reviewer", "changed Job Release note written", "removed Job Release note written"]);
-    expect(proposalChanges(value, reading)[0]!.facts).toEqual([{ label: "Permission", text: "Run commands", before: "Read only" }]);
+    expect(proposalChanges(value, reading)[0]!.facts).toEqual([{ label: "Use Container", text: "On", before: "Off" }]);
     expect(proposedFlow(value, BASE)).toBeNull();
   });
 
@@ -94,7 +94,7 @@ describe("what a proposal changes", () => {
 
 describe("what must not be overlooked", () => {
   it("names the permission before and after, and a public comment's answer", () => {
-    expect(attentionLabel({ kind: "permission", teamAgentId: "a", teamAgentName: "Mender", from: "read", to: "write" })).toBe("Mender may now write code and have it pushed to pull requests. Before: Read only.");
+    expect(attentionLabel({ kind: "permission", teamAgentId: "a", teamAgentName: "Mender", from: "read", to: "write" })).toBe("Mender may now write code and have it pushed to pull requests. Before: Read.");
     expect(attentionLabel({ kind: "permission", teamAgentId: "a", teamAgentName: "Mender", to: "run" })).toBe("New agent Mender may run commands on a pull request's code.");
     expect(attentionLabel({ kind: "publicComment", milestoneId: "a", milestoneTitle: "Review", answer: "no", text: "x" })).toBe("Comments in public on the pull request when \"Review\" is answered no.");
   });

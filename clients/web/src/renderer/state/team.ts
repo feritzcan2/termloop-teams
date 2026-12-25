@@ -39,7 +39,6 @@ export interface TeamPort {
 
 /** The levels an agent may have. */
 export const TEAM_AGENT_PERMISSIONS: readonly Readonly<{ id: string; label: string; description: string }>[] = [
-  { id: "read", label: "Read only", description: "Reads the checkout and the pull request. Changes nothing." },
-  { id: "run", label: "Run commands", description: "Also builds and tests the change, in a container of its own. Only reads in a Project that is not ready for it." },
-  { id: "write", label: "Write code", description: "Changes the pull request after another agent answered no; the server pushes the result with its GitHub App or access token. Never answers a step itself. Needs a prepared Project and an App or token that may write contents." },
+  { id: "read", label: "Read", description: "Reads the checkout and the pull request. Changes nothing." },
+  { id: "write", label: "Write", description: "Changes the pull request after another agent answered no; the server pushes the result with its GitHub App or access token. Never answers a step itself. Needs a prepared Project and an App or token that may write contents." },
 ];

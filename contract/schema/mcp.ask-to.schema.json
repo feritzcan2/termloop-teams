@@ -3501,7 +3501,7 @@
           }
         },
         "teamAgentId": {
-          "description": "The Team agent that answers. Its permission is read or run. Null: the Project's own agent.",
+          "description": "The Team agent that answers. Its permission is read, optionally with useContainer. Null: the Project's own agent.",
           "type": [
             "string",
             "null"
@@ -3776,13 +3776,16 @@
           "maxLength": 80
         },
         "permission": {
-          "description": "read by default. run: also commands in a container. write: may change pull requests, and then never answers a step.",
+          "description": "read by default. write: may change pull requests, and then never answers a step.",
           "type": "string",
           "enum": [
             "read",
-            "run",
             "write"
           ]
+        },
+        "useContainer": {
+          "description": "Enable commands, builds and tests in an isolated container. Optional for read, always enabled for write.",
+          "type": "boolean"
         },
         "outsideTools": {
           "description": "Exact names from allowedOutsideTools that the agent may read with while it answers a step, as few as it needs. Only for a claude agent that does not write. An empty list takes them away.",

@@ -9,7 +9,6 @@ use std::sync::{Arc, OnceLock};
 use serde_json::Value;
 use termloop_domain::{
     PlaybookEvaluationOutcome, PlaybookFixerOutcome, ProjectRunEnvironment, RunPackage,
-    TeamAgentPermission,
 };
 
 use crate::companion_integrations::tracker_runtime::StewardRoutineClaim;
@@ -102,7 +101,7 @@ impl CoreRuntime {
     fn may_run_commands(&self, team_agent_id: &str) -> bool {
         self.effective_team_agents()
             .iter()
-            .any(|agent| agent.id == team_agent_id && agent.permission == TeamAgentPermission::Run)
+            .any(|agent| agent.id == team_agent_id && agent.access.can_run_checks())
     }
 
     /// Whether this Team agent may run commands but decides by reading alone in

@@ -481,7 +481,7 @@ fn raised_permissions_and_new_public_comments_are_called_out() {
     let answer = talk.propose(json!({
         "title": "T",
         "workflow": {"steps": steps},
-        "teamAgents": [{"id": "pr-reviewer", "permission": "run"}],
+        "teamAgents": [{"id": "pr-reviewer", "useContainer": true}],
     }));
     assert_eq!(answer["status"], "delivered", "{answer}");
     let view = talk.view();
@@ -495,6 +495,8 @@ fn raised_permissions_and_new_public_comments_are_called_out() {
     // Only what changes of an agent changes.
     let agent = &view["proposal"]["content"]["teamAgents"][0];
     assert_eq!(agent["instructions"], "Run the tests.");
+    assert_eq!(agent["permission"], "read");
+    assert_eq!(agent["useContainer"], true);
 }
 
 #[test]

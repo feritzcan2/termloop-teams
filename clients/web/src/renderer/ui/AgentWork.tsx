@@ -72,7 +72,7 @@ export function NewWork(props: { snapshot: TeamsSnapshot; port: AgentWorkPort; c
   const baseBranch = branches.find((branch) => branch === chosen.baseBranch) ?? branches[0] ?? "";
   const agent = agents.find((value) => value.id === chosen.teamAgentId) ?? agents[0];
   if (!project) return <p className="access-notice" role="status">{NO_PROJECTS_NOTE}</p>;
-  if (!agent) return <p className="access-notice" role="status">No agent may write code yet. Give one the "Write code" permission first. <a href={routeHref({ view: "teamAgents" })}>See the agents</a></p>;
+  if (!agent) return <p className="access-notice" role="status">No agent may write code yet. Give one the "Write" permission first. <a href={routeHref({ view: "teamAgents" })}>See the agents</a></p>;
   const edited = () => {
     setRequestId(newRequestId());
     setError(null);

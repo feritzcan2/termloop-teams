@@ -307,7 +307,7 @@ impl CoreRuntime {
                         build.team_agent_id
                     ));
                 }
-                Some(agent) if agent.permission != TeamAgentPermission::Write => {
+                Some(agent) if agent.access.permission != TeamAgentPermission::Write => {
                     return refused(format!(
                         "\"{}\" may not write code; name an agent with the permission write",
                         agent.name

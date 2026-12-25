@@ -170,7 +170,7 @@ describe("the agents", () => {
   it("lists each with its model, access and steps, and sends an admin to the assistant for a new one", () => {
     const admin = page({ view: "teamAgents" }, true);
     for (const text of ["PR Reviewer", "opus", "Payments API: PR review", "Mobile App: PR review", `href="${ASK_NEW}"`]) expect(admin).toContain(text);
-    expect(admin.match(/writes">Write code/g)).toHaveLength(1);
+    expect(admin.match(/writes">Write · Container/g)).toHaveLength(1);
     expect(page({ view: "teamAgents" }, false)).not.toContain("ask=");
   });
 

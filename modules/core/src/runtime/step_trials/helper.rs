@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 use termloop_domain::{
     AgentRun, AgentRunActivityKind, ProjectRunEnvironment, STEP_TRIAL_TEXT_MAX_BYTES,
-    StepHelpRecord, StepHelpState, TeamAgentPermission,
+    StepHelpRecord, StepHelpState,
 };
 use termloop_invocation::{
     StepHelperCommand, StepHelperContext, StepHelperRun, StepHelperStep, ToldStepWay,
@@ -145,7 +145,7 @@ impl CoreRuntime {
         match action.map(|action| action.kind) {
             None => self
                 .team_agent(step.team_agent_id.as_deref())
-                .filter(|agent| agent.permission == TeamAgentPermission::Run)
+                .filter(|agent| agent.access.can_run_checks())
                 .and_then(|_| self.enabled_run_environment(project_id).ok()),
             Some(PlaybookStepActionKind::PullRequest) => {
                 self.environment_for_changes(project_id).ok()

@@ -102,7 +102,15 @@ function Uses(props: { tools: readonly FlowTool[]; beside: string }) {
 
 /** How far its agent gets with the code, at the same place on every card. */
 function Reaches({ reach }: { reach: Reach | null }) {
-  return reach ? <p className="line-under line-reach" title={reach.detail}><Glyph name={reach.glyph} />{reach.text}</p> : null;
+  if (!reach) return null;
+  const unavailable = reach.container === "unavailable";
+  return <p className="line-under line-reach" title={reach.detail}>
+    <span className={reach.permission === "Write" ? "reach-write" : "reach-read"}>{reach.permission}</span>
+    {reach.container === "off" ? null : <span className={unavailable ? "reach-warning" : "reach-container"}>
+      {unavailable ? <StatusIcon tone="error" /> : <Glyph name="container" />}
+      {unavailable ? "Container unavailable" : "Container"}
+    </span>}
+  </p>;
 }
 
 /** Where its agent stands with its first run. One change says nothing of it. */

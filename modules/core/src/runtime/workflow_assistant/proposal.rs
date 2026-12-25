@@ -13,8 +13,9 @@ use termloop_domain::{
     PLAYBOOK_TITLE_MAX_BYTES, PlaybookAgentReportPolicy, PlaybookChangePath, PlaybookDecisionActor,
     PlaybookDeterministicCheck, PlaybookDeterministicCheckKind, PlaybookGateKind, PlaybookNoExit,
     PlaybookStepFixerJob, PlaybookYesExit, RoutineActionHandling, TRACKER_PROMPT_MAX_BYTES,
-    TeamAgent, TeamAgentPermission, WORKFLOW_PROPOSAL_MAX_BYTES, WorkflowAssistantAuthor,
-    WorkflowProposal, WorkflowProposalBase, WorkflowProposalState,
+    TeamAgent, TeamAgentAccess, TeamAgentPermission, TeamAgentPermissionInput,
+    WORKFLOW_PROPOSAL_MAX_BYTES, WorkflowAssistantAuthor, WorkflowProposal, WorkflowProposalBase,
+    WorkflowProposalState,
 };
 use termloop_store::AttributedApplication;
 
@@ -128,7 +129,8 @@ struct TeamAgentDraft {
     model: Option<Option<String>>,
     #[serde(default, deserialize_with = "present_value")]
     reasoning: Option<Option<String>>,
-    permission: Option<TeamAgentPermission>,
+    permission: Option<TeamAgentPermissionInput>,
+    use_container: Option<bool>,
     /// Exact names, and services that are not connected by their plain name.
     outside_tools: Option<Vec<String>>,
 }
@@ -645,24 +647,26 @@ impl CoreRuntime {
     /// What an admin must not overlook: who may do more than before, and what
     /// will happen where others see it.
     fn attention(&self, project_id: &str, content: &ProposalContent) -> Vec<Value> {
-        let rank = |permission: TeamAgentPermission| match permission {
-            TeamAgentPermission::Read => 0,
-            TeamAgentPermission::Run => 1,
-            TeamAgentPermission::Write => 2,
+        // Keep the existing wire vocabulary for escalation warnings.
+        let level = |agent: &TeamAgent| match agent.access.permission {
+            TeamAgentPermission::Write => (2, "write"),
+            TeamAgentPermission::Read if agent.access.use_container => (1, "run"),
+            TeamAgentPermission::Read => (0, "read"),
         };
         let agents = self.effective_team_agents();
         let mut attention = Vec::new();
         for agent in &content.team_agents {
             let known = agents.iter().find(|known| known.id == agent.id);
-            let from = known.map(|known| known.permission);
-            if rank(agent.permission) > from.map_or(0, rank) {
+            let from = known.map(level);
+            let (rank, to) = level(agent);
+            if rank > from.map_or(0, |(rank, _)| rank) {
                 let mut row = json!({
                     "kind": "permission",
                     "teamAgentId": agent.id,
                     "teamAgentName": agent.name,
-                    "to": agent.permission,
+                    "to": to,
                 });
-                if let Some(from) = from {
+                if let Some((_, from)) = from {
                     row["from"] = json!(from);
                 }
                 attention.push(row);
@@ -879,10 +883,11 @@ fn completed_agent(agents: &[TeamAgent], draft: TeamAgentDraft) -> Result<TeamAg
         )?,
         model: chosen(draft.model, known.map(|agent| &agent.model)),
         reasoning: chosen(draft.reasoning, known.map(|agent| &agent.reasoning)),
-        permission: draft
-            .permission
-            .or(known.map(|agent| agent.permission))
-            .unwrap_or_default(),
+        access: TeamAgentAccess::resolve(
+            draft.permission,
+            draft.use_container,
+            known.map(|agent| agent.access),
+        ),
         outside_tools,
         outside_services,
         id,

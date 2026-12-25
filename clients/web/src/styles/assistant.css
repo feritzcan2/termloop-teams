@@ -74,3 +74,10 @@
   .chat-box { flex-basis: 100%; order: -1; }
   .proposal-text, .proposal-tools .segmented { flex-basis: 100%; }
 }
+
+.chat-box .agent-access {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem;
+  margin: 0; padding: 0; min-width: 0; border: 0; font-size: var(--text-caption);
+}
+.agent-access label { display: inline-flex; gap: .4rem; align-items: center; }
+.agent-access select { font: inherit; color: inherit; background: var(--surface); }

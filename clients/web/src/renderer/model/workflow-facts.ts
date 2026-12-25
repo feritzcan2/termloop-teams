@@ -1,7 +1,7 @@
 import type { PlaybookJobDto, PlaybookJobKind, PlaybookMilestoneDto, TeamAgentDto } from "@termloop/contract/current";
 import { checkLabel, deterministicCheckLabel } from "./change-model.js";
 import { accessLabel, toolsLabel } from "./outside-tools.js";
-import { engineLabel, permissionLabel } from "./team-model.js";
+import { engineLabel, permissionLabel, usesContainer } from "./team-model.js";
 import { recipientWords, toDeveloper } from "./developer-message.js";
 import { continuedStep } from "./continued-step.js";
 import { cleanLine, cleanText } from "./untrusted.js";
@@ -23,7 +23,7 @@ export const STEP_ENTRIES_DEFAULT = 3;
 const RETRY_DEFAULT_SECONDS = 600;
 export const TEXT_MAX = 9_300;
 
-export type NamedAgents = readonly (Pick<TeamAgentDto, "id" | "name" | "outsideTools" | "outsideServices"> & Partial<Pick<TeamAgentDto, "provider" | "permission">>)[];
+export type NamedAgents = readonly (Pick<TeamAgentDto, "id" | "name" | "outsideTools" | "outsideServices"> & Partial<Pick<TeamAgentDto, "provider" | "permission" | "useContainer">>)[];
 
 export function agentName(id: string, agents: NamedAgents): string {
   return cleanLine(agents.find((agent) => agent.id === id)?.name ?? id, 80) || "Unnamed agent";
@@ -130,10 +130,11 @@ export function jobFacts(job: PlaybookJobDto, agents: NamedAgents): Fact[] {
   ];
 }
 
-export function agentFacts(agent: Pick<TeamAgentDto, "description" | "provider" | "model" | "reasoning" | "permission" | "instructions" | "outsideTools" | "outsideServices">): Fact[] {
+export function agentFacts(agent: Pick<TeamAgentDto, "description" | "provider" | "model" | "reasoning" | "permission" | "useContainer" | "instructions" | "outsideTools" | "outsideServices">): Fact[] {
   const access = accessLabel({ tools: agent.outsideTools, outsideServices: agent.outsideServices });
   return [
     { label: "Permission", text: permissionLabel(agent.permission) },
+    { label: "Use Container", text: agent.permission === "write" ? "Required" : usesContainer(agent) ? "On" : "Off" },
     ...optional(access, { label: "Reads outside TermLoop with", text: access }),
     { label: "Engine", text: engineLabel(agent) },
     { label: "Description", text: cleanLine(agent.description, 240) },

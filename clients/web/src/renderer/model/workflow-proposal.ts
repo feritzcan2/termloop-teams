@@ -3,7 +3,7 @@ import { pathWords } from "./change-path.js";
 import { recipientWords, toDeveloper } from "./developer-message.js";
 import { serviceName } from "./flow-tools.js";
 import { accessLabel, READING_TOOLS_ONLY, toolParts, toolsLabel } from "./outside-tools.js";
-import { permissionLabel } from "./team-model.js";
+import { permissionLabel, usesContainer } from "./team-model.js";
 import type { ProposedBuild } from "./request-flow.js";
 import { cleanLine } from "./untrusted.js";
 import { agentFacts, jobFacts, stepFacts, STEP_ENTRIES_DEFAULT, type Fact, type NamedAgents } from "./workflow-facts.js";
@@ -252,13 +252,19 @@ export function proposalAttention(proposal: WorkflowProposalDto, playbook: Playb
 /** What a proposal adds that wants a prepared environment: "write" where nothing
     starts without it, "run" where agents would only read. Null when it adds
     neither, so what stood there before is not warned about again. */
-export function environmentUse(content: WorkflowProposalContentDto, playbook: PlaybookDto | null, agents: readonly Pick<TeamAgentDto, "id" | "permission">[], build: ProposedBuild | null): "write" | "run" | null {
-  const permission = (id: string | null | undefined) => (content.teamAgents?.find((agent) => agent.id === id) ?? agents.find((agent) => agent.id === id))?.permission;
+export function environmentUse(content: WorkflowProposalContentDto, playbook: PlaybookDto | null, agents: readonly Pick<TeamAgentDto, "id" | "permission" | "useContainer">[], build: ProposedBuild | null): "write" | "run" | null {
+  const agentFor = (id: string | null | undefined) => (content.teamAgents?.find((agent) => agent.id === id) ?? agents.find((agent) => agent.id === id));
   const steps = (content.workflow?.steps ?? []).map((step) => ({ step, before: playbook?.milestones.find((value) => value.id === step.id) }));
   const writes = steps.some(({ step, before }) => step.fixerTeamAgentId && step.fixerTeamAgentId !== before?.fixerTeamAgentId
     || (["yes", "no"] as const).some((answer) => stepPullRequest(step, answer) && !(before && stepPullRequest(before, answer))));
   if (writes || build && build.mark !== "removed") return "write";
-  return steps.some(({ step, before }) => step.teamAgentId !== before?.teamAgentId && permission(step.teamAgentId) === "run") ? "run" : null;
+  const answers = content.workflow?.steps ?? playbook?.milestones ?? [];
+  return answers.some((step) => {
+    const id = step.teamAgentId;
+    if (!id || !usesContainer(agentFor(id))) return false;
+    const before = playbook?.milestones.find((value) => value.id === step.id);
+    return id !== before?.teamAgentId || !usesContainer(agents.find((agent) => agent.id === id));
+  }) ? "run" : null;
 }
 
 /** What must not be overlooked before applying, one line each. */
@@ -278,5 +284,5 @@ export function attentionLabel(attention: ProposalAttention): string {
   }
   if (attention.kind === "outsideTools") return `${name} may read outside TermLoop when it answers a step${attention.tools?.length ? `, with ${toolsLabel(attention.tools)}` : ""}. ${READING_TOOLS_ONLY}`;
   const may = attention.to === "write" ? "write code and have it pushed to pull requests" : "run commands on a pull request's code";
-  return attention.from ? `${name} may now ${may}. Before: ${permissionLabel(attention.from)}.` : `New agent ${name} may ${may}.`;
+  return attention.from ? `${name} may now ${may}. Before: ${attention.from === "run" ? "Read with Container" : permissionLabel(attention.from)}.` : `New agent ${name} may ${may}.`;
 }

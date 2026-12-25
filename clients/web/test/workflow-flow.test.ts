@@ -144,16 +144,17 @@ describe("the words on it", () => {
     const reach = (place: ReachPlace) => {
       const [row] = lineRows({
         playbook: { projectId: "p", revision: 1, activePipelineName: "x", milestones: steps({ id: "a", teamAgentId: "reader" }, { id: "b", teamAgentId: "tester", fixerTeamAgentId: "fixer", onYesActions: [{ kind: "comment", text: "x" }, { kind: "agent", name: "Tell", instructions: "x" }, { kind: "agent", name: "Approve", instructions: "x", repository: true }, { kind: "pullRequest", name: "Fix", instructions: "x" }] }, { id: "c", gate: "human" }), savedPipelines: [], updatedAtEpochMs: 1 },
-        proposed: null, agents: [{ id: "reader", name: "Reader", permission: "read" }, { id: "tester", name: "Tester", permission: "run" }, { id: "fixer", name: "Fixer", permission: "write" }], path: way(), place,
+        proposed: null, agents: [{ id: "reader", name: "Reader", permission: "read" }, { id: "tester", name: "Tester", permission: "read", useContainer: true }, { id: "fixer", name: "Fixer", permission: "write" }], path: way(), place,
       });
       return row!.cards.flatMap((card) => [card.reach, ...card.actions.map((action) => action.reach), ...card.exits.flatMap((exit) => exit.fixer ? [exit.fixer.reach] : [])]);
     };
-    const words = (place: ReachPlace) => reach(place).map((value) => value?.text ?? null);
-    const rest = [null, null, "Only reads code", "Changes code in Docker", "Changes code in Docker", null];
-    expect(words({ enabled: true, ownDocker: true })).toEqual(["Only reads code", "Runs code in Docker", ...rest]);
-    // Without a prepared place it still answers, by reading.
-    expect(words({ enabled: false, ownDocker: false })).toEqual(["Only reads code", "Only reads code", ...rest]);
-    expect(words(null)).toEqual(["Only reads code", "May run code in Docker", ...rest]);
+    const words = (place: ReachPlace) => reach(place).map((value) => value ? [value.permission, value.container] : null);
+    for (const [place, state] of [[{ enabled: true, ownDocker: true }, "enabled"], [{ enabled: false, ownDocker: false }, "unavailable"], [null, "unknown"]] as const) {
+      expect(words(place)).toEqual([["Read", "off"], ["Read", state], null, null, ["Read", "off"], ["Write", state], ["Write", state], null]);
+    }
+    const unavailable = reach({ enabled: false, ownDocker: false });
+    expect(unavailable[1]!.detail).toContain("Reads only");
+    expect(unavailable[5]!.detail).toContain("Waits");
     expect(reach({ enabled: true, ownDocker: true })[1]!.detail).toContain("start containers of its own");
     expect(reach({ enabled: true, ownDocker: false })[1]!.detail).not.toContain("containers of its own");
   });

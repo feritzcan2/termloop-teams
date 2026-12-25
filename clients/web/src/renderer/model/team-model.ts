@@ -19,7 +19,12 @@ export function engineLabel(agent: Pick<TeamAgentDto, "provider" | "model" | "re
   ].join(" · ");
 }
 
+export function usesContainer(agent: Partial<Pick<TeamAgentDto, "permission" | "useContainer">> | undefined): boolean {
+  return agent?.permission === "write" || (agent?.useContainer ?? agent?.permission === "run");
+}
+
 export function permissionLabel(permission: string): string {
+  if (permission === "run") return "Read";
   return TEAM_AGENT_PERMISSIONS.find((level) => level.id === permission)?.label ?? cleanLine(permission, 40);
 }
 

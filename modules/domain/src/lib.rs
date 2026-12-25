@@ -216,7 +216,8 @@ mod team_agent;
 pub use team_agent::{
     BUILT_IN_TEAM_AGENT_IDS, TEAM_AGENT_ENVIRONMENT_VERIFIER_ID, TEAM_AGENT_INSTRUCTIONS_MAX_BYTES,
     TEAM_AGENT_PR_REVIEWER_ID, TEAM_AGENT_PRODUCT_OWNER_ID, TEAM_AGENTS_MAX, TeamAgent,
-    TeamAgentLibrary, TeamAgentPermission, is_built_in_team_agent, valid_team_agent_id,
+    TeamAgentAccess, TeamAgentLibrary, TeamAgentPermission, TeamAgentPermissionInput,
+    is_built_in_team_agent, valid_team_agent_id,
 };
 
 mod companion;

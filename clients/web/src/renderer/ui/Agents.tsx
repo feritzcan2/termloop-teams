@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { AgentRunListResult, TeamAgentDto } from "@termloop/contract/current";
 import { formatAgo, formatTimestamp } from "../model/duration.js";
-import { permissionLabel, providerLabel } from "../model/team-model.js";
+import { permissionLabel, providerLabel, usesContainer } from "../model/team-model.js";
 import { cleanLine } from "../model/untrusted.js";
 import { routeHref } from "../state/route.js";
 import { Face, ProgramMark } from "./FlowMark.js";
@@ -102,7 +102,7 @@ export function AgentsView(props: { agents: readonly TeamAgentDto[]; runs: RunsA
           <td><div className="agent-who"><Face kind="named" name={agent.name} /><a className="stretched" href={routeHref({ view: "teamAgent", agentId: agent.id })}>{cleanLine(agent.name, 80)}</a><span title={description}>{description}</span></div></td>
           <td>{known ? <span className={`agent-state ${known.state}`}>{STATES[known.state]}</span> : "—"}</td>
           <td className="agent-extra" title={used.full || undefined}>{used.short || "—"}</td>
-          <td className={`agent-more${agent.permission === "write" ? " writes" : ""}`}>{permissionLabel(agent.permission)}</td>
+          <td className={`agent-more${agent.permission === "write" ? " writes" : ""}`}>{permissionLabel(agent.permission)}{usesContainer(agent) ? " · Container" : ""}</td>
           <td className="agent-more"><span className="agent-runtime"><ProgramMark provider={agent.provider} />{providerLabel(agent.provider)}</span></td>
           <td className="agent-extra">{agent.model ? cleanLine(agent.model, 80) : "Default"}</td>
           <td className="agent-more">{last ? <time dateTime={new Date(last).toISOString()} title={formatTimestamp(last)}>{formatAgo(last, now)}</time> : known ? "Never" : "—"}</td>

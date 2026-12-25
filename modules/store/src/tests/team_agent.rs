@@ -1,5 +1,5 @@
 use super::*;
-use termloop_domain::{BUILT_IN_TEAM_AGENT_IDS, TeamAgent, TeamAgentPermission};
+use termloop_domain::{BUILT_IN_TEAM_AGENT_IDS, TeamAgent, TeamAgentAccess};
 
 fn agent(id: &str) -> TeamAgent {
     TeamAgent {
@@ -10,7 +10,7 @@ fn agent(id: &str) -> TeamAgent {
         provider: "claude".into(),
         model: Some("sonnet".into()),
         reasoning: None,
-        permission: TeamAgentPermission::Read,
+        access: TeamAgentAccess::default(),
         outside_tools: vec![],
         outside_services: vec![],
     }
@@ -95,9 +95,20 @@ fn stale_unknown_built_in_and_invalid_changes_are_refused() {
 }
 
 #[test]
-fn an_agent_stored_before_outside_tools_loads_and_is_written_unchanged() {
+fn old_agents_load_with_their_original_capabilities() {
     let stored = r#"{"id":"a","name":"A","description":"B","instructions":"C","provider":"codex","model":null,"reasoning":null,"permission":"write"}"#;
     let agent: TeamAgent = serde_json::from_str(stored).unwrap();
     assert!(agent.outside_tools.is_empty() && agent.is_valid());
-    assert_eq!(serde_json::to_string(&agent).unwrap(), stored);
+    assert!(agent.access.use_container);
+    for (old, permission, container) in [
+        ("read", "read", false),
+        ("run", "read", true),
+        ("write", "write", true),
+    ] {
+        let agent: TeamAgent = serde_json::from_str(&stored.replace("write", old)).unwrap();
+        let saved = serde_json::to_value(&agent).unwrap();
+        assert_eq!(saved["permission"], permission);
+        assert_eq!(saved["useContainer"], container);
+        assert_eq!(serde_json::from_value::<TeamAgent>(saved).unwrap(), agent);
+    }
 }

@@ -102,7 +102,7 @@ describe("the lines", () => {
       ["no", ["Fix it", ["no", ["Comment on the pull request"]]]],
     ]]]);
     expect(said(beside(0).querySelector(".line-exit"))).toBe("Back to PR review");
-    expect(said(beside(0).querySelector(":scope > .line-ways > .line-way:last-child .line-act"))).toBe("Fix itCode FixerChanges code in DockerElse it stops");
+    expect(said(beside(0).querySelector(":scope > .line-ways > .line-way:last-child .line-act"))).toBe("Fix itCode FixerWriteContainerElse it stops");
     // A no that leads nowhere has no branch, only a stub that says so.
     expect(said(beside(1).querySelector(":scope > .line-main > .line-nothing"))).toBe("no Nothing is done");
     expect(host.querySelectorAll(".line-nothing")).toHaveLength(1);
@@ -483,7 +483,7 @@ describe("a proposal", () => {
     expect(cards()[1]!.className).toContain("is-added");
     // What is new as a whole is not called changed in part.
     expect(drawn(beside(1)).at(-1)).toEqual(["no", ["Write missing tests"]]);
-    expect(said(beside(1).querySelector(":scope > .line-ways > .line-way:last-child"))).toBe("noWrite missing testsTest WriterChanges code in DockerThen it is asked again");
+    expect(said(beside(1).querySelector(":scope > .line-ways > .line-way:last-child"))).toBe("noWrite missing testsTest WriterWriteContainerThen it is asked again");
     expect(button("Add a step")).toBeUndefined();
     // Everything it would change is open without a click.
     expect(side()!.getAttribute("aria-label")).toBe("All changes");
@@ -601,11 +601,26 @@ describe("the conversation", () => {
   });
 
   it("starts about an agent, or about a new one, when it was opened for that", async () => {
-    await show({ ask: { kind: "teamAgent", id: "pr-reviewer" } });
+    const sent: string[] = [];
+    await show({ ask: { kind: "teamAgent", id: "pr-reviewer" }, port: {
+      send: async (_project, message) => { sent.push(message); return { ok: false, message: "Busy" }; },
+    } });
     expect(chat().textContent).toContain("About PR Reviewer");
+    const container = () => chat().querySelector<HTMLInputElement>(".agent-access input")!;
+    expect(container().checked).toBe(true);
+    await press(container());
+    expect(chat().textContent).toContain("Set the agent to Read with Use Container off.");
+    const permission = chat().querySelector<HTMLSelectElement>(".agent-access select")!;
+    await act(async () => { permission.value = "write"; permission.dispatchEvent(new Event("change", { bubbles: true })); });
+    expect(container().checked && container().disabled).toBe(true);
+    expect(chat().textContent).toContain("Set the agent to Write with a required container.");
+    expect(sent).toEqual([]);
+    await press(button("Ask"));
+    expect(sent).toEqual(["Set the agent to Write with a required container."]);
     await act(async () => root.render(null));
     await show({ ask: "new-agent" });
     expect(box().value).toBe("Add an agent that ");
+    expect(container().checked || container().disabled).toBe(false);
     await act(async () => root.render(null));
     await show({ ask: { kind: "teamAgent", id: "gone" } });
     expect(chat().textContent).not.toContain("About");

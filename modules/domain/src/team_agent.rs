@@ -21,21 +21,76 @@ pub const TEAM_AGENT_DESCRIPTION_MAX_CHARS: usize = 240;
 pub const TEAM_AGENT_INSTRUCTIONS_MAX_BYTES: usize = 8 * 1024;
 const TEAM_AGENT_ID_MAX_BYTES: usize = 64;
 
-/// What a Team agent may do while it decides a step. A wider level is a new
-/// variant here and in the contract, and must never be accepted before the
-/// launch enforces it.
+/// Whether an agent may submit changes. Commands are a separate capability.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum TeamAgentPermission {
     #[default]
     Read,
-    /// Also runs commands, only inside its run's own container. The agent
-    /// itself reads exactly what `Read` does.
-    Run,
-    /// Everything `Run` does, and may hand its container's changed files to
-    /// TermLoop, which commits them to the pull request. Only a step's fixer
-    /// has it; an agent that decides a step never does.
     Write,
+}
+
+/// Accept old library entries, pending proposals and clients at the input boundary.
+#[derive(Debug, Clone, Copy, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TeamAgentPermissionInput {
+    #[default]
+    Read,
+    Run,
+    Write,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct StoredAccess {
+    #[serde(default)]
+    permission: TeamAgentPermissionInput,
+    use_container: Option<bool>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", from = "StoredAccess")]
+pub struct TeamAgentAccess {
+    pub permission: TeamAgentPermission,
+    pub use_container: bool,
+}
+
+impl From<StoredAccess> for TeamAgentAccess {
+    fn from(value: StoredAccess) -> Self {
+        Self::resolve(Some(value.permission), value.use_container, None)
+    }
+}
+
+impl TeamAgentAccess {
+    /// A partial edit keeps the existing settings. Changing write to read
+    /// does not grant command access unless it was explicitly requested.
+    pub fn resolve(
+        permission: Option<TeamAgentPermissionInput>,
+        use_container: Option<bool>,
+        current: Option<Self>,
+    ) -> Self {
+        use TeamAgentPermissionInput::{Read, Run, Write};
+        let current = current.unwrap_or_default();
+        let legacy_run = matches!(permission, Some(Run));
+        let permission = match permission {
+            Some(Write) => TeamAgentPermission::Write,
+            Some(Read | Run) => TeamAgentPermission::Read,
+            None => current.permission,
+        };
+        let use_container = permission == TeamAgentPermission::Write
+            || use_container.unwrap_or(
+                legacy_run
+                    || (current.permission == TeamAgentPermission::Read && current.use_container),
+            );
+        Self {
+            permission,
+            use_container,
+        }
+    }
+
+    pub fn can_run_checks(self) -> bool {
+        self.permission == TeamAgentPermission::Read && self.use_container
+    }
 }
 
 /// A named agent of this server that decides the Playbook steps naming it.
@@ -55,8 +110,8 @@ pub struct TeamAgent {
     /// `None` uses the provider's default reasoning.
     #[serde(default)]
     pub reasoning: Option<String>,
-    #[serde(default)]
-    pub permission: TeamAgentPermission,
+    #[serde(flatten)]
+    pub access: TeamAgentAccess,
     /// Exact names of tools of its account's own services that it may use
     /// while it decides a step, and only then. The server's allow-list has to
     /// hold each of them too.
@@ -71,6 +126,7 @@ pub struct TeamAgent {
 impl TeamAgent {
     pub fn is_valid(&self) -> bool {
         valid_team_agent_id(&self.id)
+            && (self.access.permission != TeamAgentPermission::Write || self.access.use_container)
             && one_line(&self.name, TEAM_AGENT_NAME_MAX_CHARS)
             && one_line(&self.description, TEAM_AGENT_DESCRIPTION_MAX_CHARS)
             && !self.instructions.trim().is_empty()
@@ -96,7 +152,7 @@ impl TeamAgent {
         if self.provider != "claude" {
             return Some("only a Team agent that runs on Claude can use outside tools");
         }
-        if self.permission == TeamAgentPermission::Write {
+        if self.access.permission == TeamAgentPermission::Write {
             return Some(
                 "a Team agent that writes code cannot use outside tools; they are only for an agent that answers a step",
             );
@@ -179,10 +235,27 @@ mod tests {
             provider: "claude".into(),
             model: None,
             reasoning: None,
-            permission: TeamAgentPermission::Read,
+            access: TeamAgentAccess::default(),
             outside_tools: Vec::new(),
             outside_services: Vec::new(),
         }
+    }
+
+    #[test]
+    fn only_readers_can_choose_whether_to_use_a_container() {
+        use TeamAgentPermissionInput::{Read, Write};
+        let access = TeamAgentAccess::resolve(Some(Read), Some(true), None);
+        assert!(access.can_run_checks());
+        assert_eq!(TeamAgentAccess::resolve(None, None, Some(access)), access);
+        let off = TeamAgentAccess::resolve(None, Some(false), Some(access));
+        assert_eq!(off, TeamAgentAccess::default());
+        let writer = TeamAgentAccess::resolve(Some(Write), Some(false), Some(off));
+        assert!(writer.use_container);
+        assert!(!writer.can_run_checks());
+        assert_eq!(
+            TeamAgentAccess::resolve(Some(Read), None, Some(writer)),
+            off
+        );
     }
 
     #[test]
@@ -195,7 +268,10 @@ mod tests {
         assert!(with(&[QUERY]).is_valid());
         assert!(
             TeamAgent {
-                permission: TeamAgentPermission::Run,
+                access: TeamAgentAccess {
+                    use_container: true,
+                    ..Default::default()
+                },
                 ..with(&[QUERY])
             }
             .is_valid()
@@ -213,7 +289,10 @@ mod tests {
                 ..with(&[QUERY])
             },
             TeamAgent {
-                permission: TeamAgentPermission::Write,
+                access: TeamAgentAccess {
+                    permission: TeamAgentPermission::Write,
+                    use_container: true,
+                },
                 ..with(&[QUERY])
             },
         ] {

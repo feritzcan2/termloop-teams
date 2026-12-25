@@ -179,7 +179,8 @@ fn saving_an_agent_checks_its_content_name_and_revision() {
     let mut running = draft("Test Runner", 1);
     running["permission"] = json!("run");
     let created = runtime.create_team_agent(running).unwrap();
-    assert_eq!(created["agent"]["permission"], "run");
+    assert_eq!(created["agent"]["permission"], "read");
+    assert_eq!(created["agent"]["useContainer"], true);
 
     // The provider's defaults are stored as no choice.
     let mut defaults = update(&id, "Release Checker", 2);

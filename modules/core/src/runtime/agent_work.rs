@@ -290,7 +290,7 @@ impl CoreRuntime {
             return Err(BASE_BRANCH_NOT_TRACKED);
         }
         let agent = self.launchable_team_agent(&work.team_agent_id)?;
-        if agent.0.permission != TeamAgentPermission::Write {
+        if agent.0.access.permission != TeamAgentPermission::Write {
             return Err(TEAM_AGENT_CANNOT_WRITE);
         }
         Ok((agent, self.environment_for_changes(&work.project_id)?))

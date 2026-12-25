@@ -110,7 +110,7 @@ describe("the words of an environment", () => {
     const steps = playbook!.milestones as unknown as NonNullable<NonNullable<Parameters<typeof environmentUse>[0]["workflow"]>["steps"]>;
     const workflow = (change: object) => ({ workflow: { name: "W", steps: steps.map((step, index) => index ? step : { ...step, ...change }) } }) as unknown as Parameters<typeof environmentUse>[0];
     const plain = { ...playbook!, milestones: playbook!.milestones.map((step, index) => index ? step : { ...step, fixerTeamAgentId: undefined, teamAgentId: undefined }) } as unknown as NonNullable<typeof playbook>;
-    const runner = agents.find((agent) => agent.permission === "run")!;
+    const runner = agents.find((agent) => agent.permission === "read" && agent.useContainer)!;
     expect(environmentUse(workflow({}), playbook, agents, null)).toBeNull();
     expect(environmentUse(workflow({ fixerTeamAgentId: "agent-code-fixer", teamAgentId: undefined }), plain, agents, null)).toBe("write");
     expect(environmentUse(workflow({ fixerTeamAgentId: undefined, teamAgentId: runner.id }), plain, agents, null)).toBe("run");

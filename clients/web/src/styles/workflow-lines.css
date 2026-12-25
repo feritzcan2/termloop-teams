@@ -134,3 +134,16 @@
   .workflow-lines { flex: none; overflow: visible; background-image: none; }
   .line { grid-template-columns: minmax(0, 1fr); padding: .7143rem var(--page-gutter) 1.1429rem; }
 }
+
+.line-reach { flex-wrap: wrap; margin-top: .35rem; }
+.line-reach > span {
+  display: inline-flex; align-items: center; gap: .25rem;
+  padding: .08rem .43rem; border-radius: .4rem;
+  font-size: var(--text-caption); font-weight: var(--weight-strong);
+  background: color-mix(in srgb, currentColor 11%, transparent);
+}
+.line-reach svg { flex: none; width: .9rem; height: .9rem; }
+.reach-read { color: light-dark(#155ca6, #89c3ff); }
+.reach-write { color: light-dark(#994308, #ffae72); }
+.reach-container { color: light-dark(#7140a6, #c8a7ff); }
+.reach-warning { color: var(--warning-text); }

@@ -3074,7 +3074,7 @@
     "projectRunEnvironmentDto": {
       "x-codegen": true,
       "x-codegen-name": "ProjectRunEnvironmentDto",
-      "description": "How the commands of a Team agent with the run permission are executed for this Project: in a container of its own for each run. image is empty while none was chosen, which only a disabled environment may be. memoryMb, cpus, diskMb, commandTimeoutSeconds and totalSeconds are the server's own for every Project, see containerEngine.setLimits: results carry what applies, and those of a set request are ignored.",
+      "description": "How the commands of a Team agent with Use Container enabled are executed for this Project: in a container of its own for each run. image is empty while none was chosen, which only a disabled environment may be. memoryMb, cpus, diskMb, commandTimeoutSeconds and totalSeconds are the server's own for every Project, see containerEngine.setLimits: results carry what applies, and those of a set request are ignored.",
       "type": "object",
       "additionalProperties": false,
       "required": ["projectId", "enabled", "image", "network", "memoryMb", "cpus", "commandTimeoutSeconds", "totalSeconds", "setupCommands"],
@@ -5362,6 +5362,7 @@
         "model": { "type": ["string", "null"], "minLength": 1, "maxLength": 80 },
         "reasoning": { "anyOf": [{"type": "string", "enum": ["default", "low", "medium", "high", "xhigh", "max"]}, {"type": "null"}] },
         "permission": { "$ref": "#/$defs/teamAgentPermission" },
+        "useContainer": { "description": "Allow commands in an isolated container. Defaults to false for read and is always true for write.", "type": "boolean" },
         "outsideTools": { "description": "Exact names of tools of the server's Claude account that the agent may use while it decides a step, and only then. Absent: none. Claude only, and each only while an admin allows it for the server.", "type": "array", "maxItems": 12, "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^mcp__[A-Za-z0-9_-]+__[A-Za-z0-9_-]+$" } },
         "outsideServices": { "description": "Services of the server's Claude account the agent may use as a whole while it decides a step, by the name people use, because their tools were not known. A run gets their exact tools. Absent: none. Each only while an admin allows it for the server.", "type": "array", "maxItems": 4, "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 80 } }
       }
@@ -22648,7 +22649,7 @@
     "teamAgentPermission": {
       "x-codegen": true,
       "x-codegen-name": "TeamAgentPermission",
-      "description": "What a Team agent may do while it decides a step. read: read the checkout and the pull request, change nothing. run: also run commands, only inside the run's own container, which needs an enabled run environment in the Project. write: change the pull request after a step's own agent blocked it, in such a container; the server commits and pushes the change as its GitHub App. An agent that may write never decides a step. More levels may be added.",
+      "description": "Read or write. Write requires a container and never decides a step. Legacy run means read with useContainer enabled and is retained for compatibility and access-change warnings.",
       "type": "string",
       "enum": ["read", "run", "write"]
     },
@@ -22702,6 +22703,7 @@
           ]
         },
         "permission": { "$ref": "#/$defs/teamAgentPermission" },
+        "useContainer": { "description": "Allow commands in an isolated container. Defaults to false for read and is always true for write.", "type": "boolean" },
         "outsideTools": { "description": "Exact names of tools of the server's Claude account that the agent may use while it decides a step, and only then. Absent: none. Claude only, and each only while an admin allows it for the server.", "type": "array", "maxItems": 12, "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^mcp__[A-Za-z0-9_-]+__[A-Za-z0-9_-]+$" } },
         "outsideServices": { "description": "Services of the server's Claude account the agent may use as a whole while it decides a step, by the name people use, because their tools were not known. A run gets their exact tools. Absent: none. Each only while an admin allows it for the server.", "type": "array", "maxItems": 4, "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 80 } },
         "attachments": { "type": "array", "items": { "$ref": "#/$defs/teamAgentAttachmentDto" } }
@@ -22864,6 +22866,7 @@
           ]
         },
         "permission": { "$ref": "#/$defs/teamAgentPermission" },
+        "useContainer": { "description": "Allow commands in an isolated container. Defaults to false for read and is always true for write.", "type": "boolean" },
         "outsideTools": { "description": "Exact names of tools of the server's Claude account that the agent may use while it decides a step, and only then. Absent: none. Claude only, and each only while an admin allows it for the server.", "type": "array", "maxItems": 12, "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^mcp__[A-Za-z0-9_-]+__[A-Za-z0-9_-]+$" } },
         "outsideServices": { "description": "Services of the server's Claude account the agent may use as a whole while it decides a step, by the name people use, because their tools were not known. A run gets their exact tools. Absent: none. Each only while an admin allows it for the server.", "type": "array", "maxItems": 4, "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 80 } },
         "expectedRevision": { "description": "The Team agent list revision the caller last read.", "type": "integer", "minimum": 0 }
@@ -22901,6 +22904,7 @@
           ]
         },
         "permission": { "$ref": "#/$defs/teamAgentPermission" },
+        "useContainer": { "description": "Allow commands in an isolated container. Defaults to false for read and is always true for write.", "type": "boolean" },
         "outsideTools": { "description": "As in teamAgentDto. Absent keeps the tools the agent has; an empty list takes them away.", "type": "array", "maxItems": 12, "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^mcp__[A-Za-z0-9_-]+__[A-Za-z0-9_-]+$" } },
         "outsideServices": { "description": "As in teamAgentDto. Absent keeps the services the agent has; an empty list takes them away.", "type": "array", "maxItems": 4, "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 80 } },
         "expectedRevision": { "description": "The Team agent list revision the caller last read.", "type": "integer", "minimum": 0 }

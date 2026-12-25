@@ -851,7 +851,7 @@ pub enum CommandUser {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum RunCommandRefusal {
     #[error(
-        "Commands are not available to this run: its Team agent needs the Run commands permission, its Project an enabled run environment, and the run its container."
+        "Commands are not available to this run: its Team agent needs Use Container enabled, its Project an enabled run environment, and the run its container."
     )]
     NotAvailable,
     #[error(

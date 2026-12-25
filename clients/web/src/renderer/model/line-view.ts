@@ -82,7 +82,7 @@ export function lineRows({ playbook, proposed, agents, path, place, attempts = n
       face: own ? "termloop" : step.gate === "human" ? "person" : step.teamAgentId ? "named" : "agent",
       provider: own ? undefined : agent?.provider,
       tools: own ? [] : foldedTools(answeringTools(agent)),
-      reach: own || step.gate === "human" ? null : answeringReach(agent?.permission, place),
+      reach: own || step.gate === "human" ? null : answeringReach(agent, place),
     };
   };
   return lines.map((line): LineRow => ({

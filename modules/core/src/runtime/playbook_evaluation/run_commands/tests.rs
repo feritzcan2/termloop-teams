@@ -105,7 +105,8 @@ impl Run {
                     "description": "Reviews",
                     "instructions": "Run the tests.",
                     "provider": "claude",
-                    "permission": permission,
+                    "permission": "read",
+                    "useContainer": permission == "run",
                     "expectedRevision": library["revision"],
                 }),
             )

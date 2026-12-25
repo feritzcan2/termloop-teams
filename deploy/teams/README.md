@@ -214,7 +214,7 @@ The `proxy-data` volume holds only TLS certificates, which can be issued again.
 
 ## Not available in the image
 
-Agents with the `run` or `write` permission need a container engine to start a
+Agents with Use Container enabled (including all writers) need a container engine to start a
 separate container for each run, and this image has none. Mounting the host's
 Docker socket would give this container control of the host, so do not do it;
 use [the installation on a Linux host](#install-on-a-linux-host) for those agents.

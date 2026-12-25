@@ -4,7 +4,7 @@
 use super::*;
 use termloop_domain::{
     TEAM_AGENT_ENVIRONMENT_VERIFIER_ID, TEAM_AGENT_INSTRUCTIONS_MAX_BYTES,
-    TEAM_AGENT_PR_REVIEWER_ID, TEAM_AGENT_PRODUCT_OWNER_ID, TeamAgent, TeamAgentPermission,
+    TEAM_AGENT_PR_REVIEWER_ID, TEAM_AGENT_PRODUCT_OWNER_ID, TeamAgent, TeamAgentAccess,
 };
 
 pub(super) const PR_REVIEWER_TEMPLATE: PromptTemplate = PromptTemplate {
@@ -77,7 +77,7 @@ pub fn built_in_team_agents() -> Vec<TeamAgent> {
         provider: "claude".to_owned(),
         model: None,
         reasoning: None,
-        permission: TeamAgentPermission::Read,
+        access: TeamAgentAccess::default(),
         outside_tools: Vec::new(),
         outside_services: Vec::new(),
     })

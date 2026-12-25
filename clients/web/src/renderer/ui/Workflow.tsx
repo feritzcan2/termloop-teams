@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PlaybookJobDto, PlaybookStepAnswer, TeamAgentDto, WorkflowAssistantDto } from "@termloop/contract/current";
 import { EXAMPLE_REQUESTS, FIRST_WORKFLOW_REQUESTS, NEW_AGENT_REQUEST, REDO_REQUEST, turnRuns } from "../model/assistant-model.js";
 import { awaitedBranch, readsOnlyHere } from "../model/change-model.js";
+import { usesContainer } from "../model/team-model.js";
 import { cleanLine } from "../model/untrusted.js";
 import { asksForCount, countingNow, failedCount, type PathFacts } from "../model/change-history.js";
 import { changePathOf } from "../model/change-path.js";
@@ -115,6 +116,8 @@ export function WorkflowView(props: { project: TeamsProjectSnapshot; agents: rea
   const [asCurrent, setAsCurrent] = useState(false);
   const [text, setText] = useState(props.ask === "new-agent" ? NEW_AGENT_REQUEST : "");
   const [subject, setSubject] = useState<WorkflowSubject | null>(typeof props.ask === "object" ? props.ask : null);
+  const [newAgent, setNewAgent] = useState(props.ask === "new-agent");
+  const [accessDraft, setAccessDraft] = useState<{ write: boolean; container: boolean } | null>(null);
   const [focus, setFocus] = useState(props.ask ? 1 : 0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -159,11 +162,23 @@ export function WorkflowView(props: { project: TeamsProjectSnapshot; agents: rea
   const facts: PathFacts = assistant ? { history: assistant.changeHistory ?? null, mismatch: assistant.changePathMismatch ?? null, counting: countingNow(assistant.turn), failure: failedCount(assistant.turn) } : NONE;
   // One question at a time: while one is answered nothing else starts.
   const findPath = port && access.connected && assistant && !busy && !turnRuns(assistant.turn) ? () => run(() => port.findChangePath(project.id)) : null;
-  const ask = (about: WorkflowSubject) => { setSubject(about); setFocus((value) => value + 1); };
+  const ask = (about: WorkflowSubject) => { setAccessDraft(null); setNewAgent(false); setSubject(about); setFocus((value) => value + 1); };
   const nameOf = ({ kind, id }: WorkflowSubject) => cleanLine(kind === "step" ? playbook?.milestones.find((step) => step.id === id)?.title
     : agents.find((value) => value.id === id)?.name, 120) || null;
   // Something that is not there (any more) is not asked about.
   const subjectName = subject && nameOf(subject);
+  const editing = subject?.kind === "teamAgent" && agents.find((agent) => agent.id === subject.id);
+  const writer = editing && editing.permission === "write";
+  const choice = accessDraft ?? { write: Boolean(writer), container: Boolean(editing && !writer && usesContainer(editing)) };
+  const agentAccess = editing || newAgent ? {
+    controls: <>
+      <label>Permission <select value={choice.write ? "write" : "read"} onChange={(event) => setAccessDraft({ ...choice, write: event.target.value === "write" })}>
+        <option value="read">Read</option><option value="write">Write</option>
+      </select></label>
+      <label><input type="checkbox" checked={choice.write || choice.container} disabled={choice.write} onChange={(event) => setAccessDraft({ ...choice, container: event.target.checked })} /> Use Container{choice.write ? " (required)" : ""}</label>
+    </>,
+    request: !accessDraft ? "" : choice.write ? "Set the agent to Write with a required container." : `Set the agent to Read with Use Container ${choice.container ? "on" : "off"}.`,
+  } : null;
   /** Added to what is being written; only the person sends it. */
   const request = (value: string) => { setText((known) => known.trim() ? `${known.trimEnd()}\n${value}` : value); setError(null); setFocus((count) => count + 1); };
 
@@ -181,7 +196,7 @@ export function WorkflowView(props: { project: TeamsProjectSnapshot; agents: rea
   // A proposal says anew how changes go on.
   const path = useMemo(() => shown ? { ...standingPath, kind: shown.playbook.changePath ?? null } : standingPath, [standingPath, shown]);
   const changes = useMemo(() => flowChanges(props.project, standingPath, now), [props.project, standingPath, now]);
-  const names = useMemo(() => [...agents, ...proposal?.content.teamAgents ?? []], [agents, proposal]);
+  const names = useMemo(() => shown ? [...proposal?.content.teamAgents ?? [], ...agents] : agents, [agents, proposal, shown]);
   const attempts = environment?.attempts ?? null;
   const rows = useMemo(() => drawn && lineRows({ playbook: drawn, proposed: shown, agents: names, path, place: environment, attempts }), [drawn, shown, names, path, environment, attempts]);
   const all = useMemo(() => projectChanges(props.project), [props.project]);
@@ -211,11 +226,11 @@ export function WorkflowView(props: { project: TeamsProjectSnapshot; agents: rea
   const counted = number && { number, changes: changesCounted(all, selected!.id, number.key, standingPath) };
   const sent = details?.kind === "step" && details.sent && selected ? messagesSent(all, selected.id, details.sent, standingPath) : [];
   const act = details?.kind === "step" ? details.act : undefined;
-  const acting = act && step ? actionDetails(act, step.steps, selected!, playbook?.milestones.find((value) => value.id === selected!.id), shown?.actions ?? null, names, path) : null;
+  const acting = act && step ? actionDetails(act, step.steps, selected!, playbook?.milestones.find((value) => value.id === selected!.id), shown?.actions ?? null, names, path, environment) : null;
   const canAsk = port !== null && access.connected;
   // Known about the workflow as it is, not about an agent a proposal names.
   const standing = playbook?.milestones.find((value) => value.id === selected?.id);
-  const readingOnly = selected !== undefined && readsOnlyHere(props.project, selected) && standing?.teamAgentId === selected.teamAgentId;
+  const readingOnly = !shown && selected !== undefined && readsOnlyHere(props.project, selected) && standing?.teamAgentId === selected.teamAgentId;
   const branches = [...new Set(drawn?.milestones.flatMap((value) => awaitedBranch(value) ?? []) ?? path.tracked)];
   const pathProps = { facts, path, now: standingPath.kind, branches, onFind: findPath };
 
@@ -268,7 +283,7 @@ export function WorkflowView(props: { project: TeamsProjectSnapshot; agents: rea
             {...counted} projectId={project.id} onAll={() => setDetails({ kind: "step", id: selected!.id })}
             onTry={number!.key === "unchecked" && props.onCheckAgain ? (taskId) => props.onCheckAgain!({ projectId: project.id, taskId, milestoneId: selected!.id }) : null}
           /> : step ? <StepPanel
-            {...step} agents={names} attempts={attempts} readingOnly={readingOnly} projectId={project.id} path={path}
+            {...step} agents={names} place={environment} attempts={attempts} readingOnly={readingOnly} projectId={project.id} path={path}
             followed={followed && playbook?.milestones.some((value) => value.id === selected!.id) ? { taskId: followed.taskId, label: followed.title, answer: changeAnswer(followed, selected!.id, changes?.at.get(selected!.id)?.find((value) => value.taskId === followed.taskId)?.text) } : null}
             actions={actionGroups(all, selected!.id, standingPath)} onActAgain={props.onActAgain ?? null}
             groups={stepGroups(all, changes?.at.get(selected!.id) ?? [], counts.steps.get(selected!.id), selected!.id, standingPath)} releases={changes?.releases.get(awaitedBranch(selected!) ?? "") ?? []}
@@ -302,11 +317,11 @@ export function WorkflowView(props: { project: TeamsProjectSnapshot; agents: rea
         <AssistantChat
           conversation={conversation} error={error} now={now} examples={playbook ? EXAMPLE_REQUESTS : FIRST_WORKFLOW_REQUESTS} open={talking} onOpen={setTalking}
           composer={port ? {
-            text, focus, subject: subjectName, disabled: busy || !access.connected,
+            text, focus, agentAccess, subject: subjectName, disabled: busy || !access.connected,
             onText: (value) => { setText(value); setError(null); },
-            onExample: (value) => { setText(value); setFocus((count) => count + 1); },
-            onDropSubject: () => setSubject(null),
-            onSend: () => send(text, subjectName ? subject : null, () => { setText(""); setSubject(null); }),
+            onExample: (value) => { setNewAgent(false); setAccessDraft(null); setText(value); setFocus((count) => count + 1); },
+            onDropSubject: () => { setAccessDraft(null); setSubject(null); },
+            onSend: (message) => send(message, subjectName ? subject : null, () => { setNewAgent(false); setAccessDraft(null); setText(""); setSubject(null); }),
             onCancel: (turnId) => run(() => port.cancel(project.id, turnId)),
             onSendAgain: (message) => {
               if (asksForCount(assistant?.turn)) return run(() => port.findChangePath(project.id));

@@ -259,7 +259,7 @@ impl CoreRuntime {
             .find(|agent| agent.id == *id)
         {
             None => return Some(format!("this server has no Team agent \"{id}\"")),
-            Some(agent) if agent.permission != TeamAgentPermission::Write => {
+            Some(agent) if agent.access.permission != TeamAgentPermission::Write => {
                 return Some(format!(
                     "\"{}\" may not write code; it needs the permission write",
                     agent.name

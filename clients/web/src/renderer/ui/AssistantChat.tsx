@@ -19,7 +19,8 @@ export type Composer = Readonly<{
   onText: (text: string) => void;
   onExample: (text: string) => void;
   onDropSubject: () => void;
-  onSend: () => void;
+  agentAccess?: { controls: ReactNode; request: string } | null;
+  onSend: (message: string) => void;
   onCancel: (turnId: string) => void;
   onSendAgain: (message: WorkflowAssistantMessageDto) => void;
   onClear: () => void;
@@ -132,7 +133,7 @@ export function ChatTurn(props: {
 
 /** The line a message is written in. */
 export function ChatBox(props: {
-  composer: Pick<Composer, "text" | "subject" | "focus" | "disabled" | "onText" | "onDropSubject" | "onSend">; running: boolean; error: string | null; placeholder: string; /** Who reads it. */ hint: string;
+  composer: Pick<Composer, "text" | "subject" | "focus" | "disabled" | "onText" | "onDropSubject" | "onSend" | "agentAccess">; running: boolean; error: string | null; placeholder: string; /** Who reads it. */ hint: string;
 }) {
   const { composer, running } = props;
   const id = useId();
@@ -147,11 +148,16 @@ export function ChatBox(props: {
     }, 0);
     return () => clearTimeout(timer);
   }, [composer.focus]);
-  const over = new TextEncoder().encode(composer.text.trim()).length > MESSAGE_MAX_BYTES;
-  const blocked = composer.disabled || running || over || !composer.text.trim();
-  return <form className="chat-box" onSubmit={(event) => { event.preventDefault(); if (!blocked) composer.onSend(); }}>
+  const message = [composer.text.trim(), composer.agentAccess?.request].filter(Boolean).join("\n");
+  const over = new TextEncoder().encode(message).length > MESSAGE_MAX_BYTES;
+  const blocked = composer.disabled || running || over || !message;
+  return <form className="chat-box" onSubmit={(event) => { event.preventDefault(); if (!blocked) composer.onSend(message); }}>
     {props.error ? <p className="access-error" role="alert">{props.error}</p> : null}
     {composer.subject ? <p className="chat-subject"><span>About <strong>{composer.subject}</strong></span><button type="button" className="link-button" onClick={composer.onDropSubject}>Remove</button></p> : null}
+    {composer.agentAccess ? <fieldset className="agent-access" disabled={composer.disabled || running} aria-label="Agent permissions">
+      {composer.agentAccess.controls}
+      {composer.agentAccess.request ? <span className="quiet">{composer.agentAccess.request}</span> : null}
+    </fieldset> : null}
     <label className="visually-hidden" htmlFor={id}>Message to the assistant</label>
     <div className="chat-send">
       <textarea
@@ -160,7 +166,7 @@ export function ChatBox(props: {
         onKeyDown={(event) => {
           // Escape would leave the page.
           if (event.key === "Escape") { event.preventDefault(); event.currentTarget.blur(); }
-          if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (!blocked) composer.onSend(); }
+          if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (!blocked) composer.onSend(message); }
         }}
       />
       <button type="submit" className="button" disabled={blocked}>Ask</button>

@@ -358,7 +358,7 @@ impl CoreRuntime {
             .as_deref()
             .ok_or(FIXER_CANNOT_WRITE)?;
         let (agent, selection) = self.launchable_team_agent(id)?;
-        if agent.permission != TeamAgentPermission::Write {
+        if agent.access.permission != TeamAgentPermission::Write {
             return Err(FIXER_CANNOT_WRITE);
         }
         Ok((agent, selection))

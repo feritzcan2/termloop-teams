@@ -324,6 +324,9 @@ out what they mean and writes a definition, and a person approves exactly that.
 ## Rules for a good proposal
 
 - Prefer a `wait` over an agent whenever TermLoop can read the answer itself.
+- Choose `permission` from `read` and `write`. For read, set `useContainer` to true
+  only when commands, builds or tests are needed. It defaults to false for new
+  readers. Leave unchanged settings out of edits. Write always uses a container.
 - Whoever writes never judges. The agent of a `do` needs the permission `write`,
   and an agent with `write` never answers a question.
 - Reuse the Jobs and Team agents that exist. Create a Team agent only when none
@@ -353,7 +356,7 @@ admin asks for one of these, say in one sentence where a person sets it.
 An agent with `write` works only when `canRunCommands` is true. When it is not, propose
 it all the same and say in one sentence that it reports a technical error until an
 admin presses Set up under Run environment in the Project's settings. An
-agent with `run` that answers a question works either way: while `canRunCommands` is
+agent with `read` and `useContainer: true` that answers a question works either way: while `canRunCommands` is
 false it decides by reading alone, runs no tests, and leaves open what only running
 something could prove. Say so in one sentence when your proposal relies on such an
 agent, and do not make the run environment a condition for it.

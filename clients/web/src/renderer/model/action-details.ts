@@ -1,4 +1,5 @@
 import type { PlaybookMilestoneDto, PlaybookStepActionDto, PlaybookStepAnswer } from "@termloop/contract/current";
+import { writingReach, type ReachPlace } from "./agent-reach.js";
 import { sideActions } from "./flow-actions.js";
 import type { ChangePath } from "./change-path.js";
 import { accessLabel } from "./outside-tools.js";
@@ -27,16 +28,16 @@ export const isAct = (one: ActRef | null | undefined, other: ActRef): boolean =>
 
 /** Null once the step does not do it any more. `before` is the step as it is,
     for what a proposal removes. */
-export function actionDetails(ref: ActRef, steps: readonly PlaybookMilestoneDto[], step: PlaybookMilestoneDto, before: PlaybookMilestoneDto | undefined, changed: ProposedFlow["actions"] | null, agents: NamedAgents, path: Pick<ChangePath, "tracked">): ActionDetails | null {
+export function actionDetails(ref: ActRef, steps: readonly PlaybookMilestoneDto[], step: PlaybookMilestoneDto, before: PlaybookMilestoneDto | undefined, changed: ProposedFlow["actions"] | null, agents: NamedAgents, path: Pick<ChangePath, "tracked">, place: ReachPlace = null): ActionDetails | null {
   if (ref.kind === "fixer") {
     if (!step.fixerTeamAgentId) return null;
     const name = agentName(step.fixerTeamAgentId, agents);
     return {
-      title: fixerTitle(step), byline: name, really: "", facts: [{ label: "Then", text: "The step is asked again" }],
+      title: fixerTitle(step), byline: name, really: "", facts: [{ label: "Write", text: writingReach(place).detail }, { label: "Then", text: "The step is asked again" }],
       told: { label: `What ${name} is told`, text: step.fixerJob ? cleanText(step.fixerJob.instructions, TEXT_MAX) : "Resolve what the answering agent reported, and nothing else" },
     };
   }
-  const side = sideActions(step, ref.answer, changed, agents, steps, path.tracked).find((action) => isAct(action, ref));
+  const side = sideActions(step, ref.answer, changed, agents, steps, path.tracked, place).find((action) => isAct(action, ref));
   const action = [step, before].flatMap((from) => from ? stepActions(from, ref.answer) : []).find((value) => value.kind === ref.kind);
   if (!side || !action) return null;
   const words = action.kind === "comment" ? action.text : action.instructions;
@@ -45,6 +46,7 @@ export function actionDetails(ref: ActRef, steps: readonly PlaybookMilestoneDto[
     byline: `${side.who || "TermLoop"}${side.effect ? `, ${side.effect}` : ""}`,
     really: action.kind === "comment" ? "The comment is really posted." : action.kind === "pullRequest" ? "The agent really opens a pull request." : side.recipientTitle ? `The message really goes to ${side.recipientTitle}.` : "The agent really does it.",
     facts: [
+      ...side.reach ? [{ label: side.reach.permission, text: side.reach.detail }] : [],
       ...side.recipientTitle ? [{ label: "Writes to", text: side.recipientTitle }] : [],
       ...side.continues ? [{ label: "Its agent", text: side.continues.text }] : [],
       ...action.kind === "agent" ? [{ label: "May use", text: accessLabel(action) }] : [],

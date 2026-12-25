@@ -6,7 +6,8 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use termloop_domain::{
     AgentLaunchSelection, PlaybookMilestone, PlaybookStepAction, TEAM_AGENT_INSTRUCTIONS_MAX_BYTES,
-    TEAM_AGENTS_MAX, TeamAgent, TeamAgentPermission, is_built_in_team_agent,
+    TEAM_AGENTS_MAX, TeamAgent, TeamAgentAccess, TeamAgentPermission, TeamAgentPermissionInput,
+    is_built_in_team_agent,
 };
 
 use crate::{CoreError, CoreRuntime, error::display_name, store_error};
@@ -36,7 +37,8 @@ struct TeamAgentDraft {
     model: Option<String>,
     reasoning: Option<String>,
     #[serde(default)]
-    permission: TeamAgentPermission,
+    permission: TeamAgentPermissionInput,
+    use_container: Option<bool>,
     /// Absent keeps what the agent has: a client that does not know the field
     /// must not take them away unnoticed. An empty list does.
     outside_tools: Option<Vec<String>>,
@@ -162,7 +164,8 @@ impl CoreRuntime {
             "provider": agent.provider,
             "model": agent.model,
             "reasoning": agent.reasoning,
-            "permission": agent.permission,
+            "permission": agent.access.permission,
+            "useContainer": agent.access.use_container,
             "attachments": self
                 .team_agent_attachments(&agent.id)
                 .map(|attachment| json!({
@@ -247,7 +250,7 @@ impl CoreRuntime {
         }
         // The two roles never mix: what decides a step cannot change it, and
         // what changes a pull request does not decide about it.
-        let writes = agent.permission == TeamAgentPermission::Write;
+        let writes = agent.access.permission == TeamAgentPermission::Write;
         let refused = if writes { DECIDES } else { FIXES };
         if let Some(attachment) = self
             .team_agent_attachments(&agent.id)
@@ -348,7 +351,7 @@ impl CoreRuntime {
                 agents
                     .iter()
                     .find(|agent| agent.id == id)
-                    .map(|agent| agent.permission)
+                    .map(|agent| agent.access.permission)
                     .ok_or_else(|| {
                         CoreError::InvalidParams(format!(
                             "{field}: step \"{title}\" names an agent this server does not have"
@@ -445,14 +448,9 @@ impl CoreRuntime {
         }
         // The agent's own process reads only, whatever else it may do:
         // commands run in the run's container and not through the agent.
-        let permission = match agent.permission {
-            TeamAgentPermission::Read | TeamAgentPermission::Run | TeamAgentPermission::Write => {
-                READ_PERMISSION
-            }
-        };
         let selection = AgentLaunchSelection::new(
             agent.model.as_deref().unwrap_or("default"),
-            permission,
+            READ_PERMISSION,
             agent.reasoning.as_deref().unwrap_or("default"),
         );
         Ok((agent, selection))
@@ -483,7 +481,7 @@ fn validated_team_agent(
         provider: draft.provider,
         model: chosen(draft.model),
         reasoning: chosen(draft.reasoning),
-        permission: draft.permission,
+        access: TeamAgentAccess::resolve(Some(draft.permission), draft.use_container, None),
         outside_tools: draft
             .outside_tools
             .or_else(|| current.map(|agent| agent.outside_tools.clone()))

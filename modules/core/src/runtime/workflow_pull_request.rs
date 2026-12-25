@@ -206,7 +206,9 @@ impl CoreRuntime {
     fn pull_request_writer(&self, action: &PlaybookPullRequestAction) -> Result<String, Obstacle> {
         let unavailable = PlaybookActionReason::AgentUnavailable;
         match self.launchable_team_agent(&action.team_agent_id) {
-            Ok((agent, _)) if agent.permission == TeamAgentPermission::Write => Ok(agent.name),
+            Ok((agent, _)) if agent.access.permission == TeamAgentPermission::Write => {
+                Ok(agent.name)
+            }
             Ok(_) => Err(Obstacle::Wait(PlaybookActionReason::AgentCannotWrite)),
             Err(TEAM_AGENT_MISSING) => Err(Obstacle::Final(unavailable)),
             Err(_) => Err(Obstacle::Wait(unavailable)),

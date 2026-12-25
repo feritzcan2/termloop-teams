@@ -172,7 +172,7 @@ export function GitHubAppState(props: { status: Loaded<GitHubAppStatus>; admin: 
     {stored}
     {projects.some((project) => project.contentsPermission === "readOnly") ? <section className="detail-section">
       <h3 className="section-title">Letting agents push fixes</h3>
-      <p className="field-hint">On some Projects above the App may only read code, so agents with the "Write code" permission do not start there.</p>
+      <p className="field-hint">On some Projects above the App may only read code, so agents with the "Write" permission do not start there.</p>
       <ol className="github-steps">
         <li>On GitHub, open the App's settings{page ? <> from <a href={page} target="_blank" rel="noopener noreferrer nofollow">its page</a></> : null}, then "Permissions &amp; events".</li>
         <li>Under "Repository permissions", set Contents to "Read and write" and save.</li>
@@ -247,7 +247,7 @@ export function CreateApp(props: { port: GitHubAppPort; connected: boolean }) {
   };
   return <>
     <p>With its own GitHub App, the server acts under the App's name, only on the repositories you install it on.</p>
-    <p className="field-hint">It asks for write access to code, so that agents you give the "Write code" permission can push fixes to a pull request's own branch. Nothing else uses it.</p>
+    <p className="field-hint">It asks for write access to code, so that agents you give the "Write" permission can push fixes to a pull request's own branch. Nothing else uses it.</p>
     <form className="access-form team-form" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
       <label htmlFor={`${id}-organization`}>GitHub organization (optional)</label>
       <input id={`${id}-organization`} value={draft.organization} maxLength={GITHUB_APP_LIMITS.organization} autoComplete="off" autoCapitalize="none" spellCheck={false} disabled={busy} aria-describedby={`${id}-organization-hint`} onChange={(event) => setDraft({ ...draft, organization: event.target.value })} />
