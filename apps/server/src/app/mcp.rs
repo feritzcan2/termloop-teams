@@ -127,8 +127,7 @@ pub(super) async fn mcp_post(
             // call itself is refused to every other one as well.
             if let termloop_core::session_launch::AgentMcpRole::PlaybookEvaluator { check_id } =
                 principal.role()
-                && !(state.product.is_teams()
-                    && state.core.lock().await.run_has_container(check_id))
+                && !state.core.lock().await.run_has_container(check_id)
             {
                 tools.retain(|tool| tool["name"] != playbook_run_command::TOOL);
             }

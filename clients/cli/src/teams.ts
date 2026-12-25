@@ -294,7 +294,7 @@ export async function runTeams(client: ControlCaller, params: TeamsParams, readF
     case "evaluator-set": {
       const { configuration, stateRevision } = await client.call("project.taskAutomationGet", { projectId: params.projectId });
       if (configuration.workflowId) {
-        throw new Error(`this Project's Task automation starts workflow ${plain(configuration.workflowId)}; an evaluator agent replaces it. Clear the workflow in the desktop app first.`);
+        throw new Error(`this Project's Task automation starts workflow ${plain(configuration.workflowId)}; an evaluator agent replaces it. Clear the workflow first.`);
       }
       if (!configuration.createWorktree && !params.createWorktree) {
         throw new Error([
@@ -774,7 +774,7 @@ function teamsModeLines(version: Settled<SystemVersionResult>): StatusLine[] {
       check,
       ok: false,
       detail: "this is a Desktop daemon: it follows no pull requests and serves no dashboard.",
-      next: "set TERMLOOP_PRODUCT=teams in the environment the daemon starts with, and start it again",
+      next: "point TERMLOOP_RUNTIME_FILE at the Teams server runtime.json",
     }];
     default: return [];
   }

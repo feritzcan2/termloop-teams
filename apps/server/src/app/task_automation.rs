@@ -11,8 +11,8 @@ use tokio::time::{Duration, Instant};
 
 use super::AppState;
 use super::invalidation::{
-    CommitImpact, InvalidationRequest, commit_invalidation, commit_tracker_wake,
-    queue_invalidation, wake_tracker_runtime_after,
+    CommitImpact, InvalidationRequest, commit_invalidation, queue_invalidation,
+    wake_tracker_runtime_after,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -163,7 +163,7 @@ impl<T> TaskCreationOutcome<T> {
     ) -> Result<T, CoreError> {
         self.finish_with_dispatch(
             &state.invalidation_requests,
-            commit_tracker_wake(state.product, &state.tracker_runtime_wake),
+            Some(&state.tracker_runtime_wake),
             observation_sequence,
             |actions| {
                 let state = state.clone();

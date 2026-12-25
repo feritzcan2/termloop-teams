@@ -23,9 +23,6 @@ const RETRIES: [Duration; 8] = [
 /// Removes it in the background. `deleted` is the Project just deleted, or
 /// `None` when the server starts.
 pub(super) fn clear(state: &AppState, deleted: Option<String>) {
-    if !state.product.is_teams() {
-        return;
-    }
     let state = state.clone();
     let mut shutdown = state.resume_shutdown.clone();
     tokio::spawn(async move {

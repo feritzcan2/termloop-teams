@@ -175,42 +175,31 @@ impl TrackerReportCapabilityRegistry {
 
 pub(super) async fn run_tracker_deadlines(state: AppState) {
     loop {
-        if state.product.is_teams() {
-            super::playbook_fixer::advance(&state).await;
-            super::agent_work::advance(&state).await;
-            super::workflow_assistant::advance(&state).await;
-            super::request::advance(&state).await;
-            super::outside_action::advance(&state).await;
-            super::step_trials::advance(&state).await;
-        }
+        super::playbook_fixer::advance(&state).await;
+        super::agent_work::advance(&state).await;
+        super::workflow_assistant::advance(&state).await;
+        super::request::advance(&state).await;
+        super::outside_action::advance(&state).await;
+        super::step_trials::advance(&state).await;
         super::playbook_evaluation::reap_obsolete_evaluators(&state).await;
         let next_wake = {
             let mut core = state.core.lock().await;
-            let mut dues = vec![
+            let now = termloop_platform::current_epoch_ms();
+            let dues = [
                 core.next_tracker_deadline_epoch_ms(),
                 core.next_tracker_schedule_epoch_ms(),
+                core.next_fixer_due_epoch_ms(),
+                core.next_agent_work_due_epoch_ms(),
+                core.next_workflow_assistant_due_epoch_ms(),
+                core.next_request_due_epoch_ms(now),
+                core.next_outside_action_due_epoch_ms(now),
+                core.next_step_help_due_epoch_ms(),
             ];
-            // Kept by a Desktop daemon, these would wake it again and again.
-            if state.product.is_teams() {
-                let now = termloop_platform::current_epoch_ms();
-                dues.extend([
-                    core.next_fixer_due_epoch_ms(),
-                    core.next_agent_work_due_epoch_ms(),
-                    core.next_workflow_assistant_due_epoch_ms(),
-                    core.next_request_due_epoch_ms(now),
-                    core.next_outside_action_due_epoch_ms(now),
-                    core.next_step_help_due_epoch_ms(),
-                ]);
-            }
             dues.into_iter().flatten().min()
         };
         let Some(next_wake) = next_wake else {
             let woken = state.tracker_runtime_wake.notified();
-            if state.product.is_teams() {
-                let _ = tokio::time::timeout(TRACKER_IDLE_RECHECK, woken).await;
-            } else {
-                woken.await;
-            }
+            let _ = tokio::time::timeout(TRACKER_IDLE_RECHECK, woken).await;
             continue;
         };
         let now = termloop_platform::current_epoch_ms();

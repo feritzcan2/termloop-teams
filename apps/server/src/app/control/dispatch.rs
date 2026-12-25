@@ -902,14 +902,6 @@ async fn dispatch_inner(
         )
     } else if !protocol::METHODS.contains(&request.method.as_str()) {
         response_error(request.id, ErrorCode::MethodNotFound, "method not found")
-    } else if !super::super::product::answers(state.product, &request.method) {
-        // The one place a Desktop daemon refuses what only Teams does. Its
-        // answer is that of a daemon which never knew the method.
-        response_error(
-            request.id,
-            ErrorCode::MethodNotFound,
-            &termloop_core::CoreError::NeedsTeams.to_string(),
-        )
     } else if !protocol::validate_method_params(&request.method, &request.params) {
         response_error(
             request.id,
@@ -954,10 +946,10 @@ async fn dispatch_inner(
         let agent_fork_deadline = Instant::now() + Duration::from_secs(10);
         let result = match request.method.as_str() {
             "system.version" => Ok(
-                json!({ "product": "TermLoop", "version": env!("CARGO_PKG_VERSION"), "protocolVersion": CONTRACT_IDENTITY, "serverMode": state.product.as_str() }),
+                json!({ "product": "TermLoop", "version": env!("CARGO_PKG_VERSION"), "protocolVersion": CONTRACT_IDENTITY, "serverMode": "teams" }),
             ),
             "system.capabilities" => Ok(
-                json!({ "methods": super::super::product::answered_methods(state.product), "events": protocol::EVENTS, "terminalDataPlane": "binary-websocket" }),
+                json!({ "methods": protocol::METHODS, "events": protocol::EVENTS, "terminalDataPlane": "binary-websocket" }),
             ),
             "system.ping" => Ok(json!({ "pong": true })),
             "system.connectionIdentity" => super::connection_identity::connection_identity(

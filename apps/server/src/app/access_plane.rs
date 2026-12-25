@@ -21,7 +21,6 @@ use termloop_contract::current::{
     AccessPairChallenge, AccessPairExchange, AccessPaired, AccessPairingInvitationDto,
     AccessProtocolError, AccessScope, AccessStatusDto, CONTRACT_IDENTITY,
 };
-use termloop_core::DaemonProduct;
 use tokio::net::TcpListener;
 use tokio::sync::{broadcast, watch};
 use tokio::time::{Duration, timeout};
@@ -88,9 +87,6 @@ struct AccessPlaneInner {
     config_path: PathBuf,
     devices_path: PathBuf,
     browser_path: PathBuf,
-    product: DaemonProduct,
-    /// A dashboard was set up here, and this Desktop daemon does not serve it.
-    dashboard_is_kept_off: bool,
     config: StdMutex<AccessConfig>,
     browser: StdMutex<BrowserAccessConfig>,
     /// Wrong codes since the pending invitation set was last empty. Changed
@@ -174,12 +170,7 @@ pub(in crate::app) struct AuthenticatedDevice {
 }
 
 impl AccessPlane {
-    /// Only Teams lets browsers in. A Desktop daemon does not even read what
-    /// was set up for them, and leaves it as it is.
-    pub(in crate::app) fn open(
-        state_directory: &Path,
-        product: DaemonProduct,
-    ) -> Result<Self, String> {
+    pub(in crate::app) fn open(state_directory: &Path) -> Result<Self, String> {
         let config_path = state_directory.join(ACCESS_CONFIG_FILE);
         let devices_path = state_directory.join(ACCESS_DEVICE_FILE);
         let mut startup_error = None;
@@ -239,23 +230,16 @@ impl AccessPlane {
         let browser_path = state_directory.join(ACCESS_BROWSER_FILE);
         // An unreadable browser file fails closed: nothing is served and
         // every request that carries an Origin is refused, as with none.
-        let browser = if product.is_teams() {
-            BrowserAccessConfig::read(&browser_path).unwrap_or_else(|error| {
-                startup_error.get_or_insert(error);
-                BrowserAccessConfig::empty()
-            })
-        } else {
+        let browser = BrowserAccessConfig::read(&browser_path).unwrap_or_else(|error| {
+            startup_error.get_or_insert(error);
             BrowserAccessConfig::empty()
-        };
-        let dashboard_is_kept_off = !product.is_teams() && browser_path.exists();
+        });
         let (revocations, _) = broadcast::channel(128);
         Ok(Self {
             inner: Arc::new(AccessPlaneInner {
                 config_path,
                 devices_path,
                 browser_path,
-                product,
-                dashboard_is_kept_off,
                 config: StdMutex::new(config),
                 browser: StdMutex::new(browser),
                 wrong_pairing_codes: AtomicUsize::new(0),
@@ -374,7 +358,7 @@ impl AccessPlane {
                 .lock()
                 .expect("access error state poisoned")
                 .clone(),
-            browser_access: self.inner.product.is_teams().then(|| {
+            browser_access: Some({
                 self.inner
                     .browser
                     .lock()
@@ -1313,11 +1297,9 @@ mod tests {
             std::process::id(),
             termloop_platform::generate_opaque_id()
         ));
-        let plane = AccessPlane::open(&root, DaemonProduct::Teams).unwrap();
+        let plane = AccessPlane::open(&root).unwrap();
         let first = plane.status();
-        let reopened = AccessPlane::open(&root, DaemonProduct::Teams)
-            .unwrap()
-            .status();
+        let reopened = AccessPlane::open(&root).unwrap().status();
         assert!(!first.enabled);
         assert!(!first.listening);
         assert_eq!(first.server_fingerprint, reopened.server_fingerprint);
@@ -1352,7 +1334,7 @@ mod tests {
             std::process::id(),
             termloop_platform::generate_opaque_id()
         ));
-        let plane = AccessPlane::open(&root, DaemonProduct::Teams).unwrap();
+        let plane = AccessPlane::open(&root).unwrap();
         plane.inner.listening.store(true, Ordering::Release);
         {
             let mut config = plane.inner.config.lock().unwrap();
@@ -1395,7 +1377,7 @@ mod tests {
             std::process::id(),
             termloop_platform::generate_opaque_id()
         ));
-        let plane = AccessPlane::open(&root, DaemonProduct::Teams).unwrap();
+        let plane = AccessPlane::open(&root).unwrap();
         let public_key = "1CU--IOUP6utG3zi03UcWZ4a-FVfo2SOyW4KBaZRQcU";
 
         assert!(plane.enroll_device("Laptop", public_key).is_err());
@@ -1427,7 +1409,7 @@ mod tests {
             std::process::id(),
             termloop_platform::generate_opaque_id()
         ));
-        let plane = AccessPlane::open(&root, DaemonProduct::Teams).unwrap();
+        let plane = AccessPlane::open(&root).unwrap();
         plane.inner.listening.store(true, Ordering::Release);
         plane.inner.config.lock().unwrap().enabled = true;
         for index in 0..MAX_ACTIVE_PAIRING_INVITATIONS {
@@ -1471,7 +1453,7 @@ mod tests {
             std::process::id(),
             termloop_platform::generate_opaque_id()
         ));
-        let plane = AccessPlane::open(&root, DaemonProduct::Teams).unwrap();
+        let plane = AccessPlane::open(&root).unwrap();
         let config_path = root.join(ACCESS_CONFIG_FILE);
         let devices_path = root.join(ACCESS_DEVICE_FILE);
         let mut config = plane.inner.config.lock().unwrap().clone();
@@ -1483,7 +1465,7 @@ mod tests {
         .unwrap();
         termloop_platform::write_private_file(&devices_path, b"not-json").unwrap();
 
-        let recovered = AccessPlane::open(&root, DaemonProduct::Teams).unwrap();
+        let recovered = AccessPlane::open(&root).unwrap();
         let status = recovered.status();
         assert!(!status.enabled);
         assert!(!status.listening);
@@ -1516,7 +1498,7 @@ mod tests {
             std::process::id(),
             termloop_platform::generate_opaque_id()
         ));
-        let plane = AccessPlane::open(&root, DaemonProduct::Teams).unwrap();
+        let plane = AccessPlane::open(&root).unwrap();
         plane.inner.listening.store(true, Ordering::Release);
         plane.inner.config.lock().unwrap().enabled = true;
         (plane, root)
@@ -1617,7 +1599,7 @@ mod tests {
         );
 
         // It survives a restart, and an absent field keeps its value.
-        let reopened = AccessPlane::open(&root, DaemonProduct::Teams).unwrap();
+        let reopened = AccessPlane::open(&root).unwrap();
         assert_eq!(reopened.web_root(), Some(web.clone()));
         reopened.inner.config.lock().unwrap().enabled = true;
         let status = reopened
@@ -1662,7 +1644,7 @@ mod tests {
             br#"{"version":1,"allowedOrigins":["*"]}"#,
         )
         .unwrap();
-        let plane = AccessPlane::open(&root, DaemonProduct::Teams).unwrap();
+        let plane = AccessPlane::open(&root).unwrap();
         let mut origin = HeaderMap::new();
         origin.insert(
             header::ORIGIN,
@@ -1684,7 +1666,7 @@ mod tests {
             std::process::id(),
             termloop_platform::generate_opaque_id()
         ));
-        let plane = AccessPlane::open(&root, DaemonProduct::Teams).unwrap();
+        let plane = AccessPlane::open(&root).unwrap();
         plane.inner.listening.store(true, Ordering::Release);
         plane.inner.config.lock().unwrap().enabled = true;
         let invitation = plane

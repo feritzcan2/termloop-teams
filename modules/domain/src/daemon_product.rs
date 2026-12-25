@@ -6,31 +6,21 @@ pub const DAEMON_PRODUCT_VARIABLE: &str = "TERMLOOP_PRODUCT";
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum DaemonProduct {
     /// One person's app. Nothing of TermLoop Teams runs.
-    #[default]
     Desktop,
-    /// A server for a team, with everything Desktop has as well.
+    #[default]
     Teams,
 }
 
 impl DaemonProduct {
-    pub const ALL: [Self; 2] = [Self::Desktop, Self::Teams];
-
-    /// `None` when the setting is absent. Any value but the two names is
-    /// refused: a mistyped Teams server must not start as something else.
+    /// Older installers explicitly set TERMLOOP_PRODUCT=teams.
     pub fn from_setting(value: Option<&str>) -> Result<Self, String> {
-        let Some(value) = value else {
-            return Ok(Self::default());
-        };
-        Self::ALL
-            .into_iter()
-            .find(|product| product.as_str() == value)
-            .ok_or_else(|| {
-                format!(
-                    "{DAEMON_PRODUCT_VARIABLE} must be teams or desktop, not '{}'; \
-                     leave it out for a Desktop daemon",
-                    value.escape_debug()
-                )
-            })
+        match value {
+            None | Some("teams") => Ok(Self::Teams),
+            Some(value) => Err(format!(
+                "{DAEMON_PRODUCT_VARIABLE} must be teams, not '{}'",
+                value.escape_debug()
+            )),
+        }
     }
 
     pub const fn as_str(self) -> &'static str {
@@ -50,18 +40,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_the_two_names_are_products_and_none_is_desktop() {
-        assert_eq!(
-            DaemonProduct::from_setting(None),
-            Ok(DaemonProduct::Desktop)
-        );
-        for product in DaemonProduct::ALL {
-            assert_eq!(
-                DaemonProduct::from_setting(Some(product.as_str())),
-                Ok(product)
-            );
+    fn accepts_only_teams_and_defaults_to_it() {
+        assert_eq!(DaemonProduct::default(), DaemonProduct::Teams);
+        for value in [None, Some("teams")] {
+            assert_eq!(DaemonProduct::from_setting(value), Ok(DaemonProduct::Teams));
         }
-        for wrong in ["", "Teams", "team", " teams", "1"] {
+        for wrong in ["desktop", "", "Teams", "team", " teams", "1"] {
             let message = DaemonProduct::from_setting(Some(wrong)).unwrap_err();
             assert!(message.contains(DAEMON_PRODUCT_VARIABLE), "{message}");
             assert!(message.contains(&format!("'{wrong}'")), "{message}");

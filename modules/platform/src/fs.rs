@@ -59,7 +59,7 @@ fn runtime_base_directory() -> Option<PathBuf> {
             // the same fallback path even when the shell did not export `UID`.
             #[allow(unsafe_code)]
             let uid = unsafe { libc::geteuid() };
-            Some(std::env::temp_dir().join(format!("termloop-next-{uid}")))
+            Some(std::env::temp_dir().join(format!("termloop-teams-{uid}")))
         });
 
     base
@@ -109,10 +109,10 @@ fn selected_directory(
     explicit.or_else(|| {
         base.map(|path| match development_profile {
             Some(profile) => path
-                .join("termloop-next/profiles")
+                .join("termloop-teams/profiles")
                 .join(profile)
                 .join(profile_leaf),
-            None => path.join("termloop-next"),
+            None => path.join("termloop-teams"),
         })
     })
 }
@@ -1410,12 +1410,12 @@ mod tests {
                 "runtime",
             ),
             Some(PathBuf::from(
-                "/base/termloop-next/profiles/feature-abcd/runtime"
+                "/base/termloop-teams/profiles/feature-abcd/runtime"
             ))
         );
         assert_eq!(
             selected_directory(None, Some(PathBuf::from("/base")), None, "runtime"),
-            Some(PathBuf::from("/base/termloop-next"))
+            Some(PathBuf::from("/base/termloop-teams"))
         );
     }
 }

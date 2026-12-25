@@ -6,16 +6,16 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
 const executeFile = promisify(execFile);
-const SERVICE_LABEL = "dev.termloop.next.server";
-const SYSTEMD_UNIT = "termloop-next.service";
-const WINDOWS_TASK = "TermLoop Next Server";
+const SERVICE_LABEL = "dev.termloop.teams.daemon";
+const SYSTEMD_UNIT = "termloop-teams-daemon.service";
+const WINDOWS_TASK = "TermLoop Teams Server";
 const MAX_COMMAND_OUTPUT = 32 * 1024;
 /** The setting a daemon reads its product from when it starts. */
 const PRODUCT_VARIABLE = "TERMLOOP_PRODUCT";
 
 export type DaemonServiceAction = "install" | "start" | "stop" | "status" | "uninstall";
 
-export type DaemonProduct = "desktop" | "teams";
+export type DaemonProduct = "teams";
 
 export type DaemonServiceResult = {
   manager: "launchd" | "systemd-user" | "task-scheduler";
@@ -42,7 +42,7 @@ export async function runDaemonService(
   if (action === "install") {
     const serverBinary = await resolveServerBinary(serverBinaryInput, env, platform);
     const installed = await installedProduct(platform, paths);
-    const product = productInput ?? parseDaemonProduct(installed ?? "desktop");
+    const product = productInput ?? parseDaemonProduct(installed ?? "teams");
     const installWarnings = await installService(platform, paths, serverBinary, product, installed, env);
     const status = await serviceStatus(platform, paths);
     const warnings = [...new Set([...(status.warnings ?? []), ...installWarnings])];
@@ -71,7 +71,7 @@ export function daemonServicePaths(
   if (platform === "darwin") {
     return {
       configuration: platformPath.join(homeDirectory, "Library", "LaunchAgents", `${SERVICE_LABEL}.plist`),
-      logDirectory: platformPath.join(homeDirectory, "Library", "Application Support", "termloop-next", "logs"),
+      logDirectory: platformPath.join(homeDirectory, "Library", "Application Support", "termloop-teams", "logs"),
     };
   }
   if (platform === "linux") {
@@ -79,15 +79,15 @@ export function daemonServicePaths(
     const stateRoot = env.XDG_STATE_HOME || platformPath.join(homeDirectory, ".local", "state");
     return {
       configuration: platformPath.join(configRoot, "systemd", "user", SYSTEMD_UNIT),
-      logDirectory: platformPath.join(stateRoot, "termloop-next", "logs"),
+      logDirectory: platformPath.join(stateRoot, "termloop-teams", "logs"),
     };
   }
   const localAppData = env.LOCALAPPDATA || platformPath.join(homeDirectory, "AppData", "Local");
-  return { logDirectory: platformPath.join(localAppData, "termloop-next", "logs") };
+  return { logDirectory: platformPath.join(localAppData, "termloop-teams", "logs") };
 }
 
 export function parseDaemonProduct(value: string): DaemonProduct {
-  if (value !== "desktop" && value !== "teams") throw new Error(`the product must be teams or desktop, not '${value}'`);
+  if (value !== "teams") throw new Error(`the product must be teams, not '${value}'`);
   return value;
 }
 
@@ -95,7 +95,7 @@ export function parseDaemonProduct(value: string): DaemonProduct {
 export function definedProduct(definition: string): string {
   const plist = definition.match(new RegExp(`<key>${PRODUCT_VARIABLE}</key>\\s*<string>([^<]*)</string>`));
   const unit = [...definition.matchAll(new RegExp(`^Environment=["']?${PRODUCT_VARIABLE}=([^"'\\s]*)`, "gm"))].at(-1);
-  return (plist ?? unit)?.[1] ?? "desktop";
+  return (plist ?? unit)?.[1] ?? "teams";
 }
 
 export function launchAgentDefinition(serverBinary: string, logDirectory: string, pathValue: string, product: DaemonProduct): string {
@@ -103,7 +103,7 @@ export function launchAgentDefinition(serverBinary: string, logDirectory: string
   const stdout = xmlEscape(path.join(logDirectory, "server.log"));
   const stderr = xmlEscape(path.join(logDirectory, "server.error.log"));
   const servicePath = xmlEscape(singleLine(pathValue));
-  const productEntry = product === "teams" ? `<key>${PRODUCT_VARIABLE}</key><string>teams</string>` : "";
+  const productEntry = `<key>${PRODUCT_VARIABLE}</key><string>${product}</string>`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -124,13 +124,14 @@ export function launchAgentDefinition(serverBinary: string, logDirectory: string
 
 export function systemdUserDefinition(serverBinary: string, pathValue: string, product: DaemonProduct): string {
   return `[Unit]
-Description=TermLoop Next daemon
+Description=TermLoop Teams daemon
 After=default.target
 
 [Service]
 Type=simple
 ExecStart=${systemdQuote(singleLine(serverBinary))}
-Environment="PATH=${systemdEnvironment(singleLine(pathValue))}"${product === "teams" ? `\nEnvironment="${PRODUCT_VARIABLE}=teams"` : ""}
+Environment="PATH=${systemdEnvironment(singleLine(pathValue))}"
+Environment="${PRODUCT_VARIABLE}=${product}"
 Restart=on-failure
 RestartSec=2
 KillMode=mixed
@@ -173,8 +174,8 @@ async function installService(
   installed: string | undefined,
   env: NodeJS.ProcessEnv,
 ): Promise<string[]> {
-  if (platform === "win32" && product === "teams") {
-    throw new Error("a Windows scheduled task cannot carry the product; run TermLoop Teams on Linux or macOS");
+  if (platform === "win32") {
+    throw new Error("TermLoop Teams service installation requires Linux or macOS");
   }
   const warnings: string[] = [];
   await mkdir(paths.logDirectory, { recursive: true, mode: 0o700 });
@@ -201,9 +202,7 @@ async function installService(
     if (!linger.ok) {
       warnings.push(`Could not enable systemd user linger automatically; run \`loginctl enable-linger ${username}\` so TermLoop remains available after logout.`);
     }
-    return warnings;
   }
-  await runPowerShell(windowsInstallScript(serverBinary));
   return warnings;
 }
 

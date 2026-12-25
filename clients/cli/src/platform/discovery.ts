@@ -12,10 +12,11 @@ export function defaultRuntimeFile(
   uid = typeof process.getuid === "function" ? String(process.getuid()) : "user"
 ): string {
   if (env.TERMLOOP_RUNTIME_FILE) return env.TERMLOOP_RUNTIME_FILE;
-  if (platform === "win32") return path.join(env.LOCALAPPDATA ?? path.join(home, "AppData/Local"), "termloop-next", "runtime.json");
-  if (platform === "darwin") return path.join(home, "Library/Application Support/termloop-next/runtime.json");
-  const base = env.XDG_RUNTIME_DIR ?? path.join(temporary, `termloop-next-${uid}`);
-  return path.join(base, "termloop-next", "runtime.json");
+  if (env.TERMLOOP_RUNTIME_DIR) return path.join(env.TERMLOOP_RUNTIME_DIR, "runtime.json");
+  if (platform === "win32") return path.join(env.LOCALAPPDATA ?? path.join(home, "AppData/Local"), "termloop-teams", "runtime.json");
+  if (platform === "darwin") return path.join(home, "Library/Application Support/termloop-teams/runtime.json");
+  const base = env.XDG_RUNTIME_DIR ?? path.join(temporary, `termloop-teams-${uid}`);
+  return path.join(base, "termloop-teams", "runtime.json");
 }
 
 export async function readDiscovery(file: string): Promise<RuntimeDiscovery> {

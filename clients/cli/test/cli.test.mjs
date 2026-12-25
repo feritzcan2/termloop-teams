@@ -71,8 +71,9 @@ test("parses local daemon service commands without control credentials", () => {
   assert.throws(() => parseArgs(["service", "start", "--server", "/tmp/server"], {}), /only for service install/);
   assert.throws(() => methodFor(installed.command), /local service command/);
   assert.deepEqual(parseArgs(["service", "install", "--product", "teams"], {}).params, { product: "teams" });
-  assert.throws(() => parseArgs(["service", "install", "--product", "Teams"], {}), /must be teams or desktop, not 'Teams'/);
-  assert.throws(() => parseArgs(["service", "install", "--product"], {}), /must be teams or desktop/);
+  assert.throws(() => parseArgs(["service", "install", "--product", "desktop"], {}), /must be teams/);
+  assert.throws(() => parseArgs(["service", "install", "--product", "Teams"], {}), /must be teams, not 'Teams'/);
+  assert.throws(() => parseArgs(["service", "install", "--product"], {}), /must be teams/);
   assert.throws(() => parseArgs(["service", "start", "--product", "teams"], {}), /only for service install/);
 });
 
@@ -101,25 +102,25 @@ test("renders user-scoped service definitions for all release platforms", () => 
   assert.deepEqual(
     daemonServicePaths("darwin", "/Users/demo", {}),
     {
-      configuration: "/Users/demo/Library/LaunchAgents/dev.termloop.next.server.plist",
-      logDirectory: "/Users/demo/Library/Application Support/termloop-next/logs",
+      configuration: "/Users/demo/Library/LaunchAgents/dev.termloop.teams.daemon.plist",
+      logDirectory: "/Users/demo/Library/Application Support/termloop-teams/logs",
     },
   );
   assert.deepEqual(
     daemonServicePaths("linux", "/home/demo", { XDG_CONFIG_HOME: "/config", XDG_STATE_HOME: "/state" }),
-    { configuration: "/config/systemd/user/termloop-next.service", logDirectory: "/state/termloop-next/logs" },
+    { configuration: "/config/systemd/user/termloop-teams-daemon.service", logDirectory: "/state/termloop-teams/logs" },
   );
   assert.deepEqual(
     daemonServicePaths("win32", "C:\\Users\\demo", { LOCALAPPDATA: "D:\\Local" }),
-    { logDirectory: "D:\\Local\\termloop-next\\logs" },
+    { logDirectory: "D:\\Local\\termloop-teams\\logs" },
   );
 
-  const launchd = launchAgentDefinition("/Applications/A&B/termloop-server", "/tmp/TermLoop Logs", "/opt/bin:/usr/bin", "desktop");
+  const launchd = launchAgentDefinition("/Applications/A&B/termloop-server", "/tmp/TermLoop Logs", "/opt/bin:/usr/bin", "teams");
   assert.match(launchd, /A&amp;B/);
   assert.match(launchd, /SuccessfulExit/);
   assert.doesNotMatch(launchd, /<key>KeepAlive<\/key><true\/>/);
 
-  const systemd = systemdUserDefinition("/opt/Term Loop/%server", "/opt/bin:/usr/bin", "desktop");
+  const systemd = systemdUserDefinition("/opt/Term Loop/%server", "/opt/bin:/usr/bin", "teams");
   assert.match(systemd, /ExecStart="\/opt\/Term Loop\/%%server"/);
   assert.match(systemd, /Restart=on-failure/);
 
@@ -134,10 +135,7 @@ test("a service definition carries the product and gives it back to the next ins
     launchAgentDefinition("/opt/termloop-server", "/tmp/logs", "/usr/bin", product),
     systemdUserDefinition("/opt/termloop-server", "/usr/bin", product),
   ];
-  for (const definition of definitions("desktop")) {
-    assert.doesNotMatch(definition, /TERMLOOP_PRODUCT/);
-    assert.equal(definedProduct(definition), "desktop");
-  }
+  assert.equal(definedProduct("[Service]"), "teams");
   const [launchd, systemd] = definitions("teams");
   assert.match(launchd, /<key>TERMLOOP_PRODUCT<\/key><string>teams<\/string><\/dict>/);
   assert.match(systemd, /^Environment="PATH=\/usr\/bin"\nEnvironment="TERMLOOP_PRODUCT=teams"\nRestart=/m);
@@ -145,7 +143,7 @@ test("a service definition carries the product and gives it back to the next ins
   assert.equal(definedProduct(systemd), "teams");
   // Set by hand, as the documentation said before there was an option.
   assert.equal(definedProduct("[Service]\nEnvironment=TERMLOOP_PRODUCT=teams\n"), "teams");
-  assert.equal(definedProduct("[Service]\n#Environment=TERMLOOP_PRODUCT=teams\n"), "desktop");
+  assert.equal(definedProduct("[Service]\n#Environment=TERMLOOP_PRODUCT=teams\n"), "teams");
 });
 
 for (const platform of ["darwin", "linux"]) {
@@ -175,16 +173,16 @@ for (const platform of ["darwin", "linux"]) {
     };
     // launchd always starts the daemon again; systemd only when it has to.
     const restarted = platform === "linux";
-    assert.deepEqual(await install(), { product: "desktop", defined: "desktop", restarted: false });
-    assert.deepEqual(await install("--product", "teams"), { product: "teams", defined: "teams", restarted });
+    assert.deepEqual(await install(), { product: "teams", defined: "teams", restarted: false });
+    assert.deepEqual(await install("--product", "teams"), { product: "teams", defined: "teams", restarted: false });
     assert.deepEqual(await install(), { product: "teams", defined: "teams", restarted: false });
 
     // A mistyped setting is not taken over, and an explicit product repairs it.
-    const mistyped = (await readFile(configuration, "utf8")).replace(/teams/, "team");
+    const mistyped = (await readFile(configuration, "utf8")).replace(/(TERMLOOP_PRODUCT(?:=|<\/key><string>))teams/, "$1team");
     await writeFile(configuration, mistyped);
-    await assert.rejects(install(), /must be teams or desktop, not 'team'/);
+    await assert.rejects(install(), /must be teams, not 'team'/);
     assert.equal(await readFile(configuration, "utf8"), mistyped);
-    assert.deepEqual(await install("--product", "desktop"), { product: "desktop", defined: "desktop", restarted });
+    assert.deepEqual(await install("--product", "teams"), { product: "teams", defined: "teams", restarted });
   });
 }
 
@@ -388,9 +386,11 @@ test("uses a runtime discovery file instead of a token argv", () => {
 });
 
 test("default discovery paths match each daemon platform adapter", () => {
-  assert.equal(defaultRuntimeFile({ LOCALAPPDATA: "C:\\Local" }, "win32", "C:\\Users\\me", "/tmp", "42"), path.join("C:\\Local", "termloop-next", "runtime.json"));
-  assert.equal(defaultRuntimeFile({}, "win32", "C:\\Users\\me", "/tmp", "42"), path.join("C:\\Users\\me", "AppData/Local", "termloop-next", "runtime.json"));
-  assert.equal(defaultRuntimeFile({}, "darwin", "/Users/me", "/tmp", "42"), path.join("/Users/me", "Library/Application Support/termloop-next/runtime.json"));
-  assert.equal(defaultRuntimeFile({ XDG_RUNTIME_DIR: "/run/user/42" }, "linux", "/home/me", "/tmp", "42"), path.join("/run/user/42", "termloop-next", "runtime.json"));
-  assert.equal(defaultRuntimeFile({}, "linux", "/home/me", "/tmp", "42"), path.join("/tmp", "termloop-next-42", "termloop-next", "runtime.json"));
+  assert.equal(defaultRuntimeFile({ TERMLOOP_RUNTIME_DIR: "/custom" }), path.join("/custom", "runtime.json"));
+  assert.equal(defaultRuntimeFile({ TERMLOOP_RUNTIME_DIR: "/custom", TERMLOOP_RUNTIME_FILE: "/explicit" }), "/explicit");
+  assert.equal(defaultRuntimeFile({ LOCALAPPDATA: "C:\\Local" }, "win32", "C:\\Users\\me", "/tmp", "42"), path.join("C:\\Local", "termloop-teams", "runtime.json"));
+  assert.equal(defaultRuntimeFile({}, "win32", "C:\\Users\\me", "/tmp", "42"), path.join("C:\\Users\\me", "AppData/Local", "termloop-teams", "runtime.json"));
+  assert.equal(defaultRuntimeFile({}, "darwin", "/Users/me", "/tmp", "42"), path.join("/Users/me", "Library/Application Support/termloop-teams/runtime.json"));
+  assert.equal(defaultRuntimeFile({ XDG_RUNTIME_DIR: "/run/user/42" }, "linux", "/home/me", "/tmp", "42"), path.join("/run/user/42", "termloop-teams", "runtime.json"));
+  assert.equal(defaultRuntimeFile({}, "linux", "/home/me", "/tmp", "42"), path.join("/tmp", "termloop-teams-42", "termloop-teams", "runtime.json"));
 });

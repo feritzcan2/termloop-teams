@@ -228,17 +228,6 @@ pub(super) async fn origin_guard(
 }
 
 pub(super) async fn dashboard_index(State(state): State<AppState>) -> Response {
-    // Whoever opens the dashboard of a server that was started without Teams
-    // learns that, instead of finding nothing.
-    if state.access_plane.inner.dashboard_is_kept_off {
-        return with_security_headers(
-            (
-                StatusCode::NOT_FOUND,
-                format!("{}\n", termloop_core::CoreError::NeedsTeams),
-            )
-                .into_response(),
-        );
-    }
     dashboard_file(state, "index.html").await
 }
 

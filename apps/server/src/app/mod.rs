@@ -114,7 +114,6 @@ struct AgentResumeStallFile {
 
 #[derive(Clone)]
 struct AppState {
-    product: termloop_core::DaemonProduct,
     access_plane: access_plane::AccessPlane,
     attachments: attachments::AttachmentStore,
     control_token: Arc<str>,
@@ -347,8 +346,7 @@ fn default_tracing_filter() -> String {
     }
 }
 
-/// What TermLoop Teams connects to and works in. A Desktop daemon reads none
-/// of it.
+/// What TermLoop Teams connects to and works in.
 fn configure_teams(
     core: &mut termloop_core::CoreRuntime,
     container_engine: &Arc<termloop_core::ContainerEngineWatch>,
@@ -389,8 +387,6 @@ fn configure_teams(
     resize
 }
 
-/// The loops that work only for TermLoop Teams. The others that do some work
-/// for it ask `AppState::product` themselves.
 fn run_teams(state: &AppState) {
     tokio::spawn(slack::run(state.clone()));
     server_health::watch(state);
@@ -416,7 +412,7 @@ pub(crate) async fn run() -> Result<(), Box<dyn std::error::Error>> {
     if std::env::args().nth(1).as_deref() == Some("hook") {
         return crate::hook::run_hook_client().await;
     }
-    let product = product::from_environment()?;
+    product::from_environment()?;
     let runtime_directory = termloop_platform::runtime_directory()?;
     let _daemon_instance_lease =
         termloop_platform::acquire_daemon_instance_lease(&runtime_directory)?;
@@ -461,8 +457,8 @@ pub(crate) async fn run() -> Result<(), Box<dyn std::error::Error>> {
     // Before any Session is restarted for this client launch, so those PTYs
     // open at the geometry their surface last had instead of the fallback.
     terminal.seed_terminal_grids(terminal_grids::load(&state_directory));
-    let access_plane = access_plane::AccessPlane::open(&state_directory, product)
-        .map_err(std::io::Error::other)?;
+    let access_plane =
+        access_plane::AccessPlane::open(&state_directory).map_err(std::io::Error::other)?;
     let attachments = attachments::AttachmentStore::new(state_directory.clone());
     let runtime_epoch = termloop_platform::generate_runtime_epoch();
     let listener = TcpListener::bind(SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 0)).await?;
@@ -546,15 +542,12 @@ pub(crate) async fn run() -> Result<(), Box<dyn std::error::Error>> {
             },
         );
     }
-    let mut core = termloop_core::CoreRuntime::open_for(
-        product,
+    let mut core = termloop_core::CoreRuntime::open(
         state_path(&state_directory),
         terminal.clone(),
         runtime_epoch,
     )?;
-    product::warn_about_kept_teams_data(product, &core);
-    // Only the dashboard shows older runs, so a Desktop daemon keeps none.
-    core.keep_run_history(product.is_teams());
+    core.keep_run_history(true);
     let shell_history_store = match termloop_core::ShellHistoryStore::open(&state_directory) {
         Ok(store) => Some(store),
         Err(error) => {
@@ -588,9 +581,11 @@ pub(crate) async fn run() -> Result<(), Box<dyn std::error::Error>> {
         claude_mcp_config_path: claude_mcp_config_path.display().to_string(),
     });
     let container_engine = Arc::new(termloop_core::ContainerEngineWatch::new(&state_directory));
-    let engine_resize = product
-        .is_teams()
-        .then(|| configure_teams(&mut core, &container_engine, &state_directory));
+    let engine_resize = Some(configure_teams(
+        &mut core,
+        &container_engine,
+        &state_directory,
+    ));
     let azure_devops_credential = core.azure_devops_credential();
     let agent_runtime_signals = core
         .take_agent_runtime_signals()
@@ -637,7 +632,6 @@ pub(crate) async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let voice = termloop_core::VoiceService::new(secure_credentials.clone());
     let voice_settings = voice::VoiceSettingsStore::open(&state_directory);
     let state = AppState {
-        product,
         access_plane,
         attachments,
         control_token: Arc::from(token.as_str()),
@@ -717,9 +711,7 @@ pub(crate) async fn run() -> Result<(), Box<dyn std::error::Error>> {
     tokio::spawn(tracker_runtime::run_tracker_deadlines(state.clone()));
     tokio::spawn(playbook_watch::run(state.clone()));
     tokio::spawn(control::run_task_source_deadlines(state.clone()));
-    if product.is_teams() {
-        run_teams(&state);
-    }
+    run_teams(&state);
     tokio::spawn(control::load_azure_devops_credential(state.clone()));
     tokio::spawn(reconcile_agent_runtime_signals(
         bridge_agent_runtime_signals(agent_runtime_signals),

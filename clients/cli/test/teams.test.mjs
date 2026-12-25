@@ -309,10 +309,10 @@ test("teams status on a fresh daemon says no, and what to run next, for every mi
   assert.equal(output.json.checks.filter((check) => check.ok === false).length, 7);
 });
 
-test("teams status says whether the daemon runs Teams, and how to turn it on", async () => {
+test("teams status says whether the daemon runs Teams, and how to connect to it", async () => {
   const status = async (serverMode) => (await runTeams(fakeClient(statusResponses({ "system.version": { product: "TermLoop", version: "1.0.0", protocolVersion: "x", ...(serverMode ? { serverMode } : {}) } })), parseTeamsArgs("teams-status", ["--project", PROJECT]), noFile)).human;
   assert.match(await status("teams"), /\[ok\] Teams mode: on/);
-  assert.match(await status("desktop"), /\[no\] Teams mode: this is a Desktop daemon.* Next: set TERMLOOP_PRODUCT=teams/);
+  assert.match(await status("desktop"), /\[no\] Teams mode: this is a Desktop daemon.* Next: point TERMLOOP_RUNTIME_FILE/);
   assert.doesNotMatch(await status(undefined), /Teams mode/);
 });
 
