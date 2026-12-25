@@ -323,28 +323,6 @@ impl CoreRuntime {
         Ok(())
     }
 
-    pub(crate) fn rename_session(&mut self, params: Value) -> Result<Value, CoreError> {
-        let session_id = required_string(&params, "sessionId")?;
-        self.ensure_session_not_individually_archived(&session_id)?;
-        let name = match params.get("name") {
-            Some(Value::Null) => None,
-            Some(Value::String(value)) => {
-                let value = crate::display_name("name", value)?;
-                let trimmed = value.trim();
-                if trimmed.chars().count() > 80 {
-                    return Err(CoreError::InvalidParams("name".into()));
-                }
-                (!trimmed.is_empty()).then(|| trimmed.to_owned())
-            }
-            _ => return Err(CoreError::InvalidParams("name".into())),
-        };
-        let session = self
-            .store
-            .rename_session(&self.write_authority, &session_id, name)
-            .map_err(store_error)?;
-        Ok(self.project_session(&session))
-    }
-
     pub(crate) fn list_sessions(&self) -> Result<Value, CoreError> {
         Ok(Value::Array(
             self.store

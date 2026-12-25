@@ -166,30 +166,21 @@ fn cleanup_revalidation_refuses_new_presence_and_releases_the_reservation() {
         Some(termloop_domain::ResumeFailureReason::LaunchReserved)
     );
 
-    for method in ["terminal", "agent"] {
-        let error = if method == "terminal" {
-            fixture.runtime.launch_terminal(json!({
-                "projectId": fixture.project_id,
-                "cwd": destination,
-            }))
-        } else {
-            fixture
-                .runtime
-                .plan_agent_launch(json!({
-                    "projectId": fixture.project_id,
-                    "cwd": destination,
-                    "agentId": "codex",
-                }))
-                .map(|_| Value::Null)
-        }
+    let error = fixture
+        .runtime
+        .plan_agent_launch(json!({
+            "projectId": fixture.project_id,
+            "cwd": destination,
+            "agentId": "codex",
+        }))
+        .map(|_| Value::Null)
         .unwrap_err();
-        assert!(matches!(
-            error,
-            CoreError::CleanupInProgress { ref task_id, ref operation_id }
-                if task_id == &fixture.runtime.store.tasks()[0].id
-                    && operation_id == &fixture.runtime.store.cleanup_operations()[0].operation_id
-        ));
-    }
+    assert!(matches!(
+        error,
+        CoreError::CleanupInProgress { ref task_id, ref operation_id }
+            if task_id == &fixture.runtime.store.tasks()[0].id
+                && operation_id == &fixture.runtime.store.cleanup_operations()[0].operation_id
+    ));
 
     fixture
         .runtime

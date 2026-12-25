@@ -1,6 +1,6 @@
 use termloop_contract::current::{
     AgentCapabilityListResult, CONTRACT_IDENTITY, ProtocolError, TaskLaunchAgentParams,
-    TaskLaunchTerminalParams, validate_method_params,
+    validate_method_params,
 };
 
 #[test]
@@ -86,16 +86,6 @@ fn assistant_prompt_preview_accepts_large_routine_builder_content_and_remains_bo
 fn task_launch_and_capability_surface_is_generated() {
     assert!(CONTRACT_IDENTITY.starts_with("sha256:"));
     assert_eq!(CONTRACT_IDENTITY.len(), 71);
-    assert!(validate_method_params(
-        "task.launchTerminal",
-        &serde_json::json!({"taskId":"task-1"})
-    ));
-    assert!(!validate_method_params(
-        "task.launchTerminal",
-        &serde_json::json!({"taskId":"task-1","cwd":"/unsafe"})
-    ));
-    let _: TaskLaunchTerminalParams =
-        serde_json::from_value(serde_json::json!({"taskId":"task-1"})).unwrap();
     let _: TaskLaunchAgentParams = serde_json::from_value(serde_json::json!({
         "taskId":"task-1","agentId":"codex",
         "launchTicket":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"

@@ -235,8 +235,8 @@ test("maps explicit Task archive lifecycle parameters", () => {
   assert.equal(methodFor(parseArgs(["task-archived-context", "--task", "task-1"], {}).command), "task.archivedContext");
 });
 
-test("retired session archive commands fail before connecting", () => {
-  for (const command of ["session-list-archived", "session-inspect-archive", "session-archive", "session-restore-archived", "session-delete-archived"]) {
+test("retired manual session commands fail before connecting", () => {
+  for (const command of ["terminal-launch", "session-rename", "session-list-archived", "session-inspect-archive", "session-archive", "session-restore-archived", "session-delete-archived"]) {
     assert.throws(() => parseArgs([command], {}), /usage: termloopctl/);
   }
 });
@@ -319,15 +319,6 @@ test("renders typed Task conflict details without parsing the message", () => {
     )),
     "opaque server message (checkout /tmp/other)",
   );
-});
-
-test("maps Session rename and explicit clear parameters", () => {
-  const renamed = parseArgs(["session-rename", "--session", "session-1", "--name", "API shell"], {});
-  assert.equal(methodFor(renamed.command), "session.rename");
-  assert.deepEqual(renamed.params, { sessionId: "session-1", name: "API shell" });
-
-  const cleared = parseArgs(["session-rename", "--session", "session-1", "--clear"], {});
-  assert.deepEqual(cleared.params, { sessionId: "session-1", name: null });
 });
 
 test("maps ticketed Session resume, fork, and close without provider metadata", () => {

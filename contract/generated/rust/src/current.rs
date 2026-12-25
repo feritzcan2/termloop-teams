@@ -251,10 +251,10 @@ fn contract_pattern_matches(pattern: &str, text: &str) -> bool {
 }
 
 pub const CONTRACT_IDENTITY: &str =
-    "sha256:08a05de89d6e617af087bf3bf5d4be752c19f5ca64471db17af3937feb6c981d";
-pub const CONTRACT_MAJOR: u32 = 6;
+    "sha256:822a325512b4b1766fd6b5101893000bfced3292fd2cdb4fafcd9c96f7a2d181";
+pub const CONTRACT_MAJOR: u32 = 7;
 pub const CONTRACT_REVISION: &str =
-    "sha256:628bb01f86099f2e19862b38381a94e12dd1023400d067e548e2d2f608880dc1";
+    "sha256:6402a4022dffb5d2562bfef463b88b5454e699612b9e905432aa7e37ef5722c8";
 pub const ACCESS_PROTOCOL_IDENTITY: &str =
     "sha256:9dcd6794425b25e3f7740fda8a5e7607bcb5716962bcf5f234f4d0a8a8933beb";
 pub const METHODS: &[&str] = &[
@@ -339,7 +339,6 @@ pub const METHODS: &[&str] = &[
     "task.reopen",
     "task.delete",
     "task.deleteArchived",
-    "task.launchTerminal",
     "task.previewAgent",
     "task.launchAgent",
     "project.previewWorkflow",
@@ -350,7 +349,6 @@ pub const METHODS: &[&str] = &[
     "task.restartRun",
     "project.startRun",
     "project.restartRun",
-    "session.launchTerminal",
     "session.previewAgent",
     "session.launchAgent",
     "session.forkAgent",
@@ -359,7 +357,6 @@ pub const METHODS: &[&str] = &[
     "session.list",
     "session.listDeleted",
     "session.restoreDeleted",
-    "session.rename",
     "session.terminate",
     "session.previewResumeAgent",
     "session.resumeAgent",
@@ -6440,14 +6437,6 @@ pub struct TaskDeleteResult {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct SessionLaunchTerminalParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    pub cwd: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
 pub struct SessionLaunchAgentParams {
     #[serde(rename = "projectId")]
     pub project_id: String,
@@ -6778,15 +6767,6 @@ pub struct SessionRestoreParams {
 pub struct SessionCloseParams {
     #[serde(rename = "sessionId")]
     pub session_id: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionRenameParams {
-    #[serde(rename = "sessionId")]
-    pub session_id: String,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub name: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -7309,13 +7289,6 @@ pub enum TaskWorktreeUnavailableReason {
     OutputLimit,
     #[serde(rename = "repairRecoveryAttention")]
     RepairRecoveryAttention,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct TaskLaunchTerminalParams {
-    #[serde(rename = "taskId")]
-    pub task_id: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -15067,7 +15040,6 @@ pub type TaskReopenResult = TaskDto;
 pub type TaskDeleteParams = TaskIdParams;
 pub type TaskDeleteArchivedParams = TaskIdParams;
 pub type TaskDeleteArchivedResult = TaskDeleteResult;
-pub type TaskLaunchTerminalResult = SessionDto;
 pub type TaskPreviewAgentResult = AgentLaunchPreviewResult;
 pub type TaskLaunchAgentResult = SessionDto;
 pub type ProjectPreviewWorkflowResult = AgentLaunchPreviewResult;
@@ -15078,7 +15050,6 @@ pub type TaskStartRunResult = SessionDto;
 pub type TaskRestartRunResult = SessionDto;
 pub type ProjectStartRunResult = SessionDto;
 pub type ProjectRestartRunResult = SessionDto;
-pub type SessionLaunchTerminalResult = SessionDto;
 pub type SessionPreviewAgentResult = AgentLaunchPreviewResult;
 pub type SessionLaunchAgentResult = SessionDto;
 pub type SessionForkAgentResult = SessionDto;
@@ -15088,7 +15059,6 @@ pub type SessionListDeletedParams = ProjectIdParams;
 pub type SessionListDeletedResult = Vec<DeletedSessionDto>;
 pub type SessionRestoreDeletedParams = SessionRestoreParams;
 pub type SessionRestoreDeletedResult = SessionDto;
-pub type SessionRenameResult = SessionDto;
 pub type SessionPreviewResumeAgentResult = AgentLaunchPreviewResult;
 pub type SessionResumeAgentResult = SessionDto;
 pub type SessionSwitchAgentAccountResult = SessionDto;
@@ -15331,7 +15301,6 @@ fn validate_method(value: &Value) -> bool {
             "task.reopen",
             "task.delete",
             "task.deleteArchived",
-            "task.launchTerminal",
             "task.previewAgent",
             "task.launchAgent",
             "project.previewWorkflow",
@@ -15342,7 +15311,6 @@ fn validate_method(value: &Value) -> bool {
             "task.restartRun",
             "project.startRun",
             "project.restartRun",
-            "session.launchTerminal",
             "session.previewAgent",
             "session.launchAgent",
             "session.forkAgent",
@@ -15351,7 +15319,6 @@ fn validate_method(value: &Value) -> bool {
             "session.list",
             "session.listDeleted",
             "session.restoreDeleted",
-            "session.rename",
             "session.terminate",
             "session.previewResumeAgent",
             "session.resumeAgent",
@@ -29957,29 +29924,6 @@ fn validate_task_delete_result(value: &Value) -> bool {
     clippy::len_zero,
     clippy::redundant_closure
 )]
-fn validate_session_launch_terminal_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("projectId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object
-                .get("cwd")
-                .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object
-                .keys()
-                .all(|key| ["projectId", "cwd"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
 fn validate_session_launch_agent_params(value: &Value) -> bool {
     value.as_object().is_some_and(|object| {
         object
@@ -31200,32 +31144,6 @@ fn validate_session_close_params(value: &Value) -> bool {
     clippy::len_zero,
     clippy::redundant_closure
 )]
-fn validate_session_rename_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("sessionId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("name").is_some_and(|field| {
-                (field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() <= 80)
-                    || field.is_null())
-            })
-            && object
-                .keys()
-                .all(|key| ["sessionId", "name"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
 fn validate_session_terminate_result(value: &Value) -> bool {
     value.as_object().is_some_and(|object| {
         object
@@ -32406,24 +32324,6 @@ fn validate_task_worktree_unavailable_reason(value: &Value) -> bool {
             "repairRecoveryAttention",
         ]
         .contains(&text)
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_launch_terminal_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("taskId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.keys().all(|key| ["taskId"].contains(&key.as_str()))
     })
 }
 
@@ -54896,10 +54796,6 @@ pub fn validate_method_params(method: &str, params: &Value) -> bool {
             serde_json::from_value::<TaskDeleteArchivedParams>(params.clone()).is_ok()
                 && validate_task_id_params(params)
         }
-        "task.launchTerminal" => {
-            serde_json::from_value::<TaskLaunchTerminalParams>(params.clone()).is_ok()
-                && validate_task_launch_terminal_params(params)
-        }
         "task.previewAgent" => {
             serde_json::from_value::<TaskPreviewAgentParams>(params.clone()).is_ok()
                 && validate_task_preview_agent_params(params)
@@ -54940,10 +54836,6 @@ pub fn validate_method_params(method: &str, params: &Value) -> bool {
             serde_json::from_value::<ProjectRestartRunParams>(params.clone()).is_ok()
                 && validate_project_restart_run_params(params)
         }
-        "session.launchTerminal" => {
-            serde_json::from_value::<SessionLaunchTerminalParams>(params.clone()).is_ok()
-                && validate_session_launch_terminal_params(params)
-        }
         "session.previewAgent" => {
             serde_json::from_value::<SessionPreviewAgentParams>(params.clone()).is_ok()
                 && validate_session_preview_agent_params(params)
@@ -54975,10 +54867,6 @@ pub fn validate_method_params(method: &str, params: &Value) -> bool {
         "session.restoreDeleted" => {
             serde_json::from_value::<SessionRestoreDeletedParams>(params.clone()).is_ok()
                 && validate_session_restore_params(params)
-        }
-        "session.rename" => {
-            serde_json::from_value::<SessionRenameParams>(params.clone()).is_ok()
-                && validate_session_rename_params(params)
         }
         "session.terminate" => {
             serde_json::from_value::<SessionTerminateParams>(params.clone()).is_ok()
@@ -56022,10 +55910,6 @@ pub fn validate_method_result(method: &str, result: &Value) -> bool {
             serde_json::from_value::<TaskDeleteArchivedResult>(result.clone()).is_ok()
                 && validate_task_delete_result(result)
         }
-        "task.launchTerminal" => {
-            serde_json::from_value::<TaskLaunchTerminalResult>(result.clone()).is_ok()
-                && validate_session_dto(result)
-        }
         "task.previewAgent" => {
             serde_json::from_value::<TaskPreviewAgentResult>(result.clone()).is_ok()
                 && validate_agent_launch_preview_result(result)
@@ -56066,10 +55950,6 @@ pub fn validate_method_result(method: &str, result: &Value) -> bool {
             serde_json::from_value::<ProjectRestartRunResult>(result.clone()).is_ok()
                 && validate_session_dto(result)
         }
-        "session.launchTerminal" => {
-            serde_json::from_value::<SessionLaunchTerminalResult>(result.clone()).is_ok()
-                && validate_session_dto(result)
-        }
         "session.previewAgent" => {
             serde_json::from_value::<SessionPreviewAgentResult>(result.clone()).is_ok()
                 && validate_agent_launch_preview_result(result)
@@ -56104,10 +55984,6 @@ pub fn validate_method_result(method: &str, result: &Value) -> bool {
         }
         "session.restoreDeleted" => {
             serde_json::from_value::<SessionRestoreDeletedResult>(result.clone()).is_ok()
-                && validate_session_dto(result)
-        }
-        "session.rename" => {
-            serde_json::from_value::<SessionRenameResult>(result.clone()).is_ok()
                 && validate_session_dto(result)
         }
         "session.terminate" => {

@@ -6,7 +6,7 @@ use super::resume::AgentResumePreparationKind;
 use super::*;
 use termloop_domain::{IssueLink, IssueLinkProvider, IssueLinkSyncAuthority, ResumeFailureReason};
 use termloop_store::Store;
-use termloop_terminal::TerminalService;
+use termloop_terminal::{PtySpawnSpec, TerminalService};
 
 /// Startup resumes every visible stopped Agent, so a fixture about a stopped
 /// Agent stops it again after the runtime opens.
@@ -3359,34 +3359,6 @@ fn startup_ownership_uncertainty_holds_every_resuming_agent_including_stopped_on
         stopped["resume_failure_reason"],
         "runtimeOwnershipUncertain"
     );
-    let _ = std::fs::remove_file(path);
-}
-
-#[test]
-fn rename_trims_and_blank_clears_current_session_name() {
-    let (mut runtime, path) = runtime_with_session();
-    let renamed = runtime
-        .rename_session(json!({ "sessionId": "session-1", "name": "  Build API  " }))
-        .unwrap();
-    assert_eq!(renamed["name"], "Build API");
-    let cleared = runtime
-        .rename_session(json!({ "sessionId": "session-1", "name": "   " }))
-        .unwrap();
-    assert!(cleared["name"].is_null());
-    let _ = std::fs::remove_file(path);
-}
-
-#[test]
-fn rename_rejects_overlong_names_and_reports_missing_sessions() {
-    let (mut runtime, path) = runtime_with_session();
-    assert!(matches!(
-        runtime.rename_session(json!({ "sessionId": "session-1", "name": "x".repeat(81) })),
-        Err(CoreError::InvalidParams(_))
-    ));
-    assert!(matches!(
-        runtime.rename_session(json!({ "sessionId": "missing", "name": "Build" })),
-        Err(CoreError::NotFound)
-    ));
     let _ = std::fs::remove_file(path);
 }
 

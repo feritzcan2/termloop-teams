@@ -54,10 +54,6 @@ const sessions: Promise<SessionDto[]> = client.call("session.list");
 const terminated: Promise<SessionTerminateResult> = client.call("session.terminate", {
   sessionId: "session-1",
 });
-const renamed: Promise<SessionDto> = client.call("session.rename", {
-  sessionId: "session-1",
-  name: "API shell",
-});
 const createdTask: Promise<TaskDto> = client.call("task.create", {
   projectId: "project-1",
   title: "Build API",
@@ -114,7 +110,6 @@ void taskAutomation;
 void updatedTaskAutomation;
 void sessions;
 void terminated;
-void renamed;
 void createdTask;
 void tasks;
 void workflowPreview;
@@ -138,8 +133,6 @@ client.call("system.ping", { unexpected: true });
 client.call("mcp.toolDescriptionReset", { tool: "unknown", expectedRevision: 1 });
 // @ts-expect-error sessionId must be a string.
 client.call("session.terminate", { sessionId: 42 });
-// @ts-expect-error session.rename requires an explicit name or null.
-client.call("session.rename", { sessionId: "session-1" });
 // @ts-expect-error Teams does not accept desktop image pastes.
 client.call("session.pasteImage", {});
 // @ts-expect-error worktree intent must be explicit in F2-00.

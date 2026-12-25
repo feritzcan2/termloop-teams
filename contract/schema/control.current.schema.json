@@ -3,7 +3,7 @@
   "$id": "https://termloop.dev/schema/control.current.schema.json",
   "title": "TermLoop Teams control protocol",
   "type": "object",
-  "x-contract-major": 6,
+  "x-contract-major": 7,
   "x-capability-scopes": {
     "control.readOnly": [
       "system.version",
@@ -668,14 +668,6 @@
         "$ref": "#/$defs/taskDeleteResult"
       }
     },
-    "task.launchTerminal": {
-      "params": {
-        "$ref": "#/$defs/taskLaunchTerminalParams"
-      },
-      "result": {
-        "$ref": "#/$defs/sessionDto"
-      }
-    },
     "task.previewAgent": {
       "params": {
         "$ref": "#/$defs/taskPreviewAgentParams"
@@ -748,14 +740,6 @@
         "$ref": "#/$defs/sessionDto"
       }
     },
-    "session.launchTerminal": {
-      "params": {
-        "$ref": "#/$defs/sessionLaunchTerminalParams"
-      },
-      "result": {
-        "$ref": "#/$defs/sessionDto"
-      }
-    },
     "session.previewAgent": {
       "params": {
         "$ref": "#/$defs/sessionPreviewAgentParams"
@@ -821,14 +805,6 @@
     "session.restoreDeleted": {
       "params": {
         "$ref": "#/$defs/sessionRestoreParams"
-      },
-      "result": {
-        "$ref": "#/$defs/sessionDto"
-      }
-    },
-    "session.rename": {
-      "params": {
-        "$ref": "#/$defs/sessionRenameParams"
       },
       "result": {
         "$ref": "#/$defs/sessionDto"
@@ -2011,7 +1987,6 @@
         "task.reopen",
         "task.delete",
         "task.deleteArchived",
-        "task.launchTerminal",
         "task.previewAgent",
         "task.launchAgent",
         "project.previewWorkflow",
@@ -2022,7 +1997,6 @@
         "task.restartRun",
         "project.startRun",
         "project.restartRun",
-        "session.launchTerminal",
         "session.previewAgent",
         "session.launchAgent",
         "session.forkAgent",
@@ -2031,7 +2005,6 @@
         "session.list",
         "session.listDeleted",
         "session.restoreDeleted",
-        "session.rename",
         "session.terminate",
         "session.previewResumeAgent",
         "session.resumeAgent",
@@ -11047,26 +11020,6 @@
         }
       }
     },
-    "sessionLaunchTerminalParams": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionLaunchTerminalParams",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "projectId",
-        "cwd"
-      ],
-      "properties": {
-        "projectId": {
-          "type": "string",
-          "minLength": 1
-        },
-        "cwd": {
-          "type": "string",
-          "minLength": 1
-        }
-      }
-    },
     "sessionLaunchAgentParams": {
       "x-codegen": true,
       "x-codegen-name": "SessionLaunchAgentParams",
@@ -12107,29 +12060,6 @@
         "sessionId": {
           "type": "string",
           "minLength": 1
-        }
-      }
-    },
-    "sessionRenameParams": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionRenameParams",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "sessionId",
-        "name"
-      ],
-      "properties": {
-        "sessionId": {
-          "type": "string",
-          "minLength": 1
-        },
-        "name": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "maxLength": 80
         }
       }
     },
@@ -13448,21 +13378,6 @@
         "outputLimit",
         "repairRecoveryAttention"
       ]
-    },
-    "taskLaunchTerminalParams": {
-      "x-codegen": true,
-      "x-codegen-name": "TaskLaunchTerminalParams",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "taskId"
-      ],
-      "properties": {
-        "taskId": {
-          "type": "string",
-          "minLength": 1
-        }
-      }
     },
     "taskLaunchAgentParams": {
       "x-codegen": true,

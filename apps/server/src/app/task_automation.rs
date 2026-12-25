@@ -687,8 +687,6 @@ async fn launch_agent(
             "reasoning": reasoning,
             "launchTicket": launch_ticket,
         }),
-        true,
-        Instant::now() + Duration::from_secs(15),
         state,
     )
     .await?;

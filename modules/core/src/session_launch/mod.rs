@@ -25,8 +25,6 @@ mod lifecycle;
 mod project_workflow;
 mod steward_project_agent;
 pub use steward_project_agent::StewardProjectAgentRequest;
-mod terminal_restore;
-pub use terminal_restore::{ShellHistoryCheckpoint, ShellHistoryCheckpointPlan, ShellHistoryStore};
 mod resume;
 mod resume_failure;
 mod resume_role;
@@ -70,7 +68,6 @@ use termloop_domain::{
     ProcessDescriptor, ResumeProvider, ResumeRef, SessionKind, SessionRecord,
 };
 use termloop_gitio::{GitError, GitFailureKind, GitRunner, RegisteredPathState};
-use termloop_terminal::PtySpawnSpec;
 use uuid::Uuid;
 
 const SESSION_NAME_MAX_CHARS: usize = 80;
@@ -633,74 +630,6 @@ fn fork_runtime_is_ready(agent_id: &str, has_source_ref: bool, has_codex_runtime
 }
 
 impl CoreRuntime {
-    pub(crate) fn launch_terminal(&mut self, params: Value) -> Result<Value, CoreError> {
-        let project_id = required_string(&params, "projectId")?;
-        if !self.project_exists(&project_id) {
-            return Err(CoreError::NotFound);
-        }
-        let cwd = launch_directory(&params)?;
-        self.ensure_launch_not_reserved(Path::new(&cwd))?;
-        self.launch_terminal_at(project_id, cwd)
-    }
-
-    fn launch_terminal_at(&mut self, project_id: String, cwd: String) -> Result<Value, CoreError> {
-        let session_id = Uuid::new_v4().to_string();
-        let (program, args) = terminal_restore::shell_program();
-        let session = SessionRecord {
-            launch_selection: Default::default(),
-            id: session_id,
-            project_id,
-            name: None,
-            kind: SessionKind::Terminal,
-            process: ProcessDescriptor {
-                program: program.clone(),
-                args: args.clone(),
-                cwd: cwd.clone(),
-                agent_id: None,
-                template_ref: None,
-                template_version: None,
-            },
-            lifecycle_state: "running".into(),
-            runtime_epoch: self.runtime_epoch,
-            archived_at_epoch_ms: None,
-            ask_to_source_session_id: None,
-            fork_source_session_id: None,
-            run_configuration_id: None,
-            improver_target: None,
-            ask_to_continuation: None,
-            resume_ref: None,
-            resume_launch_guard: None,
-            resume_failure: None,
-            hidden_in_archive: false,
-        };
-        if let Err(error) = self.terminal.spawn_shell(
-            PtySpawnSpec {
-                session_id: session.id.clone(),
-                runtime_epoch: self.runtime_epoch,
-                program,
-                args,
-                cwd,
-                environment: termloop_platform::LaunchEnvironment::os_baseline(),
-                // A shell can emit startup output before its first renderer
-                // attaches. On Windows, PowerShell may then block waiting for a
-                // cursor-position response to a DSR request that would otherwise
-                // be lost before the terminal subscriber exists.
-                recent_output_replay: true,
-            },
-            termloop_terminal::ShellHistory::default(),
-        ) {
-            return Err(terminal_error(error));
-        }
-        if let Err(error) = self
-            .store
-            .insert_session(&self.write_authority, session.clone())
-        {
-            let _ = self.terminal.terminate(&session.id);
-            return Err(store_error(error));
-        }
-        Ok(self.project_session(&session))
-    }
-
     pub fn plan_agent_launch(&self, params: Value) -> Result<AgentLaunchPlan, CoreError> {
         let project_id = required_string(&params, "projectId")?;
         if !self.project_exists(&project_id) {
@@ -1737,14 +1666,6 @@ impl CoreRuntime {
             }),
             true,
         )
-    }
-
-    pub fn complete_task_terminal_launch(
-        &mut self,
-        observed: ObservedTaskWorktreeLaunch,
-    ) -> Result<Value, CoreError> {
-        self.revalidate_task_launch(&observed.plan)?;
-        self.launch_terminal_at(observed.plan.project_id, observed.plan.cwd)
     }
 
     pub fn complete_task_agent_launch_plan(

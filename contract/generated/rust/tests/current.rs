@@ -442,14 +442,6 @@ fn generated_method_params_reject_missing_extra_and_wrong_types() {
         &serde_json::json!({ "unexpected": true })
     ));
     assert!(validate_method_params(
-        "session.rename",
-        &serde_json::json!({ "sessionId": "s1", "name": null })
-    ));
-    assert!(!validate_method_params(
-        "session.rename",
-        &serde_json::json!({ "sessionId": "s1" })
-    ));
-    assert!(validate_method_params(
         "task.create",
         &serde_json::json!({
             "projectId": "p1",

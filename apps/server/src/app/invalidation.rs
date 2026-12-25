@@ -39,7 +39,6 @@ pub(super) enum CommitImpact {
     AgentStatus,
     SessionWorkflow,
     SessionRun,
-    TaskTerminalLaunch,
     SessionTermination,
     AgentLibrary,
     Companion,
@@ -74,12 +73,6 @@ impl CommitImpact {
             Self::AgentStatus => vec![ProjectionTopic::AgentStatus],
             Self::SessionWorkflow => vec![ProjectionTopic::Session, ProjectionTopic::Workflow],
             Self::SessionRun => vec![ProjectionTopic::Session, ProjectionTopic::Run],
-            Self::TaskTerminalLaunch => vec![
-                ProjectionTopic::Session,
-                ProjectionTopic::Steward,
-                ProjectionTopic::Routine,
-                ProjectionTopic::Workflow,
-            ],
             Self::SessionTermination => vec![
                 ProjectionTopic::Session,
                 ProjectionTopic::Steward,

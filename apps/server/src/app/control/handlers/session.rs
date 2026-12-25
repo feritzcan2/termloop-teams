@@ -409,55 +409,24 @@ pub(in crate::app::control) async fn launch_run_configuration_improver(
 
 pub(in crate::app) async fn launch_task_session(
     params: serde_json::Value,
-    agent: bool,
-    deadline: Instant,
     state: &AppState,
 ) -> Result<serde_json::Value, CoreError> {
-    if agent {
-        let requested = params
-            .get("agentId")
-            .and_then(serde_json::Value::as_str)
-            .unwrap_or_default();
-        if !state
-            .agent_capabilities
-            .lock()
-            .unwrap()
-            .clone()
-            .iter()
-            .any(|capability| capability.agent_id == requested && capability.available)
-        {
-            return Err(CoreError::AgentUnsupported);
-        }
-        let agent_plan = state.core.lock().await.take_agent_launch(params)?;
-        return execute_agent_launch(state, agent_plan).await;
+    let requested = params
+        .get("agentId")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or_default();
+    if !state
+        .agent_capabilities
+        .lock()
+        .unwrap()
+        .clone()
+        .iter()
+        .any(|capability| capability.agent_id == requested && capability.available)
+    {
+        return Err(CoreError::AgentUnsupported);
     }
-    let plan = {
-        let core = state.core.lock().await;
-        core.plan_task_worktree_launch(params, false)?
-    };
-    let task_id = plan.task_id().to_owned();
-    let project_id = plan.project_id().to_owned();
-    let permit = state
-        .git_observation_gate
-        .acquire_until(&project_id, ObservationPriority::Explicit, deadline)
-        .await
-        .map_err(|_| task_launch_timeout(&task_id))?;
-    let remaining = deadline
-        .checked_duration_since(Instant::now())
-        .filter(|remaining| !remaining.is_zero())
-        .ok_or_else(|| task_launch_timeout(&task_id))?;
-    let observed = tokio::task::spawn_blocking(move || plan.observe(remaining))
-        .await
-        .map_err(|error| CoreError::Store(format!("Task launch observation failed: {error}")))??;
-    drop(permit);
-    let (result, effects) = {
-        let mut core = state.core.lock().await;
-        let result = core.complete_task_terminal_launch(observed)?;
-        let effects =
-            CommittedSessionMutation::task_terminal_launched(&result, core.state_revision());
-        (result, effects)
-    };
-    finish_session_mutation(state, effects, Ok(result)).await
+    let agent_plan = state.core.lock().await.take_agent_launch(params)?;
+    execute_agent_launch(state, agent_plan).await
 }
 
 pub(in crate::app) async fn launch_task_run(

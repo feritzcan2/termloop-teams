@@ -151,14 +151,11 @@ pub(super) async fn start(
                 .and_then(Value::as_str)
                 .ok_or_else(|| start_error(TaskAgentStartStage::AgentLaunch, true, false))?;
             launch_params["launchTicket"] = json!(launch_ticket);
-            let launched = super::control::launch_task_session(
-                launch_params,
-                true,
-                Instant::now() + Duration::from_secs(15),
-                state,
-            )
-            .await
-            .map_err(|error| stage_error(error, TaskAgentStartStage::AgentLaunch, true, false))?;
+            let launched = super::control::launch_task_session(launch_params, state)
+                .await
+                .map_err(|error| {
+                    stage_error(error, TaskAgentStartStage::AgentLaunch, true, false)
+                })?;
             let session_id = launched
                 .get("id")
                 .and_then(Value::as_str)

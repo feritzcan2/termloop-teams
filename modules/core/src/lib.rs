@@ -118,8 +118,7 @@ pub use session_launch::{
     AgentResumeFailureOutcome, AgentResumeFailurePlan, AgentResumeLane, AgentResumePlan,
     AgentResumePlanOutcome, AgentResumePreparationError, AgentResumeTargetValidation,
     BackgroundConversationProbe, CodexRuntime, McpAuthorizer, McpPrincipal,
-    ObservedAgentResumeFailure, ObservedTaskWorktreeLaunch, ShellHistoryCheckpoint,
-    ShellHistoryCheckpointPlan, ShellHistoryStore, StewardProjectAgentRequest,
+    ObservedAgentResumeFailure, ObservedTaskWorktreeLaunch, StewardProjectAgentRequest,
     TaskWorktreeLaunchPlan,
 };
 pub use settings_improvement::{SettingsImproverEntry, settings_entry_kind};

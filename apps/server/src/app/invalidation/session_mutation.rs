@@ -34,10 +34,6 @@ impl CommittedSessionMutation {
         Self::with_launch_impact(session, state_revision, CommitImpact::Session)
     }
 
-    pub(in crate::app) fn task_terminal_launched(session: &Value, state_revision: u64) -> Self {
-        Self::with_launch_impact(session, state_revision, CommitImpact::TaskTerminalLaunch)
-    }
-
     pub(in crate::app) fn run_launched(session: &Value, state_revision: u64) -> Self {
         Self::with_launch_impact(session, state_revision, CommitImpact::SessionRun)
     }
@@ -228,15 +224,6 @@ mod tests {
             (
                 CommittedSessionMutation::fork_confirmed(&session, 41),
                 vec![ProjectionTopic::Session],
-            ),
-            (
-                CommittedSessionMutation::task_terminal_launched(&session, 41),
-                vec![
-                    ProjectionTopic::Session,
-                    ProjectionTopic::Steward,
-                    ProjectionTopic::Routine,
-                    ProjectionTopic::Workflow,
-                ],
             ),
             (
                 CommittedSessionMutation::run_launched(&session, 41),

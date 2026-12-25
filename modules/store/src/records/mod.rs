@@ -43,7 +43,6 @@ pub(crate) mod task_change_pull_request;
 pub(crate) mod task_landing;
 mod task_source;
 mod team_agent;
-mod terminal_restore;
 mod tracker;
 pub(crate) mod verdict_publication;
 mod workflow;

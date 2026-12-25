@@ -15,7 +15,7 @@ use super::super::health::refresh_all_health_demands;
 use super::super::invalidation::{
     CommitImpact, InvalidationRequest, fallback_mutation_impact,
     invalidate_automatic_git_host_task, queue_changed_commit_invalidation,
-    queue_durable_commit_invalidation, refresh_task_presence_for_cwd,
+    queue_durable_commit_invalidation,
 };
 use super::super::{AppState, current_epoch_ms};
 use super::errors::{
@@ -1576,14 +1576,11 @@ async fn dispatch_inner(
             "configuration.versionRestore" => {
                 restore_configuration_version(request.params, state).await
             }
-            "task.launchTerminal" => {
-                launch_task_session(request.params, false, task_launch_deadline, state).await
-            }
             "task.previewAgent" => {
                 preview_task_agent_session(request.params, task_launch_deadline, state).await
             }
             "task.launchAgent" => {
-                launch_task_session(request.params, true, task_launch_deadline, state).await
+                launch_task_session(request.params, state).await
             }
             "task.previewWorkflow" => {
                 preview_task_workflow_session(request.params, task_launch_deadline, state).await
@@ -1849,15 +1846,6 @@ async fn dispatch_inner(
             )
         {
             refresh_all_health_demands(state).await;
-        }
-        if let Ok(value) = &result
-            && request.method == "session.launchTerminal"
-            && let Some(cwd) = value
-                .get("process")
-                .and_then(|process| process.get("cwd"))
-                .and_then(serde_json::Value::as_str)
-        {
-            refresh_task_presence_for_cwd(state, cwd).await;
         }
         if result.is_ok()
             && request.method == "task.provisionWorktree"

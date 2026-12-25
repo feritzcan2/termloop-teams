@@ -1,5 +1,4 @@
 use super::*;
-use serde_json::json;
 use termloop_domain::{ProcessDescriptor, ResumeRef, SessionRecord};
 use termloop_store::{Store, issue_core_write_authority_for_composition};
 use termloop_terminal::TerminalService;
@@ -101,40 +100,6 @@ fn rename_is_persisted_projected_and_duplicate_events_do_not_write() {
     assert_eq!(std::fs::read(&fixture.path).unwrap(), stored_bytes);
     assert!(fixture.core.agent_observations.is_empty());
 
-    // Either rename surface remains usable; the next provider rename updates
-    // the same current name, without introducing a second name or history.
-    fixture
-        .core
-        .handle(
-            "session.rename",
-            json!({
-                "sessionId": "codex-live", "name": "Sidebar name"
-            }),
-        )
-        .unwrap();
-    let pasted = fixture
-        .core
-        .handle(
-            "session.rename",
-            json!({"sessionId": "codex-live", "name": "Side\r\nbar\t"}),
-        )
-        .unwrap();
-    assert_eq!(pasted["name"], "Side bar");
-    fixture
-        .core
-        .handle(
-            "session.rename",
-            json!({"sessionId": "codex-live", "name": "Sidebar name"}),
-        )
-        .unwrap();
-    for name in ["Side\u{1b}[0m", "Side\u{202e}bar", "Side\n\u{200b}bar"] {
-        assert!(matches!(
-            fixture
-                .core
-                .handle("session.rename", json!({"sessionId": "codex-live", "name": name})),
-            Err(CoreError::InvalidParams(message)) if message.starts_with("name contains U+")
-        ));
-    }
     assert!(fixture.observe(Some("Next Codex name")).unwrap());
     assert!(fixture.observe(None).unwrap());
     assert!(!fixture.observe(None).unwrap());

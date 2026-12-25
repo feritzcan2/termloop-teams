@@ -1030,11 +1030,18 @@ mod tests {
                 },
             )
             .unwrap();
+        let configuration = runtime.create_run_configuration(json!({
+            "projectId": project_id, "name": "Test run", "kind": "devServer",
+            "command": "echo ready", "workingDirectory": ".", "env": [],
+            "setupCommand": null, "setupPolicy": "never", "urlAutoDetect": false,
+            "fallbackUrls": [], "autoOpenFirstUrl": false, "expectedRevision": runtime.state_revision()
+        })).unwrap();
         let session = runtime
-            .launch_terminal(json!({
-                "projectId": project_id,
-                "cwd": std::env::temp_dir(),
-            }))
+            .complete_project_run_launch(
+                &project_id,
+                configuration["configuration"]["id"].as_str().unwrap(),
+                false,
+            )
             .unwrap();
         let session_id = session["id"].as_str().unwrap().to_owned();
         assert!(runtime.terminal.contains_session(&session_id).unwrap());
