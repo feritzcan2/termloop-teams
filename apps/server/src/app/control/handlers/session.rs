@@ -19,8 +19,7 @@ use super::super::super::agent_launch::{
 };
 use super::super::super::core_lock::in_operation;
 use super::super::super::gates::{
-    AGENT_FORK_EXIT_OBSERVATION_WINDOW, AGENT_FORK_STABILITY_WINDOW,
-    AGENT_RELOCATION_ATTEMPT_TIMEOUT, AGENT_RESUME_ATTEMPT_TIMEOUT,
+    AGENT_FORK_EXIT_OBSERVATION_WINDOW, AGENT_FORK_STABILITY_WINDOW, AGENT_RESUME_ATTEMPT_TIMEOUT,
     AGENT_RESUME_FINALIZATION_TIMEOUT, AGENT_RESUME_SHUTDOWN_TIMEOUT,
     AGENT_RESUME_STABILITY_WINDOW, FairResumePermit, MAX_ACTIVE_AGENT_RESUMES,
     MAX_ACTIVE_STEWARD_RESUMES, ObservationPriority, PLAYBOOK_EVALUATION_FORK_TIMEOUT,
@@ -29,7 +28,7 @@ use super::super::super::gates::{
 use super::super::super::invalidation::{
     CommittedSessionMutation, InvalidationRequest, finish_session_mutation,
     finish_session_mutation_with_cleanup, publish_agent_resume_invalidation,
-    publish_session_invalidation, refresh_task_presence_for_cwd,
+    publish_session_invalidation,
 };
 
 pub(in crate::app::control) async fn launch_agent_session(
@@ -870,71 +869,6 @@ pub(in crate::app::control) async fn preview_resume_agent_session(
     }
 }
 
-pub(in crate::app::control) async fn preview_relocate_agent_session(
-    params: serde_json::Value,
-    deadline: Instant,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    let outcome = state
-        .core
-        .lock()
-        .await
-        .plan_session_relocation_preview(params)?;
-    let termloop_core::SessionRelocationPreviewOutcome::Observe(plan) = outcome else {
-        let termloop_core::SessionRelocationPreviewOutcome::Current(value) = outcome else {
-            unreachable!("relocation preview has only current or observation outcomes")
-        };
-        return Ok(value);
-    };
-    let task_id = plan.task_id().to_owned();
-    let project_id = plan.project_id().to_owned();
-    let permit = state
-        .git_observation_gate
-        .acquire_until(&project_id, ObservationPriority::Explicit, deadline)
-        .await
-        .map_err(|_| task_launch_timeout(&task_id))?;
-    let remaining = deadline
-        .checked_duration_since(Instant::now())
-        .filter(|remaining| !remaining.is_zero())
-        .ok_or_else(|| task_launch_timeout(&task_id))?;
-    let observed = tokio::task::spawn_blocking(move || plan.observe(remaining))
-        .await
-        .map_err(|error| CoreError::Store(format!("relocation observation failed: {error}")))?;
-    drop(permit);
-    state
-        .core
-        .lock()
-        .await
-        .complete_session_relocation_preview(observed)
-}
-
-pub(in crate::app::control) async fn preview_relocate_agent_to_project(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    state
-        .core
-        .lock()
-        .await
-        .preview_session_relocation_to_project(params)
-}
-
-pub(in crate::app::control) async fn relocate_agent_session(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    run_agent_resume_session(
-        params,
-        state,
-        None,
-        false,
-        false,
-        "relocation",
-        Instant::now() + AGENT_RELOCATION_ATTEMPT_TIMEOUT,
-    )
-    .await
-}
-
 async fn run_agent_resume_session(
     params: serde_json::Value,
     state: &AppState,
@@ -1024,8 +958,6 @@ async fn run_agent_resume_session(
             )?
         } else if trigger == "daemonStartup" {
             core.plan_daemon_restart_agent_resume(params, termloop_platform::current_epoch_ms())?
-        } else if trigger == "relocation" {
-            core.plan_ticketed_agent_relocation(params)?
         } else if ticketed {
             core.plan_ticketed_agent_resume(params)?
         } else {
@@ -1061,7 +993,6 @@ async fn run_agent_resume_session(
     };
     let session_id = plan.session_id().to_owned();
     let project_id = plan.project_id().to_owned();
-    let relocation_source_cwd = plan.relocation_cwds().map(|(source, _)| source.to_owned());
     record_resume_cycle(
         state,
         &session_id,
@@ -1354,32 +1285,6 @@ async fn run_agent_resume_session(
         publish_agent_resume_invalidation(state, &session_id_param).await;
         return Ok(value);
     }
-    let relocation_target_start = if plan.is_relocation() {
-        let mut core = state.core.lock().await;
-        Some(core.mark_agent_relocation_target_starting(&plan))
-    } else {
-        None
-    };
-    if let Some(Err(error)) = relocation_target_start {
-        record_resume_cycle(
-            state,
-            &session_id,
-            trigger,
-            "targetStartingFailed",
-            Some("durableGuard"),
-            Some(plan.runtime_epoch()),
-        );
-        tracing::warn!(%error, session_id = %session_id, "relocation target start guard failed");
-        let value = fail_agent_resume_attempt(
-            state,
-            &session_id,
-            termloop_core::ResumeFailureReason::CwdUnavailable,
-            plan,
-        )
-        .await?;
-        publish_agent_resume_invalidation(state, &session_id_param).await;
-        return Ok(value);
-    }
     record_resume_cycle(
         state,
         &session_id,
@@ -1620,9 +1525,6 @@ async fn run_agent_resume_session(
         }
     };
     publish_agent_resume_invalidation(state, &session_id_param).await;
-    if let Some(source_cwd) = relocation_source_cwd {
-        refresh_task_presence_for_cwd(state, &source_cwd).await;
-    }
     Ok(value)
 }
 
@@ -2399,8 +2301,7 @@ mod tests {
     }
 
     #[test]
-    fn relocation_has_a_ten_second_startup_budget() {
-        assert_eq!(AGENT_RELOCATION_ATTEMPT_TIMEOUT, Duration::from_secs(10));
+    fn resume_and_playbook_fork_have_bounded_startup_budgets() {
         assert_eq!(AGENT_RESUME_ATTEMPT_TIMEOUT, Duration::from_secs(30));
         assert_eq!(PLAYBOOK_EVALUATION_FORK_TIMEOUT, Duration::from_secs(30));
     }

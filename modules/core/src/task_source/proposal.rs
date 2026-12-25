@@ -304,11 +304,9 @@ impl CoreRuntime {
             JiraTaskProposalStart::IssueOnly => "none",
             JiraTaskProposalStart::FreshAgent => "fresh",
             JiraTaskProposalStart::ProposingAgent if plan.source_task_id.is_some() => "fork",
-            JiraTaskProposalStart::ProposingAgent => "relocate",
+            JiraTaskProposalStart::ProposingAgent => "fresh",
         };
-        if start_with != "relocate" {
-            self.notify_jira_issue_created(&plan.session_id, &created);
-        }
+        self.notify_jira_issue_created(&plan.session_id, &created);
         if plan.start == JiraTaskProposalStart::IssueOnly {
             let linked = self.link_issue_to_source_task(&plan, &created)?;
             return Ok(json!({
@@ -441,8 +439,7 @@ impl CoreRuntime {
         }
     }
 
-    /// The Task whose worktree contains the Session's working directory, the
-    /// same attachment that stops relocating the Session into another Task.
+    /// The Task whose worktree contains the Session's working directory.
     fn task_holding_session_cwd(&self, session: &termloop_domain::SessionRecord) -> Option<String> {
         let cwd = crate::task_worktree::comparison_key(std::path::Path::new(&session.process.cwd))
             .ok()?;
@@ -971,9 +968,9 @@ mod tests {
     #[test]
     fn the_start_choice_decides_how_the_client_starts_the_new_task() {
         let mut fixture = fixture(true);
-        let relocated = approve_with(&mut fixture, None, "task-1", "PAY-1");
-        assert_eq!(relocated["startWith"], "relocate");
-        assert_eq!(relocated["taskId"], "task-1");
+        let default_task = approve_with(&mut fixture, None, "task-1", "PAY-1");
+        assert_eq!(default_task["startWith"], "fresh");
+        assert_eq!(default_task["taskId"], "task-1");
         let fresh = approve_with(&mut fixture, Some("freshAgent"), "task-2", "PAY-2");
         assert_eq!(fresh["startWith"], "fresh");
         assert_eq!(fresh["taskId"], "task-2");

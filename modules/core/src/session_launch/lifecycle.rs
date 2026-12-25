@@ -16,6 +16,22 @@ pub struct ReconciledSessionExits {
 }
 
 impl CoreRuntime {
+    pub(crate) fn ensure_session_not_individually_archived(
+        &self,
+        session_id: &str,
+    ) -> Result<(), CoreError> {
+        let session = self
+            .store
+            .sessions()
+            .iter()
+            .find(|session| session.id == session_id)
+            .ok_or(CoreError::NotFound)?;
+        if session.archived_at_epoch_ms.is_some() {
+            return Err(CoreError::InvalidParams("sessionArchived".into()));
+        }
+        Ok(())
+    }
+
     pub fn terminate_session(
         &mut self,
         params: Value,
@@ -523,19 +539,14 @@ impl CoreRuntime {
         // archive finalizer.
         if self
             .store
-            .session_archive_operations()
+            .task_archive_operations()
             .iter()
-            .any(|operation| operation.session_id == session_id)
-            || self
-                .store
-                .task_archive_operations()
-                .iter()
-                .any(|operation| {
-                    operation
-                        .targets
-                        .iter()
-                        .any(|target| target.session_id == session_id)
-                })
+            .any(|operation| {
+                operation
+                    .targets
+                    .iter()
+                    .any(|target| target.session_id == session_id)
+            })
             || self.session_is_retiring_for_task_close(session_id)
         {
             return Ok(());
@@ -671,11 +682,6 @@ impl CoreRuntime {
             && !self.session_is_archive_suspended(session_id)
             && !self
                 .store
-                .session_archive_operations()
-                .iter()
-                .any(|operation| operation.session_id == session_id)
-            && !self
-                .store
                 .task_archive_operations()
                 .iter()
                 .any(|operation| {
@@ -757,21 +763,6 @@ impl CoreRuntime {
             fork_source_session_id,
         );
         projection["jira_task_proposal"] = self.jira_task_proposal_projection(&session.id);
-        // Durable relocation state keeps the source cwd until the replacement
-        // process is proven ready, so a failed move can roll back without
-        // reconstructing ownership. During that bounded attempt, project the
-        // active operation's target cwd so clients place the resuming Agent in
-        // its destination. Removing the operation on failure automatically
-        // projects the unchanged source cwd again.
-        if session.lifecycle_state == "resuming"
-            && let Some(relocation) = self
-                .store
-                .session_relocation_operations()
-                .iter()
-                .find(|operation| operation.session_id == session.id)
-        {
-            projection["process"]["cwd"] = json!(relocation.target_cwd);
-        }
         // A resume PTY is created with a fresh runtime generation before the
         // durable Session can commit that epoch. Project the reservation's
         // exact provisional epoch while it is resuming so clients can attach

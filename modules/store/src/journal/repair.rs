@@ -110,16 +110,6 @@ impl Store {
         }
         if let Some(current) = self
             .state
-            .session_relocation_operations
-            .iter()
-            .find(|current| current.target_task_id == operation.task_id)
-        {
-            return Err(StoreError::JournalConflict {
-                operation_id: current.operation_id.clone(),
-            });
-        }
-        if let Some(current) = self
-            .state
             .repair_operations
             .iter()
             .find(|current| current.task_id == operation.task_id)

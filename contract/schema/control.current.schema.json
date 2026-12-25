@@ -3,7 +3,7 @@
   "$id": "https://termloop.dev/schema/control.current.schema.json",
   "title": "TermLoop Teams control protocol",
   "type": "object",
-  "x-contract-major": 5,
+  "x-contract-major": 6,
   "x-capability-scopes": {
     "control.readOnly": [
       "system.version",
@@ -807,18 +807,6 @@
         }
       }
     },
-    "session.listArchived": {
-      "params": {
-        "$ref": "#/$defs/projectIdParams"
-      },
-      "result": {
-        "type": "array",
-        "maxItems": 256,
-        "items": {
-          "$ref": "#/$defs/sessionDto"
-        }
-      }
-    },
     "session.listDeleted": {
       "params": {
         "$ref": "#/$defs/projectIdParams"
@@ -828,38 +816,6 @@
         "items": {
           "$ref": "#/$defs/deletedSessionDto"
         }
-      }
-    },
-    "session.inspectArchive": {
-      "params": {
-        "$ref": "#/$defs/sessionCloseParams"
-      },
-      "result": {
-        "$ref": "#/$defs/sessionArchivePreviewDto"
-      }
-    },
-    "session.archive": {
-      "params": {
-        "$ref": "#/$defs/sessionArchiveParams"
-      },
-      "result": {
-        "$ref": "#/$defs/sessionDto"
-      }
-    },
-    "session.restoreArchived": {
-      "params": {
-        "$ref": "#/$defs/sessionRestoreParams"
-      },
-      "result": {
-        "$ref": "#/$defs/sessionDto"
-      }
-    },
-    "session.deleteArchived": {
-      "params": {
-        "$ref": "#/$defs/sessionCloseParams"
-      },
-      "result": {
-        "$ref": "#/$defs/sessionCloseResult"
       }
     },
     "session.restoreDeleted": {
@@ -913,38 +869,6 @@
     "session.restartAgent": {
       "params": {
         "$ref": "#/$defs/sessionRestartAgentParams"
-      },
-      "result": {
-        "$ref": "#/$defs/sessionDto"
-      }
-    },
-    "session.previewRelocateAgentToTask": {
-      "params": {
-        "$ref": "#/$defs/sessionPreviewRelocateAgentToTaskParams"
-      },
-      "result": {
-        "$ref": "#/$defs/sessionRelocationPreviewDto"
-      }
-    },
-    "session.relocateAgentToTask": {
-      "params": {
-        "$ref": "#/$defs/sessionRelocateAgentToTaskParams"
-      },
-      "result": {
-        "$ref": "#/$defs/sessionDto"
-      }
-    },
-    "session.previewRelocateAgentToProject": {
-      "params": {
-        "$ref": "#/$defs/sessionPreviewRelocateAgentToProjectParams"
-      },
-      "result": {
-        "$ref": "#/$defs/sessionRelocationPreviewDto"
-      }
-    },
-    "session.relocateAgentToProject": {
-      "params": {
-        "$ref": "#/$defs/sessionRelocateAgentToProjectParams"
       },
       "result": {
         "$ref": "#/$defs/sessionDto"
@@ -2105,12 +2029,7 @@
         "session.repairProviderHistory",
         "session.conversationRead",
         "session.list",
-        "session.listArchived",
         "session.listDeleted",
-        "session.inspectArchive",
-        "session.archive",
-        "session.restoreArchived",
-        "session.deleteArchived",
         "session.restoreDeleted",
         "session.rename",
         "session.terminate",
@@ -2118,10 +2037,6 @@
         "session.resumeAgent",
         "session.switchAgentAccount",
         "session.restartAgent",
-        "session.previewRelocateAgentToTask",
-        "session.relocateAgentToTask",
-        "session.previewRelocateAgentToProject",
-        "session.relocateAgentToProject",
         "session.jiraTaskProposalApprove",
         "session.jiraTaskProposalRespond",
         "session.close",
@@ -11937,63 +11852,6 @@
         }
       }
     },
-    "sessionRelocationBlocker": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionRelocationBlocker",
-      "type": "string",
-      "enum": [
-        "sourceNotRunning",
-        "sourceNotOrdinaryAgent",
-        "resumeRefMissing",
-        "resumeCapabilityUnavailable",
-        "freshHandoffUnsupported",
-        "askToInProgress",
-        "sameProjectRequired",
-        "taskNotOpen",
-        "taskArchived",
-        "worktreeRequired",
-        "managedProofMissing",
-        "managedProofMismatch",
-        "worktreeUnhealthy",
-        "sourceAlreadyTaskAttached",
-        "alreadyInTargetWorktree",
-        "lifecycleInProgress",
-        "launchReserved",
-        "sourceNotTaskAttached",
-        "projectRootUnavailable"
-      ]
-    },
-    "sessionRelocationWarning": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionRelocationWarning",
-      "type": "string",
-      "enum": [
-        "taskLifecycleApplies",
-        "crossCwdPathsMayBeStale",
-        "sourceTurnWillBeInterrupted",
-        "targetHasActiveSessions",
-        "freshConversationWillStart",
-        "taskLifecycleNoLongerApplies"
-      ]
-    },
-    "sessionRelocationMode": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionRelocationMode",
-      "type": "string",
-      "enum": ["resume", "fresh"]
-    },
-    "sessionPreviewRelocateAgentToTaskParams": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionPreviewRelocateAgentToTaskParams",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["sessionId", "taskId", "mode"],
-      "properties": {
-        "sessionId": { "type": "string", "minLength": 1 },
-        "taskId": { "type": "string", "minLength": 1 },
-        "mode": { "$ref": "#/$defs/sessionRelocationMode" }
-      }
-    },
     "jiraTaskProposalDto": {
       "x-codegen": true,
       "x-codegen-name": "JiraTaskProposalDto",
@@ -12064,7 +11922,7 @@
     "sessionJiraTaskProposalApproveParams": {
       "x-codegen": true,
       "x-codegen-name": "SessionJiraTaskProposalApproveParams",
-      "description": "Create the proposed Jira issue as the user edited it, through the named Jira Task Source of the Session's Project. start chooses what follows: issueOnly links the issue to the Task the proposing Agent works in when that Task has no Jira issue yet and creates no Task; proposingAgent and freshAgent create a Task linked to the issue, which the client then starts with the proposing Agent or a fresh Agent. Omitted start means proposingAgent.",
+      "description": "Create the proposed Jira issue as the user edited it, through the named Jira Task Source of the Session's Project. start chooses what follows: issueOnly links the issue to the Task the proposing Agent works in when that Task has no Jira issue yet and creates no Task; proposingAgent and freshAgent create a Task linked to the issue, which the client starts with a fresh Agent unless proposingAgent can fork from an attached Task. Omitted start means proposingAgent.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -12140,9 +11998,9 @@
               "minLength": 1
             },
             "startWith": {
-              "description": "How the client starts the created Task: relocate moves the proposing Agent into its worktree, fork starts a fork of the Task-attached proposing Agent there, fresh launches a new Task Agent, and none starts nothing.",
+              "description": "How the client starts the created Task: fork starts a fork of the Task-attached proposing Agent there, fresh launches a new Task Agent, and none starts nothing.",
               "type": "string",
-              "enum": ["none", "relocate", "fork", "fresh"]
+              "enum": ["none", "fork", "fresh"]
             },
             "issueKey": {
               "type": "string",
@@ -12216,123 +12074,6 @@
         }
       }
     },
-    "sessionRelocateAgentToTaskParams": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionRelocateAgentToTaskParams",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["sessionId", "taskId", "operationId", "relocationTicket"],
-      "properties": {
-        "sessionId": { "type": "string", "minLength": 1 },
-        "taskId": { "type": "string", "minLength": 1 },
-        "operationId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 64,
-          "pattern": "^[A-Za-z0-9_-]+$"
-        },
-        "relocationTicket": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{64}$"
-        }
-      }
-    },
-    "sessionPreviewRelocateAgentToProjectParams": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionPreviewRelocateAgentToProjectParams",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["sessionId", "projectId"],
-      "properties": {
-        "sessionId": { "type": "string", "minLength": 1 },
-        "projectId": { "type": "string", "minLength": 1 }
-      }
-    },
-    "sessionRelocateAgentToProjectParams": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionRelocateAgentToProjectParams",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["sessionId", "projectId", "operationId", "relocationTicket"],
-      "properties": {
-        "sessionId": { "type": "string", "minLength": 1 },
-        "projectId": { "type": "string", "minLength": 1 },
-        "operationId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 64,
-          "pattern": "^[A-Za-z0-9_-]+$"
-        },
-        "relocationTicket": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{64}$"
-        }
-      }
-    },
-    "sessionRelocationPreviewDto": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionRelocationPreviewDto",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "session",
-        "task",
-        "source_cwd",
-        "target_cwd",
-        "agent_id",
-        "model",
-        "permission",
-        "reasoning",
-        "mode",
-        "target_agent_count",
-        "target_terminal_count",
-        "warnings",
-        "blockers",
-        "can_relocate",
-        "relocation_ticket",
-        "expires_in_ms",
-        "manifest"
-      ],
-      "properties": {
-        "session": { "$ref": "#/$defs/sessionDto" },
-        "task": {
-          "anyOf": [
-            { "$ref": "#/$defs/taskDto" },
-            { "type": "null" }
-          ]
-        },
-        "source_cwd": { "type": "string", "minLength": 1 },
-        "target_cwd": { "type": ["string", "null"], "minLength": 1 },
-        "agent_id": { "type": ["string", "null"], "minLength": 1 },
-        "model": { "type": "string", "minLength": 1, "maxLength": 80 },
-        "permission": { "type": "string", "minLength": 1, "maxLength": 80 },
-        "reasoning": { "type": "string", "minLength": 1, "maxLength": 80 },
-        "mode": { "$ref": "#/$defs/sessionRelocationMode" },
-        "target_agent_count": { "type": "integer", "minimum": 0, "maximum": 4294967295, "x-rust-type": "u32" },
-        "target_terminal_count": { "type": "integer", "minimum": 0, "maximum": 4294967295, "x-rust-type": "u32" },
-        "warnings": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/sessionRelocationWarning" },
-          "maxItems": 5,
-          "uniqueItems": true
-        },
-        "blockers": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/sessionRelocationBlocker" },
-          "maxItems": 16,
-          "uniqueItems": true
-        },
-        "can_relocate": { "type": "boolean" },
-        "relocation_ticket": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
-        "expires_in_ms": { "type": "integer", "minimum": 1, "maximum": 30000, "x-rust-type": "u32" },
-        "manifest": {
-          "anyOf": [
-            { "$ref": "#/$defs/inspectableLaunchManifest" },
-            { "type": "null" }
-          ]
-        }
-      }
-    },
     "sessionRestoreParams": {
       "x-codegen": true,
       "x-codegen-name": "SessionRestoreParams",
@@ -12367,54 +12108,6 @@
           "type": "string",
           "minLength": 1
         }
-      }
-    },
-    "sessionArchivePreviewDto": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionArchivePreviewDto",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "session",
-        "archive_ticket",
-        "expires_in_ms",
-        "can_archive",
-        "blocker"
-      ],
-      "properties": {
-        "session": {
-          "$ref": "#/$defs/sessionDto"
-        },
-        "archive_ticket": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 256
-        },
-        "expires_in_ms": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 30000,
-          "x-rust-type": "u32"
-        },
-        "can_archive": {
-          "type": "boolean"
-        },
-        "blocker": {
-          "type": ["string", "null"],
-          "maxLength": 64
-        }
-      }
-    },
-    "sessionArchiveParams": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionArchiveParams",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["sessionId", "operationId", "archiveTicket"],
-      "properties": {
-        "sessionId": { "type": "string", "minLength": 1 },
-        "operationId": { "type": "string", "minLength": 1, "maxLength": 64 },
-        "archiveTicket": { "type": "string", "minLength": 1, "maxLength": 256 }
       }
     },
     "sessionRenameParams": {

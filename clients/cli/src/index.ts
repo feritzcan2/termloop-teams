@@ -13,8 +13,6 @@ import {
   type ProjectCreateParams,
   type ProjectDeleteParams,
   type ProjectUpdateDetailsParams,
-  type ProjectIdParams,
-  type SessionArchiveParams,
   type SessionLaunchAgentParams,
   type SessionLaunchTerminalParams,
   type SessionRenameParams,
@@ -42,7 +40,7 @@ import { interruptSignal, readHiddenLine, readPipedLine, sleep, stdinIsTty, writ
 import { TEAMS_COMMANDS, TEAMS_GROUPS, isTeamsCommand, TEAMS_METHODS, examplePlaybookText, parseTeamsArgs, plain, runTeams, safeJson, type TeamsCommand, type TeamsParams } from "./teams.js";
 
 type ServiceCommand = `service-${DaemonServiceAction}`;
-type CliCommand = TeamsCommand | AgentCommand | "version" | "capabilities" | "ping" | "access-status" | "access-enable" | "access-disable" | "access-pair" | "access-list" | "access-revoke" | "access-browser" | ServiceCommand | "project-create" | "project-list" | "project-update" | "project-delete" | "pr-list" | "task-list" | "task-inspect-archive" | "task-archive" | "task-abandon-archive" | "task-restore" | "task-archived-context" | "task-bind-branch" | "task-provision-worktree" | "task-inspect-cleanup" | "task-cleanup" | "terminal-launch" | "agent-launch" | "session-list" | "session-list-archived" | "session-inspect-archive" | "session-archive" | "session-restore-archived" | "session-delete-archived" | "session-rename" | "session-terminate" | "session-resume" | "session-fork" | "session-close";
+type CliCommand = TeamsCommand | AgentCommand | "version" | "capabilities" | "ping" | "access-status" | "access-enable" | "access-disable" | "access-pair" | "access-list" | "access-revoke" | "access-browser" | ServiceCommand | "project-create" | "project-list" | "project-update" | "project-delete" | "pr-list" | "task-list" | "task-inspect-archive" | "task-archive" | "task-abandon-archive" | "task-restore" | "task-archived-context" | "task-bind-branch" | "task-provision-worktree" | "task-inspect-cleanup" | "task-cleanup" | "terminal-launch" | "agent-launch" | "session-list" | "session-rename" | "session-terminate" | "session-resume" | "session-fork" | "session-close";
 type CliBase = {
   json: boolean;
   url: string | undefined;
@@ -72,9 +70,6 @@ export type CliOptions =
   | (CliBase & { command: "task-cleanup"; params: TaskCleanupWorktreeParams })
   | (CliBase & { command: "terminal-launch"; params: SessionLaunchTerminalParams })
   | (CliBase & { command: "agent-launch"; params: SessionLaunchAgentParams })
-  | (CliBase & { command: "session-list-archived"; params: ProjectIdParams })
-  | (CliBase & { command: "session-inspect-archive" | "session-restore-archived" | "session-delete-archived"; params: SessionCloseParams })
-  | (CliBase & { command: "session-archive"; params: SessionArchiveParams })
   | (CliBase & { command: "session-rename"; params: SessionRenameParams })
   | (CliBase & { command: "session-resume"; params: SessionResumeAgentParams })
   | (CliBase & { command: "session-fork"; params: SessionForkAgentParams })
@@ -88,9 +83,9 @@ export function parseArgs(argv: string[], env: NodeJS.ProcessEnv): CliOptions {
   const command = (grouped && positional[1]
     ? `${positional[0]}-${positional[1]}`
     : positional[0]) as CliCommand | undefined;
-  const commands: CliCommand[] = ["version", "capabilities", "ping", "access-status", "access-enable", "access-disable", "access-pair", "access-list", "access-revoke", "access-browser", "service-install", "service-start", "service-stop", "service-status", "service-uninstall", "project-create", "project-list", "project-update", "project-delete", "pr-list", "task-list", "task-inspect-archive", "task-archive", "task-abandon-archive", "task-restore", "task-archived-context", "task-bind-branch", "task-provision-worktree", "task-inspect-cleanup", "task-cleanup", "terminal-launch", "agent-launch", "session-list", "session-list-archived", "session-inspect-archive", "session-archive", "session-restore-archived", "session-delete-archived", "session-rename", "session-terminate", "session-resume", "session-fork", "session-close", ...TEAMS_COMMANDS, ...AGENT_COMMANDS];
+  const commands: CliCommand[] = ["version", "capabilities", "ping", "access-status", "access-enable", "access-disable", "access-pair", "access-list", "access-revoke", "access-browser", "service-install", "service-start", "service-stop", "service-status", "service-uninstall", "project-create", "project-list", "project-update", "project-delete", "pr-list", "task-list", "task-inspect-archive", "task-archive", "task-abandon-archive", "task-restore", "task-archived-context", "task-bind-branch", "task-provision-worktree", "task-inspect-cleanup", "task-cleanup", "terminal-launch", "agent-launch", "session-list", "session-rename", "session-terminate", "session-resume", "session-fork", "session-close", ...TEAMS_COMMANDS, ...AGENT_COMMANDS];
   if (!command || !commands.includes(command)) {
-    throw new Error("usage: termloopctl <version|capabilities|ping|access <status|enable|disable|pair|list|revoke|browser>|service <install|start|stop|status|uninstall>|project-create|project-list|project-update|project-delete|pr-list|task-list|task-inspect-archive|task-archive|task-abandon-archive|task-restore|task-archived-context|task-bind-branch|task-provision-worktree|task-inspect-cleanup|task-cleanup|terminal-launch|agent-launch|session-list|session-list-archived|session-inspect-archive|session-archive|session-restore-archived|session-delete-archived|session-rename|session-terminate|session-resume|session-fork|session-close|source <create|update|list|delete|refresh>|playbook <apply|show|runtime>|evaluator <show|set|clear>|teams status|developers|work <start|list|cancel>|agent <status|install|login|logout>> [options]");
+    throw new Error("usage: termloopctl <version|capabilities|ping|access <status|enable|disable|pair|list|revoke|browser>|service <install|start|stop|status|uninstall>|project-create|project-list|project-update|project-delete|pr-list|task-list|task-inspect-archive|task-archive|task-abandon-archive|task-restore|task-archived-context|task-bind-branch|task-provision-worktree|task-inspect-cleanup|task-cleanup|terminal-launch|agent-launch|session-list|session-rename|session-terminate|session-resume|session-fork|session-close|source <create|update|list|delete|refresh>|playbook <apply|show|runtime>|evaluator <show|set|clear>|teams status|developers|work <start|list|cancel>|agent <status|install|login|logout>> [options]");
   }
   const option = (name: string) => {
     const index = argv.indexOf(name);
@@ -222,9 +217,6 @@ export function parseArgs(argv: string[], env: NodeJS.ProcessEnv): CliOptions {
   }
   if (command === "terminal-launch") return { ...base, command, params: { projectId: required("--project"), cwd: required("--cwd") } };
   if (command === "agent-launch") return { ...base, command, params: { projectId: required("--project"), cwd: required("--cwd"), agentId: required("--agent"), launchTicket: required("--ticket") } };
-  if (command === "session-list-archived") return { ...base, command, params: { projectId: required("--project") } };
-  if (command === "session-inspect-archive" || command === "session-restore-archived" || command === "session-delete-archived") return { ...base, command, params: { sessionId: required("--session") } };
-  if (command === "session-archive") return { ...base, command, params: { sessionId: required("--session"), operationId: required("--operation"), archiveTicket: required("--ticket") } };
   if (command === "session-rename") return { ...base, command, params: { sessionId: required("--session"), name: argv.includes("--clear") ? null : required("--name") } };
   if (command === "session-terminate") return { ...base, command, params: { sessionId: required("--session") } };
   if (command === "session-resume") return { ...base, command, params: { sessionId: required("--session"), launchTicket: required("--ticket") } };
@@ -249,7 +241,7 @@ export function methodFor(command: CliOptions["command"]): Method {
     "task-provision-worktree": "task.provisionWorktree",
     "task-inspect-cleanup": "task.inspectWorktreeCleanup",
     "task-cleanup": "task.cleanupWorktree",
-    "agent-launch": "session.launchAgent", "session-list": "session.list", "session-list-archived": "session.listArchived", "session-inspect-archive": "session.inspectArchive", "session-archive": "session.archive", "session-restore-archived": "session.restoreArchived", "session-delete-archived": "session.deleteArchived", "session-rename": "session.rename", "session-terminate": "session.terminate", "session-resume": "session.resumeAgent", "session-fork": "session.forkAgent", "session-close": "session.close"
+    "agent-launch": "session.launchAgent", "session-list": "session.list", "session-rename": "session.rename", "session-terminate": "session.terminate", "session-resume": "session.resumeAgent", "session-fork": "session.forkAgent", "session-close": "session.close"
   };
   if (isAgentCommand(command)) return AGENT_METHODS[command];
   if (isTeamsCommand(command)) {
@@ -433,11 +425,6 @@ async function callForOptions(client: TermLoopControlClient, options: CliOptions
     case "task-provision-worktree": return client.call("task.provisionWorktree", options.params);
     case "task-inspect-cleanup": return client.call("task.inspectWorktreeCleanup", options.params);
     case "task-cleanup": return client.call("task.cleanupWorktree", options.params);
-    case "session-list-archived": return client.call("session.listArchived", options.params);
-    case "session-inspect-archive": return client.call("session.inspectArchive", options.params);
-    case "session-archive": return client.call("session.archive", options.params);
-    case "session-restore-archived": return client.call("session.restoreArchived", options.params);
-    case "session-delete-archived": return client.call("session.deleteArchived", options.params);
     case "terminal-launch": return client.call("session.launchTerminal", options.params);
     case "agent-launch": return client.call("session.launchAgent", options.params);
     case "session-list": return client.call("session.list");

@@ -17,7 +17,6 @@ mod agent_library;
 mod workflow_creator;
 
 mod agent_message;
-pub mod archive;
 pub(crate) mod ask_to;
 mod deleted;
 mod fork_preparation;
@@ -28,7 +27,6 @@ mod steward_project_agent;
 pub use steward_project_agent::StewardProjectAgentRequest;
 mod terminal_restore;
 pub use terminal_restore::{ShellHistoryCheckpoint, ShellHistoryCheckpointPlan, ShellHistoryStore};
-mod relocation;
 mod resume;
 mod resume_failure;
 mod resume_role;
@@ -46,9 +44,6 @@ pub use history_repair::{
 };
 pub use lifecycle::ReconciledSessionExits;
 pub(crate) use product_owner::{PRODUCT_OWNER_PROVIDER, ProductOwnerLaunch};
-pub use relocation::{
-    ObservedSessionRelocationPreview, SessionRelocationPreviewOutcome, SessionRelocationPreviewPlan,
-};
 pub use resume::{
     AgentResumeCandidate, AgentResumePlan, AgentResumePlanOutcome, AgentResumePreparationError,
     AgentResumeReapError, AgentResumeTargetValidation, BackgroundConversationProbe,
@@ -219,8 +214,6 @@ impl AgentResumePreviewTicket {
         &self.session_id
     }
 }
-
-pub(crate) use relocation::SessionRelocationPreviewTicket;
 
 #[derive(Clone)]
 struct QuickActionLaunch {

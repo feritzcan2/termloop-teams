@@ -8,7 +8,6 @@ use crate::{CoreError, CoreRuntime};
 
 struct Fixture {
     root: std::path::PathBuf,
-    source: std::path::PathBuf,
     chosen: std::path::PathBuf,
     terminal: TerminalService,
     runtime: CoreRuntime,
@@ -21,7 +20,7 @@ impl Drop for Fixture {
     }
 }
 
-fn fixture(archived: bool) -> Fixture {
+fn fixture() -> Fixture {
     let root = std::env::temp_dir().join(format!(
         "termloop-core-restore-folder-{}-{}",
         std::process::id(),
@@ -68,7 +67,7 @@ fn fixture(archived: bool) -> Fixture {
                 },
                 lifecycle_state: "exited".into(),
                 runtime_epoch: 3,
-                archived_at_epoch_ms: archived.then_some(1),
+                archived_at_epoch_ms: None,
                 ask_to_source_session_id: None,
                 fork_source_session_id: None,
                 run_configuration_id: None,
@@ -91,14 +90,11 @@ fn fixture(archived: bool) -> Fixture {
         .store
         .mark_session_exited(&runtime.write_authority, "agent")
         .unwrap();
-    if !archived {
-        runtime
-            .close_session(json!({ "sessionId": "agent" }))
-            .unwrap();
-    }
+    runtime
+        .close_session(json!({ "sessionId": "agent" }))
+        .unwrap();
     Fixture {
         root,
-        source,
         chosen,
         terminal,
         runtime,
@@ -107,7 +103,7 @@ fn fixture(archived: bool) -> Fixture {
 
 #[test]
 fn deleted_agent_restores_in_a_user_chosen_folder() {
-    let mut fixture = fixture(false);
+    let mut fixture = fixture();
     let chosen = fixture.chosen.display().to_string();
     let observed = fixture
         .runtime
@@ -126,7 +122,7 @@ fn deleted_agent_restores_in_a_user_chosen_folder() {
 
 #[test]
 fn deleted_agent_refuses_a_missing_or_relative_folder_without_restoring() {
-    let mut fixture = fixture(false);
+    let mut fixture = fixture();
     let missing = fixture.root.join("missing").display().to_string();
     let error = fixture
         .runtime
@@ -142,38 +138,4 @@ fn deleted_agent_refuses_a_missing_or_relative_folder_without_restoring() {
     assert!(matches!(error, CoreError::InvalidParams(field) if field == "cwd"));
     assert!(!fixture.terminal.contains_session("agent").unwrap());
     assert_eq!(fixture.runtime.store.deleted_sessions().len(), 1);
-}
-
-#[test]
-fn archived_agent_restores_in_a_user_chosen_folder() {
-    let mut fixture = fixture(true);
-    let chosen = fixture.chosen.display().to_string();
-    let restored = fixture
-        .runtime
-        .handle(
-            "session.restoreArchived",
-            json!({ "sessionId": "agent", "cwd": chosen }),
-        )
-        .unwrap();
-    assert_eq!(restored["process"]["cwd"], chosen);
-    let session = &fixture.runtime.store.sessions()[0];
-    assert_eq!(session.process.cwd, chosen);
-    assert!(session.archived_at_epoch_ms.is_none());
-}
-
-#[test]
-fn archived_agent_keeps_its_folder_and_archive_when_the_chosen_folder_is_missing() {
-    let mut fixture = fixture(true);
-    let missing = fixture.root.join("missing").display().to_string();
-    let error = fixture
-        .runtime
-        .handle(
-            "session.restoreArchived",
-            json!({ "sessionId": "agent", "cwd": missing }),
-        )
-        .unwrap_err();
-    assert!(matches!(error, CoreError::InvalidParams(field) if field == "cwd"));
-    let session = &fixture.runtime.store.sessions()[0];
-    assert_eq!(session.process.cwd, fixture.source.display().to_string());
-    assert!(session.archived_at_epoch_ms.is_some());
 }

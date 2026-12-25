@@ -75,13 +75,6 @@ impl Store {
                 });
             }
         }
-        for current in &self.state.session_relocation_operations {
-            if current.target_task_id == operation.task_id {
-                return Err(StoreError::JournalConflict {
-                    operation_id: current.operation_id.clone(),
-                });
-            }
-        }
         let cleanup_index = self
             .state
             .cleanup_operations

@@ -33,7 +33,6 @@ const MAX_QUEUED_AGENT_RESUMES: usize = 64;
 pub(super) const MAX_ADMITTED_AGENT_RESUMES: usize =
     MAX_ACTIVE_AGENT_RESUMES + MAX_QUEUED_AGENT_RESUMES;
 pub(super) const AGENT_RESUME_ATTEMPT_TIMEOUT: Duration = Duration::from_secs(30);
-pub(super) const AGENT_RELOCATION_ATTEMPT_TIMEOUT: Duration = Duration::from_secs(10);
 pub(super) const AGENT_RESUME_STABILITY_WINDOW: Duration = Duration::from_secs(1);
 /// No user waits on a Playbook evaluation fork, and the provider must load the
 /// whole Task conversation before it is ready, as on resume.

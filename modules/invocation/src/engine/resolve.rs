@@ -27,34 +27,6 @@ fn resolve_launch_manifest(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn resolve_launch_manifest_for_managed_worktree(
-    agent_id: &str,
-    cwd: &str,
-    template: &PromptTemplate,
-    model: &str,
-    permission: &str,
-    reasoning: &str,
-    prompt: Option<&str>,
-    conversation: AgentConversationLaunch<'_>,
-    observation: Option<AgentObservationLaunch<'_>>,
-    mcp: Option<AgentMcpLaunch<'_>>,
-) -> Result<ResolvedLaunchManifest, InvocationError> {
-    resolve_launch_manifest_with_codex_project_trust(
-        agent_id,
-        cwd,
-        template,
-        model,
-        permission,
-        reasoning,
-        prompt,
-        conversation,
-        observation,
-        mcp,
-        CodexProjectTrust::ManagedWorkspace,
-    )
-}
-
-#[allow(clippy::too_many_arguments)]
 fn resolve_launch_manifest_with_codex_project_trust(
     agent_id: &str,
     cwd: &str,

@@ -335,7 +335,7 @@ fn archived_task_reuses_cleanup_then_deletes_only_its_exact_suspension_cohort() 
     fixture
         .runtime
         .store
-        .delete_archived_session_descriptor(
+        .delete_session_descriptor(
             &fixture.runtime.write_authority,
             "independently-archived-agent",
         )

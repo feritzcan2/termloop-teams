@@ -1,23 +1,5 @@
 use super::ResumeFailureReason;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum SessionArchiveOperationState {
-    Prepared,
-    RecoveryAttention,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SessionArchiveOperation {
-    pub operation_id: String,
-    pub session_id: String,
-    pub project_id: String,
-    pub runtime_epoch: u64,
-    pub state: SessionArchiveOperationState,
-    pub requested_at_epoch_ms: u64,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TaskArchiveSuspension {

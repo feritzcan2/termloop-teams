@@ -1,5 +1,5 @@
 use super::{CURRENT_SCHEMA_VERSION, CurrentState, StoreError, validation::validate_current_state};
-use termloop_domain::{ResumeFailureReason, SessionKind, SessionRelocationTarget, TaskStatus};
+use termloop_domain::{ResumeFailureReason, SessionKind, TaskStatus};
 
 pub(super) fn decode_state(bytes: &[u8]) -> Result<(CurrentState, bool), StoreError> {
     // Refuse unknown layouts before interpreting any records, including recovery files.
@@ -14,7 +14,6 @@ pub(super) fn decode_state(bytes: &[u8]) -> Result<(CurrentState, bool), StoreEr
     }
     let mut state: CurrentState = serde_json::from_slice(bytes).map_err(invalid)?;
     let mut repaired = release_deleted_task_archive_targets(&mut state);
-    repaired |= release_stale_relocation_receipts(&mut state);
     repaired |= close_archived_open_tasks(&mut state);
     repaired |= sanitize_resume_metadata(&mut state);
     let active: std::collections::HashSet<_> = state
@@ -62,26 +61,6 @@ fn close_archived_open_tasks(state: &mut CurrentState) -> bool {
         }
     }
     changed
-}
-
-/// A relocation receipt only proves that its Session still sits at the
-/// relocation target. Closing a Task whose checkout was removed used to move
-/// the Session to the Project root without dropping the receipt, which left
-/// every later write failing whole-state validation. A receipt whose Session
-/// has left that target proves nothing, so it is released; a receipt that
-/// still matches its Session is kept and validated as before.
-fn release_stale_relocation_receipts(state: &mut CurrentState) -> bool {
-    let before = state.session_relocation_receipts.len();
-    let sessions = &state.sessions;
-    state.session_relocation_receipts.retain(|receipt| {
-        sessions.iter().any(|session| {
-            session.id == receipt.session_id
-                && session.process.cwd == receipt.target_cwd
-                && (receipt.target != SessionRelocationTarget::TaskWorktree
-                    || session.resume_launch_guard.is_some())
-        })
-    });
-    state.session_relocation_receipts.len() != before
 }
 
 fn sanitize_resume_metadata(state: &mut CurrentState) -> bool {

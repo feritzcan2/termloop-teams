@@ -176,17 +176,12 @@ impl Store {
             .position(|value| value.id == session_id)
             .ok_or(StoreError::NotFound)?;
         let already_exited = self.state.sessions[session_index].lifecycle_state == "exited";
-        let relocation_cleared = self
-            .state
-            .session_relocation_operations
-            .iter()
-            .any(|operation| operation.session_id == session_id);
         let restart_resume_cleared = self
             .state
             .agent_conversation_readiness
             .iter()
             .any(|record| record.session_id == session_id && record.resume_after_restart);
-        if already_exited && !relocation_cleared && !restart_resume_cleared {
+        if already_exited && !restart_resume_cleared {
             return Ok(self.state.revision);
         }
         // Every caller is an explicit stop or retirement. The next daemon start
@@ -204,9 +199,6 @@ impl Store {
                 configuration.executor_session_id = None;
             }
         }
-        self.state
-            .session_relocation_operations
-            .retain(|operation| operation.session_id != session_id);
         let _ = remove_obsolete_assistant_sessions(&mut self.state);
         self.commit_or_restore(previous)
     }
@@ -459,9 +451,6 @@ impl Store {
         session.resume_failure = None;
         self.state.agent_conversation_readiness[readiness_index].readiness =
             AgentConversationReadiness::Resumable;
-        self.state
-            .session_relocation_receipts
-            .retain(|receipt| receipt.session_id != session_id);
         self.commit_or_restore(previous)
     }
 
@@ -500,21 +489,13 @@ impl Store {
         failure: ResumeFailureReason,
     ) -> Result<u64, StoreError> {
         let previous = self.state.clone();
-        let relocation_pending = self
-            .state
-            .session_relocation_operations
-            .iter()
-            .any(|operation| operation.session_id == session_id);
         let session = self
             .state
             .sessions
             .iter_mut()
             .find(|value| value.id == session_id)
             .ok_or(StoreError::NotFound)?;
-        if session.lifecycle_state == "resumeFailed"
-            && session.resume_failure == Some(failure)
-            && !relocation_pending
-        {
+        if session.lifecycle_state == "resumeFailed" && session.resume_failure == Some(failure) {
             return Ok(self.state.revision);
         }
         if session.kind != SessionKind::Agent {
@@ -527,9 +508,6 @@ impl Store {
         // through a failed resume so recovery can only resume this provider
         // conversation; clearing it here would let the assistant scheduler
         // silently replace the conversation with a fresh Session.
-        self.state
-            .session_relocation_operations
-            .retain(|operation| operation.session_id != session_id);
         self.commit_or_restore(previous)
     }
 
@@ -559,15 +537,6 @@ impl Store {
                 changed = true;
             }
         }
-        let operation_count = self.state.session_relocation_operations.len();
-        self.state
-            .session_relocation_operations
-            .retain(|operation| {
-                !failures
-                    .iter()
-                    .any(|(session_id, _)| session_id == &operation.session_id)
-            });
-        changed |= operation_count != self.state.session_relocation_operations.len();
         if changed {
             self.commit_or_restore(previous)
         } else {
@@ -595,15 +564,6 @@ impl Store {
             overflow_session_ids.push(session.id.clone());
             changed = true;
         }
-        let operation_count = self.state.session_relocation_operations.len();
-        self.state
-            .session_relocation_operations
-            .retain(|operation| {
-                !overflow_session_ids
-                    .iter()
-                    .any(|session_id| session_id == &operation.session_id)
-            });
-        changed |= operation_count != self.state.session_relocation_operations.len();
         if changed {
             self.commit_or_restore(previous)
         } else {
@@ -643,9 +603,6 @@ impl Store {
         let previous = self.state.clone();
         clear_executor_session_references(&mut self.state, [session_id]);
         let _ = clear_ask_to_continuations_for_session(&mut self.state.sessions, session_id);
-        self.state
-            .session_relocation_receipts
-            .retain(|receipt| receipt.session_id != session_id);
         super::agent_plan::remove_agent_plans_for_sessions(&mut self.state, [session_id]);
         let removed = self.state.sessions.remove(index);
         remove_agent_conversation_readiness(&mut self.state, [session_id]);
@@ -695,22 +652,9 @@ impl Store {
         if let Some(operation_id) = self.archive_journal_holding_session(moved_session_id) {
             return Err(StoreError::JournalConflict { operation_id });
         }
-        if let Some(operation) = self
-            .state
-            .session_relocation_operations
-            .iter()
-            .find(|operation| operation.session_id == moved_session_id)
-        {
-            return Err(StoreError::JournalConflict {
-                operation_id: operation.operation_id.clone(),
-            });
-        }
         let previous = self.state.clone();
         clear_executor_session_references(&mut self.state, [moved_session_id]);
         let _ = clear_ask_to_continuations_for_session(&mut self.state.sessions, moved_session_id);
-        self.state
-            .session_relocation_receipts
-            .retain(|receipt| receipt.session_id != moved_session_id);
         super::agent_plan::remove_agent_plans_for_sessions(&mut self.state, [moved_session_id]);
         self.state.sessions.remove(index);
         remove_agent_conversation_readiness(&mut self.state, [moved_session_id]);
@@ -722,77 +666,6 @@ impl Store {
             self.state = previous;
         }
         admitted
-    }
-
-    pub fn restore_archived_session_descriptor(
-        &mut self,
-        _authority: &CoreWriteAuthority,
-        session_id: &str,
-        relocated_cwd: Option<&str>,
-    ) -> Result<SessionRecord, StoreError> {
-        if let Some(operation) = self
-            .state
-            .session_archive_operations
-            .iter()
-            .find(|operation| operation.session_id == session_id)
-        {
-            return Err(StoreError::JournalConflict {
-                operation_id: operation.operation_id.clone(),
-            });
-        }
-        let previous = self.state.clone();
-        let session = self
-            .state
-            .sessions
-            .iter_mut()
-            .find(|session| session.id == session_id)
-            .ok_or(StoreError::NotFound)?;
-        if session.archived_at_epoch_ms.is_none() {
-            return Ok(session.clone());
-        }
-        session.archived_at_epoch_ms = None;
-        session.lifecycle_state = "exited".into();
-        session.resume_failure = None;
-        if let Some(cwd) = relocated_cwd {
-            session.process.cwd = cwd.to_owned();
-        }
-        let restored = session.clone();
-        self.commit_or_restore(previous)?;
-        Ok(restored)
-    }
-
-    pub fn delete_archived_session_descriptor(
-        &mut self,
-        _authority: &CoreWriteAuthority,
-        session_id: &str,
-    ) -> Result<SessionRecord, StoreError> {
-        if let Some(operation) = self
-            .state
-            .session_archive_operations
-            .iter()
-            .find(|operation| operation.session_id == session_id)
-        {
-            return Err(StoreError::JournalConflict {
-                operation_id: operation.operation_id.clone(),
-            });
-        }
-        let index = self
-            .state
-            .sessions
-            .iter()
-            .position(|session| session.id == session_id)
-            .ok_or(StoreError::NotFound)?;
-        if self.state.sessions[index].archived_at_epoch_ms.is_none() {
-            return Err(StoreError::SessionNotClosable);
-        }
-        let previous = self.state.clone();
-        clear_executor_session_references(&mut self.state, [session_id]);
-        let _ = clear_ask_to_continuations_for_session(&mut self.state.sessions, session_id);
-        super::agent_plan::remove_agent_plans_for_sessions(&mut self.state, [session_id]);
-        let removed = self.state.sessions.remove(index);
-        remove_agent_conversation_readiness(&mut self.state, [session_id]);
-        self.commit_or_restore(previous)?;
-        Ok(removed)
     }
 
     pub fn rename_session(
@@ -1063,10 +936,6 @@ pub(super) fn remove_obsolete_assistant_sessions(state: &mut crate::CurrentState
                 )
                 && session.archived_at_epoch_ms.is_none()
                 && !referenced.contains(&session.id)
-                && !state
-                    .session_archive_operations
-                    .iter()
-                    .any(|operation| operation.session_id == session.id)
                 && match session.lifecycle_state.as_str() {
                     "exited" | "stale" => true,
                     "resumeFailed" => !matches!(
@@ -1101,12 +970,6 @@ pub(super) fn remove_exact_session_descriptors(
     for session_id in removed_session_ids {
         let _ = clear_ask_to_continuations_for_session(&mut state.sessions, session_id);
     }
-    state
-        .session_relocation_receipts
-        .retain(|receipt| !removed_session_ids.contains(&receipt.session_id));
-    state
-        .session_relocation_operations
-        .retain(|operation| !removed_session_ids.contains(&operation.session_id));
     super::agent_plan::remove_agent_plans_for_sessions(state, removed_session_ids);
     remove_agent_conversation_readiness(state, removed_session_ids.iter().map(String::as_str));
     true

@@ -408,13 +408,7 @@ pub(super) async fn publish_session_invalidation(state: &AppState) {
 pub(super) fn fallback_mutation_impact(method: &str) -> Option<CommitImpact> {
     if matches!(
         method,
-        "project.delete"
-            | "task.close"
-            | "task.archive"
-            | "task.restore"
-            | "task.reopen"
-            | "session.archive"
-            | "session.restoreArchived"
+        "project.delete" | "task.close" | "task.archive" | "task.restore" | "task.reopen"
     ) {
         None
     } else if matches!(
@@ -452,11 +446,7 @@ pub(super) fn fallback_mutation_impact(method: &str) -> Option<CommitImpact> {
     } else if method.starts_with("task.") {
         Some(CommitImpact::Task)
     } else if method.starts_with("session.") {
-        if method == "session.deleteArchived" {
-            Some(CommitImpact::SessionAgent)
-        } else {
-            Some(CommitImpact::Session)
-        }
+        Some(CommitImpact::Session)
     } else {
         None
     }
@@ -621,10 +611,6 @@ mod tests {
             Some(CommitImpact::TaskSessionAgent)
         );
         assert_eq!(
-            fallback_mutation_impact("session.deleteArchived"),
-            Some(CommitImpact::SessionAgent)
-        );
-        assert_eq!(
             fallback_mutation_impact("workflow.configurationCreate"),
             Some(CommitImpact::Workflow)
         );
@@ -634,8 +620,6 @@ mod tests {
             "task.archive",
             "task.restore",
             "task.reopen",
-            "session.archive",
-            "session.restoreArchived",
         ] {
             assert_eq!(fallback_mutation_impact(dedicated), None, "{dedicated}");
         }

@@ -287,16 +287,6 @@ impl Store {
         if task.status == status {
             return Ok(task.clone());
         }
-        if let Some(operation) = self
-            .state
-            .session_relocation_operations
-            .iter()
-            .find(|operation| operation.target_task_id == task_id)
-        {
-            return Err(StoreError::JournalConflict {
-                operation_id: operation.operation_id.clone(),
-            });
-        }
         let previous = self.state.clone();
         let (updated, changed) =
             set_task_status_record(&mut self.state.tasks, task_id, status, updated_at_epoch_ms)?;
@@ -325,16 +315,6 @@ impl Store {
             .iter()
             .find(|task| task.id == task_id)
             .ok_or(StoreError::NotFound)?;
-        if let Some(operation) = self
-            .state
-            .session_relocation_operations
-            .iter()
-            .find(|operation| operation.target_task_id == task_id)
-        {
-            return Err(StoreError::JournalConflict {
-                operation_id: operation.operation_id.clone(),
-            });
-        }
         if task.status != TaskStatus::Open
             || task.archived_at_epoch_ms.is_some()
             || targets.iter().enumerate().any(|(index, target)| {
@@ -438,16 +418,6 @@ impl Store {
                 operation_id: operation.operation_id.clone(),
             });
         }
-        if let Some(operation) = self
-            .state
-            .session_relocation_operations
-            .iter()
-            .find(|operation| operation.target_task_id == task_id)
-        {
-            return Err(StoreError::JournalConflict {
-                operation_id: operation.operation_id.clone(),
-            });
-        }
         let previous = self.state.clone();
         let deleted = self.state.tasks.remove(index);
         // Agents parked by closing this Task are reachable only through it.
@@ -480,9 +450,6 @@ impl Store {
         self.state
             .stale_resolution_receipts
             .retain(|receipt| receipt.task_id != task_id);
-        self.state
-            .session_relocation_receipts
-            .retain(|receipt| receipt.target_task_id != task_id);
         self.state
             .issue_links
             .retain(|link| link.task_id != task_id);
@@ -576,11 +543,6 @@ impl Store {
                 .stale_resolution_operations
                 .iter()
                 .any(|operation| operation.task_id == task_id)
-            || self
-                .state
-                .session_relocation_operations
-                .iter()
-                .any(|operation| operation.target_task_id == task_id)
         {
             return Err(StoreError::ConstraintViolation);
         }
@@ -639,9 +601,6 @@ impl Store {
         self.state
             .stale_resolution_receipts
             .retain(|receipt| receipt.task_id != task_id);
-        self.state.session_relocation_receipts.retain(|receipt| {
-            receipt.target_task_id != task_id && !unique_ids.contains(receipt.session_id.as_str())
-        });
         self.state
             .issue_links
             .retain(|link| link.task_id != task_id);

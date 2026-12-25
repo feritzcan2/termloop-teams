@@ -113,14 +113,12 @@ pub use runtime::work_folders::ProjectWorkFolders;
 pub use runtime::workflow_assistant::WorkflowAssistantEffects;
 pub use runtime::{AgentAccountSwitchPlan, AgentActivityBackfillPlan, ObservedAgentActivity};
 pub use server_health::{ServerHealth, ServerHealthSpan};
-pub use session_launch::archive::SessionArchiveRetirementPlan;
 pub use session_launch::{
     AgentLaunchCommit, AgentLaunchPlan, AgentResumeCandidate, AgentResumeCompletion,
     AgentResumeFailureOutcome, AgentResumeFailurePlan, AgentResumeLane, AgentResumePlan,
     AgentResumePlanOutcome, AgentResumePreparationError, AgentResumeTargetValidation,
     BackgroundConversationProbe, CodexRuntime, McpAuthorizer, McpPrincipal,
-    ObservedAgentResumeFailure, ObservedSessionRelocationPreview, ObservedTaskWorktreeLaunch,
-    SessionRelocationPreviewOutcome, SessionRelocationPreviewPlan, ShellHistoryCheckpoint,
+    ObservedAgentResumeFailure, ObservedTaskWorktreeLaunch, ShellHistoryCheckpoint,
     ShellHistoryCheckpointPlan, ShellHistoryStore, StewardProjectAgentRequest,
     TaskWorktreeLaunchPlan,
 };
@@ -797,9 +795,6 @@ impl CoreRuntime {
         #[cfg(test)]
         termloop_platform::test_support::skip_disk_waits();
         store
-            .reconcile_session_relocations(&write_authority)
-            .map_err(store_error)?;
-        store
             .reconcile_restart(&write_authority)
             .map_err(store_error)?;
         store
@@ -892,7 +887,6 @@ impl CoreRuntime {
             claude_turn_watches: HashMap::new(),
         };
         runtime.reconcile_expired_deleted_sessions();
-        runtime.reconcile_session_archive_operations();
         runtime.reconcile_task_archive_operations();
         runtime.reconcile_task_worktree_operations();
         runtime.reconcile_task_worktree_cleanup_operations();

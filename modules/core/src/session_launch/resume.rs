@@ -48,7 +48,6 @@ pub struct AgentResumePlan {
     pub(super) committed: bool,
     pub(super) shutdown: std::sync::Arc<std::sync::atomic::AtomicBool>,
     pub(super) cancellation: std::sync::Arc<std::sync::atomic::AtomicBool>,
-    pub(super) relocation: Option<super::relocation::AgentRelocationContext>,
 }
 
 /// One background check planned under the Core lock and run outside it.
@@ -91,21 +90,6 @@ impl AgentResumeCandidate {
 impl AgentResumePlan {
     pub(crate) fn resume_ref_for_test(&self) -> &ResumeRef {
         &self.resume_ref
-    }
-
-    pub(crate) fn observation_token_for_test(&self) -> Option<&str> {
-        self.observation_token.as_deref()
-    }
-
-    pub(crate) fn retires_source_runtime_for_test(&self) -> bool {
-        matches!(
-            self.preparation_kind,
-            AgentResumePreparationKind::Restart { .. }
-        )
-    }
-
-    pub(crate) fn mcp_role_for_test(&self) -> Option<&super::AgentMcpRole> {
-        self.mcp_role.as_ref()
     }
 
     pub(crate) fn managed_worktree_trust_for_test(&self) -> bool {
@@ -162,16 +146,6 @@ impl AgentResumePlan {
 
     pub fn runtime_epoch(&self) -> u64 {
         self.runtime_epoch
-    }
-
-    pub fn is_relocation(&self) -> bool {
-        self.relocation.is_some()
-    }
-
-    pub fn relocation_cwds(&self) -> Option<(&str, &str)> {
-        self.relocation
-            .as_ref()
-            .map(|relocation| (relocation.source_cwd.as_str(), self.cwd.as_str()))
     }
 
     pub fn target_validation(&self) -> AgentResumeTargetValidation {
@@ -949,8 +923,7 @@ impl CoreRuntime {
             .find(|session| session.id == session_id)
             .cloned()
             .ok_or(CoreError::NotFound)?;
-        // A guard naming another folder is left from a relocation that did not
-        // refresh it; it can never pass, so drop it instead of refusing forever.
+        // A launch guard only applies to the folder it was issued for.
         let session = if session
             .resume_launch_guard
             .as_ref()
@@ -1214,7 +1187,6 @@ impl CoreRuntime {
                 committed: false,
                 shutdown: self.resume_shutdown.clone(),
                 cancellation: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
-                relocation: None,
             },
         )))
     }
@@ -1313,26 +1285,15 @@ impl CoreRuntime {
         if !self.resume_ready.contains(&plan.session_id) {
             return Err(CoreError::InvalidParams("sessionId".into()));
         }
-        let commit_result = if let Some(relocation) = plan.relocation.as_ref() {
-            self.store
-                .commit_session_relocation(
-                    &self.write_authority,
-                    &plan.session_id,
-                    &relocation.operation_id,
-                    plan.runtime_epoch,
-                    &plan.resume_ref,
-                )
-                .map(|_| ())
-        } else {
-            self.store
-                .complete_session_resume(
-                    &self.write_authority,
-                    &plan.session_id,
-                    &plan.resume_ref,
-                    plan.runtime_epoch,
-                )
-                .map(|_| ())
-        };
+        let commit_result = self
+            .store
+            .complete_session_resume(
+                &self.write_authority,
+                &plan.session_id,
+                &plan.resume_ref,
+                plan.runtime_epoch,
+            )
+            .map(|_| ());
         // A rejected commit still owns its prepared runtime and reservation.
         // The failure coordinator must reap it before making Retry admissible.
         commit_result.map_err(store_error)?;

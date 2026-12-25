@@ -26,7 +26,6 @@ mod health_presence;
 mod provisioning;
 mod provisioning_revalidation;
 mod recovery;
-mod relocation;
 mod stale_disposal;
 
 fn failed_observation<F>(fixture: &Fixture, task_id: &str, create_runner: F) -> CoreError

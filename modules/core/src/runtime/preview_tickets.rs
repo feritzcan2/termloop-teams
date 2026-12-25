@@ -8,7 +8,6 @@ use termloop_platform::MonotonicDeadline;
 use crate::CoreError;
 use crate::session_launch::{
     AgentLaunchPreviewTicket, AgentResumePreviewTicket, QuickActionPreviewTicket,
-    SessionRelocationPreviewTicket, archive::SessionArchivePreviewTicket,
 };
 use crate::task_worktree::archive::TaskArchivePreviewTicket;
 
@@ -21,8 +20,6 @@ pub(crate) struct PreviewTicketRuntime {
     pub(crate) quick_action: PreviewTicketPool<QuickActionPreviewTicket>,
     pub(crate) agent_launch: PreviewTicketPool<AgentLaunchPreviewTicket>,
     pub(crate) agent_resume: PreviewTicketPool<AgentResumePreviewTicket>,
-    pub(crate) relocation: PreviewTicketPool<SessionRelocationPreviewTicket>,
-    pub(crate) session_archive: PreviewTicketPool<SessionArchivePreviewTicket>,
     pub(crate) task_archive: PreviewTicketPool<TaskArchivePreviewTicket, 32>,
 }
 
@@ -41,16 +38,12 @@ impl PreviewTicketRuntime {
             .retain(|ticket| ticket.project_id() != project_id);
         self.agent_resume
             .retain(|ticket| !session_ids.contains(ticket.session_id()));
-        self.relocation
-            .retain(|ticket| ticket.project_id() != project_id);
-        self.session_archive
-            .retain(|ticket| !session_ids.contains(ticket.session_id()));
         self.task_archive
             .retain(|ticket| !task_ids.contains(ticket.task_id()));
     }
 
     /// Assistant reset has a narrower scope than Project deletion. Ordinary
-    /// launches and Task archives remain usable; all Project relocations expire.
+    /// launches and Task archives remain usable.
     pub(crate) fn invalidate_assistant_reset(
         &mut self,
         project_id: &str,
@@ -61,10 +54,6 @@ impl PreviewTicketRuntime {
         });
         self.agent_resume
             .retain(|ticket| !session_ids.contains(ticket.session_id()));
-        self.session_archive
-            .retain(|ticket| !session_ids.contains(ticket.session_id()));
-        self.relocation
-            .retain(|ticket| ticket.project_id() != project_id);
     }
 }
 

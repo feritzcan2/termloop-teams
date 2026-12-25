@@ -1,33 +1,23 @@
 use termloop_domain::{
-    ResumeFailureReason, ResumeLaunchGuard, SessionArchiveOperation, SessionArchiveOperationState,
-    SessionRecord, TaskArchiveOperation, TaskArchiveOperationState, TaskArchiveSuspension,
-    TaskStatus, TaskSuspensionReason, WorktreeCleanupOutcome, WorktreeStaleResolutionMode,
+    ResumeFailureReason, ResumeLaunchGuard, TaskArchiveOperation, TaskArchiveOperationState,
+    TaskArchiveSuspension, TaskStatus, TaskSuspensionReason, WorktreeCleanupOutcome,
+    WorktreeStaleResolutionMode,
 };
 
 use super::super::{CoreWriteAuthority, Store, StoreError};
 
 impl Store {
-    /// An archive journal that still names this Session as its own Session or
-    /// as a Task target. Deleting the Session would leave that journal pointing
-    /// at a missing Session, which the next load rejects.
     pub(crate) fn archive_journal_holding_session(&self, session_id: &str) -> Option<String> {
         self.state
-            .session_archive_operations
+            .task_archive_operations
             .iter()
-            .find(|operation| operation.session_id == session_id)
-            .map(|operation| operation.operation_id.clone())
-            .or_else(|| {
-                self.state
-                    .task_archive_operations
+            .find(|operation| {
+                operation
+                    .targets
                     .iter()
-                    .find(|operation| {
-                        operation
-                            .targets
-                            .iter()
-                            .any(|target| target.session_id == session_id)
-                    })
-                    .map(|operation| operation.operation_id.clone())
+                    .any(|target| target.session_id == session_id)
             })
+            .map(|operation| operation.operation_id.clone())
     }
 
     /// The launch guard an Agent moved to `cwd` must carry: the current managed
@@ -52,108 +42,6 @@ impl Store {
         })
     }
 
-    pub fn begin_session_archive(
-        &mut self,
-        _authority: &CoreWriteAuthority,
-        operation: SessionArchiveOperation,
-    ) -> Result<u64, StoreError> {
-        let session = self
-            .state
-            .sessions
-            .iter()
-            .find(|session| session.id == operation.session_id)
-            .ok_or(StoreError::NotFound)?;
-        if session.project_id != operation.project_id
-            || session.runtime_epoch != operation.runtime_epoch
-            || session.archived_at_epoch_ms.is_some()
-            || session.lifecycle_state != "running"
-            || self
-                .state
-                .session_archive_operations
-                .iter()
-                .any(|current| current.session_id == operation.session_id)
-            || self
-                .state
-                .session_relocation_operations
-                .iter()
-                .any(|current| current.session_id == operation.session_id)
-            || super::super::operation_id_owned_anywhere(&self.state, &operation.operation_id)
-        {
-            return Err(StoreError::ConstraintViolation);
-        }
-        let previous = self.state.clone();
-        self.state.session_archive_operations.push(operation);
-        self.commit_or_restore(previous)
-    }
-
-    pub fn mark_session_archive_recovery_attention(
-        &mut self,
-        _authority: &CoreWriteAuthority,
-        session_id: &str,
-        operation_id: &str,
-    ) -> Result<u64, StoreError> {
-        let previous = self.state.clone();
-        let operation = self
-            .state
-            .session_archive_operations
-            .iter_mut()
-            .find(|operation| {
-                operation.session_id == session_id && operation.operation_id == operation_id
-            })
-            .ok_or(StoreError::NotFound)?;
-        if operation.state == SessionArchiveOperationState::RecoveryAttention {
-            return Ok(self.state.revision);
-        }
-        operation.state = SessionArchiveOperationState::RecoveryAttention;
-        self.commit_or_restore(previous)
-    }
-
-    pub fn commit_session_archive(
-        &mut self,
-        _authority: &CoreWriteAuthority,
-        session_id: &str,
-        operation_id: &str,
-        archived_at_epoch_ms: u64,
-    ) -> Result<SessionRecord, StoreError> {
-        let operation_index = self
-            .state
-            .session_archive_operations
-            .iter()
-            .position(|operation| {
-                operation.session_id == session_id && operation.operation_id == operation_id
-            })
-            .ok_or(StoreError::NotFound)?;
-        let operation = self.state.session_archive_operations[operation_index].clone();
-        let session = self
-            .state
-            .sessions
-            .iter()
-            .find(|session| session.id == session_id)
-            .ok_or(StoreError::NotFound)?;
-        if session.project_id != operation.project_id
-            || session.runtime_epoch != operation.runtime_epoch
-            || session.archived_at_epoch_ms.is_some()
-        {
-            return Err(StoreError::ConstraintViolation);
-        }
-        let previous = self.state.clone();
-        let session = self
-            .state
-            .sessions
-            .iter_mut()
-            .find(|session| session.id == session_id)
-            .expect("validated session remains");
-        session.lifecycle_state = "exited".into();
-        session.resume_failure = None;
-        session.archived_at_epoch_ms = Some(archived_at_epoch_ms);
-        let archived = session.clone();
-        self.state
-            .session_archive_operations
-            .remove(operation_index);
-        self.commit_or_restore(previous)?;
-        Ok(archived)
-    }
-
     pub fn begin_task_archive(
         &mut self,
         _authority: &CoreWriteAuthority,
@@ -172,11 +60,6 @@ impl Store {
                 .task_archive_operations
                 .iter()
                 .any(|current| current.task_id == operation.task_id)
-            || self
-                .state
-                .session_relocation_operations
-                .iter()
-                .any(|current| current.target_task_id == operation.task_id)
             || super::super::operation_id_owned_anywhere(&self.state, &operation.operation_id)
         {
             return Err(StoreError::ConstraintViolation);
@@ -437,7 +320,6 @@ impl Store {
             return Err(StoreError::ConstraintViolation);
         }
         let previous = self.state.clone();
-        let mut moved_session_ids = Vec::new();
         for suspension in self
             .state
             .task_archive_suspensions
@@ -448,7 +330,6 @@ impl Store {
             })
         {
             suspension.reason = TaskSuspensionReason::ClosedWorktreeRemoved;
-            moved_session_ids.push(suspension.session_id.clone());
             let session = self
                 .state
                 .sessions
@@ -460,12 +341,6 @@ impl Store {
             session.process.cwd = project_folder.clone();
             session.resume_launch_guard = None;
         }
-        // A finished relocation's receipt proves the Session sits at its
-        // target checkout; once the Session is moved off it, that proof no
-        // longer holds and must go with the move.
-        self.state
-            .session_relocation_receipts
-            .retain(|receipt| !moved_session_ids.contains(&receipt.session_id));
         let task = &mut self.state.tasks[task_index];
         task.archived_at_epoch_ms = None;
         task.status = TaskStatus::Closed;
@@ -543,7 +418,6 @@ impl Store {
                 .iter_mut()
                 .find(|session| session.id == *session_id)
                 .ok_or(StoreError::NotFound)?;
-            let previous_cwd = session.process.cwd.clone();
             if suspension.reason == TaskSuspensionReason::Closed
                 && let Some(cwd) = relocated_cwd.as_ref()
             {
@@ -555,11 +429,6 @@ impl Store {
             {
                 session.process.cwd = cwd.clone();
                 session.resume_launch_guard = recreated_guard;
-            }
-            if session.process.cwd != previous_cwd {
-                self.state
-                    .session_relocation_receipts
-                    .retain(|receipt| receipt.session_id != *session_id);
             }
             if suspension.prior_lifecycle_state == "running" {
                 session.lifecycle_state = "resumeFailed".into();

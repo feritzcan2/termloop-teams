@@ -29,8 +29,7 @@ use termloop_domain::{
     ConfigurationVersion, ConfigurationVersionSelection, DeletedSessionRecord, DurableAgentPlan,
     IssueLink, ManagedWorktreeProof, McpToolDescriptionOverride, PlaybookConfiguration,
     PlaybookStepProgress, ProjectRecord, ProjectTaskAutomationConfiguration, RunConfiguration,
-    RunSetupMark, SavedAgentLaunchSelection, SessionArchiveOperation, SessionRecord,
-    SessionRelocationOperation, SessionRelocationReceipt, StewardConfiguration,
+    RunSetupMark, SavedAgentLaunchSelection, SessionRecord, StewardConfiguration,
     StewardConversationRef, TaskArchiveOperation, TaskArchiveSuspension, TaskBranchBinding,
     TaskBranchSet, TaskRecord, TaskSourceConfiguration, TaskWorktreeBinding, TrackerConfiguration,
     WorkflowConfiguration, WorkflowExecution, WorktreeCleanupOperation, WorktreeCleanupReceipt,
@@ -69,12 +68,6 @@ struct CurrentState {
     task_archive_operations: Vec<TaskArchiveOperation>,
     #[serde(default)]
     task_archive_suspensions: Vec<TaskArchiveSuspension>,
-    #[serde(default)]
-    session_archive_operations: Vec<SessionArchiveOperation>,
-    #[serde(default)]
-    session_relocation_operations: Vec<SessionRelocationOperation>,
-    #[serde(default)]
-    session_relocation_receipts: Vec<SessionRelocationReceipt>,
     #[serde(default)]
     issue_links: Vec<IssueLink>,
     #[serde(default)]
@@ -271,9 +264,6 @@ impl Default for CurrentState {
             task_branch_sets: vec![],
             task_archive_operations: vec![],
             task_archive_suspensions: vec![],
-            session_archive_operations: vec![],
-            session_relocation_operations: vec![],
-            session_relocation_receipts: vec![],
             issue_links: vec![],
             task_source_configurations: vec![],
             task_landings: vec![],
@@ -508,15 +498,6 @@ impl Store {
     pub fn task_archive_suspensions(&self) -> &[TaskArchiveSuspension] {
         &self.state.task_archive_suspensions
     }
-    pub fn session_archive_operations(&self) -> &[SessionArchiveOperation] {
-        &self.state.session_archive_operations
-    }
-    pub fn session_relocation_operations(&self) -> &[SessionRelocationOperation] {
-        &self.state.session_relocation_operations
-    }
-    pub fn session_relocation_receipts(&self) -> &[SessionRelocationReceipt] {
-        &self.state.session_relocation_receipts
-    }
     pub fn issue_links(&self) -> &[IssueLink] {
         &self.state.issue_links
     }
@@ -691,18 +672,6 @@ fn operation_id_owned_anywhere(state: &CurrentState, operation_id: &str) -> bool
         .task_archive_operations
         .iter()
         .any(|operation| operation.operation_id == operation_id)
-        || state
-            .session_archive_operations
-            .iter()
-            .any(|operation| operation.operation_id == operation_id)
-        || state
-            .session_relocation_operations
-            .iter()
-            .any(|operation| operation.operation_id == operation_id)
-        || state
-            .session_relocation_receipts
-            .iter()
-            .any(|receipt| receipt.operation_id == operation_id)
         || operation_id_owned_by_provisioning(state, operation_id)
         || operation_id_owned_by_cleanup(state, operation_id)
         || state.repair_operations.iter().any(|operation| {

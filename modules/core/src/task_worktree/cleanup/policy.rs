@@ -51,13 +51,7 @@ impl CoreRuntime {
         {
             push_unique(&mut blockers, WorktreeCleanupBlocker::CleanupInProgress);
         }
-        if presence.total_count > 0
-            || self
-                .store
-                .session_relocation_operations()
-                .iter()
-                .any(|operation| operation.target_task_id == observed.task_id)
-        {
+        if presence.total_count > 0 {
             push_unique(&mut blockers, WorktreeCleanupBlocker::SessionAttached);
         }
         match observed.facts.path_state {

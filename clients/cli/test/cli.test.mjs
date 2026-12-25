@@ -235,18 +235,10 @@ test("maps explicit Task archive lifecycle parameters", () => {
   assert.equal(methodFor(parseArgs(["task-archived-context", "--task", "task-1"], {}).command), "task.archivedContext");
 });
 
-test("maps explicit Agent Session archive lifecycle parameters", () => {
-  const listed = parseArgs(["session-list-archived", "--project", "project-1"], {});
-  assert.equal(methodFor(listed.command), "session.listArchived");
-  assert.deepEqual(listed.params, { projectId: "project-1" });
-  assert.equal(methodFor(parseArgs(["session-inspect-archive", "--session", "session-1"], {}).command), "session.inspectArchive");
-  const archived = parseArgs([
-    "session-archive", "--session", "session-1", "--operation", "operation-1", "--ticket", "ticket-1",
-  ], {});
-  assert.equal(methodFor(archived.command), "session.archive");
-  assert.deepEqual(archived.params, { sessionId: "session-1", operationId: "operation-1", archiveTicket: "ticket-1" });
-  assert.equal(methodFor(parseArgs(["session-restore-archived", "--session", "session-1"], {}).command), "session.restoreArchived");
-  assert.equal(methodFor(parseArgs(["session-delete-archived", "--session", "session-1"], {}).command), "session.deleteArchived");
+test("retired session archive commands fail before connecting", () => {
+  for (const command of ["session-list-archived", "session-inspect-archive", "session-archive", "session-restore-archived", "session-delete-archived"]) {
+    assert.throws(() => parseArgs([command], {}), /usage: termloopctl/);
+  }
 });
 
 test("maps explicit Task worktree provisioning parameters", () => {

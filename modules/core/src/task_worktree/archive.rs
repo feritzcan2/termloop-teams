@@ -399,16 +399,6 @@ impl CoreRuntime {
         blocker_session_ids.sort();
         blocker_session_ids.dedup();
 
-        for relocation in self
-            .store
-            .session_relocation_operations()
-            .iter()
-            .filter(|operation| operation.target_task_id == task.id)
-        {
-            blockers.push("lifecycleInProgress".into());
-            blocker_session_ids.push(relocation.session_id.clone());
-        }
-
         for operation in self
             .store
             .provisioning_operations()
@@ -603,12 +593,7 @@ impl CoreRuntime {
                 .store
                 .stale_resolution_operations()
                 .iter()
-                .any(|value| value.task_id == task_id)
-            || self
-                .store
-                .session_relocation_operations()
-                .iter()
-                .any(|value| value.target_task_id == task_id);
+                .any(|value| value.task_id == task_id);
         if task.updated_at_epoch_ms != preview.task_updated_at_epoch_ms
             || task.archived_at_epoch_ms.is_some()
             || task.worktree_generation != preview.operation.worktree_generation

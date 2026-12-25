@@ -251,10 +251,10 @@ fn contract_pattern_matches(pattern: &str, text: &str) -> bool {
 }
 
 pub const CONTRACT_IDENTITY: &str =
-    "sha256:91a29bedc898967be2374047921fe9a254df38b2886f484648ab725544cb72c6";
-pub const CONTRACT_MAJOR: u32 = 5;
+    "sha256:08a05de89d6e617af087bf3bf5d4be752c19f5ca64471db17af3937feb6c981d";
+pub const CONTRACT_MAJOR: u32 = 6;
 pub const CONTRACT_REVISION: &str =
-    "sha256:1bcd581e2da0ef21e5d50db2d2c826022f13a120daeaa516c5bb24e7eca764fa";
+    "sha256:628bb01f86099f2e19862b38381a94e12dd1023400d067e548e2d2f608880dc1";
 pub const ACCESS_PROTOCOL_IDENTITY: &str =
     "sha256:9dcd6794425b25e3f7740fda8a5e7607bcb5716962bcf5f234f4d0a8a8933beb";
 pub const METHODS: &[&str] = &[
@@ -357,12 +357,7 @@ pub const METHODS: &[&str] = &[
     "session.repairProviderHistory",
     "session.conversationRead",
     "session.list",
-    "session.listArchived",
     "session.listDeleted",
-    "session.inspectArchive",
-    "session.archive",
-    "session.restoreArchived",
-    "session.deleteArchived",
     "session.restoreDeleted",
     "session.rename",
     "session.terminate",
@@ -370,10 +365,6 @@ pub const METHODS: &[&str] = &[
     "session.resumeAgent",
     "session.switchAgentAccount",
     "session.restartAgent",
-    "session.previewRelocateAgentToTask",
-    "session.relocateAgentToTask",
-    "session.previewRelocateAgentToProject",
-    "session.relocateAgentToProject",
     "session.jiraTaskProposalApprove",
     "session.jiraTaskProposalRespond",
     "session.close",
@@ -6697,82 +6688,6 @@ pub struct SessionPreviewResumeAgentParams {
     pub session_id: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum SessionRelocationBlocker {
-    #[serde(rename = "sourceNotRunning")]
-    SourceNotRunning,
-    #[serde(rename = "sourceNotOrdinaryAgent")]
-    SourceNotOrdinaryAgent,
-    #[serde(rename = "resumeRefMissing")]
-    ResumeRefMissing,
-    #[serde(rename = "resumeCapabilityUnavailable")]
-    ResumeCapabilityUnavailable,
-    #[serde(rename = "freshHandoffUnsupported")]
-    FreshHandoffUnsupported,
-    #[serde(rename = "askToInProgress")]
-    AskToInProgress,
-    #[serde(rename = "sameProjectRequired")]
-    SameProjectRequired,
-    #[serde(rename = "taskNotOpen")]
-    TaskNotOpen,
-    #[serde(rename = "taskArchived")]
-    TaskArchived,
-    #[serde(rename = "worktreeRequired")]
-    WorktreeRequired,
-    #[serde(rename = "managedProofMissing")]
-    ManagedProofMissing,
-    #[serde(rename = "managedProofMismatch")]
-    ManagedProofMismatch,
-    #[serde(rename = "worktreeUnhealthy")]
-    WorktreeUnhealthy,
-    #[serde(rename = "sourceAlreadyTaskAttached")]
-    SourceAlreadyTaskAttached,
-    #[serde(rename = "alreadyInTargetWorktree")]
-    AlreadyInTargetWorktree,
-    #[serde(rename = "lifecycleInProgress")]
-    LifecycleInProgress,
-    #[serde(rename = "launchReserved")]
-    LaunchReserved,
-    #[serde(rename = "sourceNotTaskAttached")]
-    SourceNotTaskAttached,
-    #[serde(rename = "projectRootUnavailable")]
-    ProjectRootUnavailable,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum SessionRelocationWarning {
-    #[serde(rename = "taskLifecycleApplies")]
-    TaskLifecycleApplies,
-    #[serde(rename = "crossCwdPathsMayBeStale")]
-    CrossCwdPathsMayBeStale,
-    #[serde(rename = "sourceTurnWillBeInterrupted")]
-    SourceTurnWillBeInterrupted,
-    #[serde(rename = "targetHasActiveSessions")]
-    TargetHasActiveSessions,
-    #[serde(rename = "freshConversationWillStart")]
-    FreshConversationWillStart,
-    #[serde(rename = "taskLifecycleNoLongerApplies")]
-    TaskLifecycleNoLongerApplies,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum SessionRelocationMode {
-    #[serde(rename = "resume")]
-    Resume,
-    #[serde(rename = "fresh")]
-    Fresh,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionPreviewRelocateAgentToTaskParams {
-    #[serde(rename = "sessionId")]
-    pub session_id: String,
-    #[serde(rename = "taskId")]
-    pub task_id: String,
-    pub mode: SessionRelocationMode,
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct JiraTaskProposalDto {
@@ -6851,68 +6766,6 @@ pub struct SessionJiraTaskProposalRespondResult {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct SessionRelocateAgentToTaskParams {
-    #[serde(rename = "sessionId")]
-    pub session_id: String,
-    #[serde(rename = "taskId")]
-    pub task_id: String,
-    #[serde(rename = "operationId")]
-    pub operation_id: String,
-    #[serde(rename = "relocationTicket")]
-    pub relocation_ticket: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionPreviewRelocateAgentToProjectParams {
-    #[serde(rename = "sessionId")]
-    pub session_id: String,
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionRelocateAgentToProjectParams {
-    #[serde(rename = "sessionId")]
-    pub session_id: String,
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    #[serde(rename = "operationId")]
-    pub operation_id: String,
-    #[serde(rename = "relocationTicket")]
-    pub relocation_ticket: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionRelocationPreviewDto {
-    pub session: SessionDto,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub task: Option<TaskDto>,
-    pub source_cwd: String,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub target_cwd: Option<String>,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub agent_id: Option<String>,
-    pub model: String,
-    pub permission: String,
-    pub reasoning: String,
-    pub mode: SessionRelocationMode,
-    pub target_agent_count: u32,
-    pub target_terminal_count: u32,
-    pub warnings: Vec<SessionRelocationWarning>,
-    pub blockers: Vec<SessionRelocationBlocker>,
-    pub can_relocate: bool,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub relocation_ticket: Option<String>,
-    pub expires_in_ms: u32,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub manifest: Option<InspectableLaunchManifest>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
 pub struct SessionRestoreParams {
     #[serde(rename = "sessionId")]
     pub session_id: String,
@@ -6925,28 +6778,6 @@ pub struct SessionRestoreParams {
 pub struct SessionCloseParams {
     #[serde(rename = "sessionId")]
     pub session_id: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionArchivePreviewDto {
-    pub session: SessionDto,
-    pub archive_ticket: String,
-    pub expires_in_ms: u32,
-    pub can_archive: bool,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub blocker: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionArchiveParams {
-    #[serde(rename = "sessionId")]
-    pub session_id: String,
-    #[serde(rename = "operationId")]
-    pub operation_id: String,
-    #[serde(rename = "archiveTicket")]
-    pub archive_ticket: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -15253,17 +15084,8 @@ pub type SessionLaunchAgentResult = SessionDto;
 pub type SessionForkAgentResult = SessionDto;
 pub type SessionListParams = EmptyParams;
 pub type SessionListResult = Vec<SessionDto>;
-pub type SessionListArchivedParams = ProjectIdParams;
-pub type SessionListArchivedResult = Vec<SessionDto>;
 pub type SessionListDeletedParams = ProjectIdParams;
 pub type SessionListDeletedResult = Vec<DeletedSessionDto>;
-pub type SessionInspectArchiveParams = SessionCloseParams;
-pub type SessionInspectArchiveResult = SessionArchivePreviewDto;
-pub type SessionArchiveResult = SessionDto;
-pub type SessionRestoreArchivedParams = SessionRestoreParams;
-pub type SessionRestoreArchivedResult = SessionDto;
-pub type SessionDeleteArchivedParams = SessionCloseParams;
-pub type SessionDeleteArchivedResult = SessionCloseResult;
 pub type SessionRestoreDeletedParams = SessionRestoreParams;
 pub type SessionRestoreDeletedResult = SessionDto;
 pub type SessionRenameResult = SessionDto;
@@ -15271,10 +15093,6 @@ pub type SessionPreviewResumeAgentResult = AgentLaunchPreviewResult;
 pub type SessionResumeAgentResult = SessionDto;
 pub type SessionSwitchAgentAccountResult = SessionDto;
 pub type SessionRestartAgentResult = SessionDto;
-pub type SessionPreviewRelocateAgentToTaskResult = SessionRelocationPreviewDto;
-pub type SessionRelocateAgentToTaskResult = SessionDto;
-pub type SessionPreviewRelocateAgentToProjectResult = SessionRelocationPreviewDto;
-pub type SessionRelocateAgentToProjectResult = SessionDto;
 pub type AgentCapabilityListParams = EmptyParams;
 pub type AgentCapabilityListResult = Vec<AgentCapabilityDto>;
 pub type AgentProfileListParams = EmptyParams;
@@ -15531,12 +15349,7 @@ fn validate_method(value: &Value) -> bool {
             "session.repairProviderHistory",
             "session.conversationRead",
             "session.list",
-            "session.listArchived",
             "session.listDeleted",
-            "session.inspectArchive",
-            "session.archive",
-            "session.restoreArchived",
-            "session.deleteArchived",
             "session.restoreDeleted",
             "session.rename",
             "session.terminate",
@@ -15544,10 +15357,6 @@ fn validate_method(value: &Value) -> bool {
             "session.resumeAgent",
             "session.switchAgentAccount",
             "session.restartAgent",
-            "session.previewRelocateAgentToTask",
-            "session.relocateAgentToTask",
-            "session.previewRelocateAgentToProject",
-            "session.relocateAgentToProject",
             "session.jiraTaskProposalApprove",
             "session.jiraTaskProposalRespond",
             "session.close",
@@ -31082,106 +30891,6 @@ fn validate_session_preview_resume_agent_params(value: &Value) -> bool {
     clippy::len_zero,
     clippy::redundant_closure
 )]
-fn validate_session_relocation_blocker(value: &Value) -> bool {
-    value.as_str().is_some_and(|text| {
-        [
-            "sourceNotRunning",
-            "sourceNotOrdinaryAgent",
-            "resumeRefMissing",
-            "resumeCapabilityUnavailable",
-            "freshHandoffUnsupported",
-            "askToInProgress",
-            "sameProjectRequired",
-            "taskNotOpen",
-            "taskArchived",
-            "worktreeRequired",
-            "managedProofMissing",
-            "managedProofMismatch",
-            "worktreeUnhealthy",
-            "sourceAlreadyTaskAttached",
-            "alreadyInTargetWorktree",
-            "lifecycleInProgress",
-            "launchReserved",
-            "sourceNotTaskAttached",
-            "projectRootUnavailable",
-        ]
-        .contains(&text)
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_relocation_warning(value: &Value) -> bool {
-    value.as_str().is_some_and(|text| {
-        [
-            "taskLifecycleApplies",
-            "crossCwdPathsMayBeStale",
-            "sourceTurnWillBeInterrupted",
-            "targetHasActiveSessions",
-            "freshConversationWillStart",
-            "taskLifecycleNoLongerApplies",
-        ]
-        .contains(&text)
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_relocation_mode(value: &Value) -> bool {
-    value
-        .as_str()
-        .is_some_and(|text| ["resume", "fresh"].contains(&text))
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_preview_relocate_agent_to_task_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("sessionId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object
-                .get("taskId")
-                .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object
-                .get("mode")
-                .is_some_and(|field| validate_session_relocation_mode(field))
-            && object
-                .keys()
-                .all(|key| ["sessionId", "taskId", "mode"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
 fn validate_jira_task_proposal_dto(value: &Value) -> bool {
     value.as_object().is_some_and(|object| {
         object.get("proposal_id").is_some_and(|field| {
@@ -31344,7 +31053,7 @@ fn validate_session_jira_task_proposal_approve_result(value: &Value) -> bool {
             && object.get("startWith").is_some_and(|field| {
                 field
                     .as_str()
-                    .is_some_and(|text| ["none", "relocate", "fork", "fresh"].contains(&text))
+                    .is_some_and(|text| ["none", "fork", "fresh"].contains(&text))
             })
             && object.get("issueKey").is_some_and(|field| {
                 field
@@ -31446,224 +31155,6 @@ fn validate_session_jira_task_proposal_respond_result(value: &Value) -> bool {
     clippy::len_zero,
     clippy::redundant_closure
 )]
-fn validate_session_relocate_agent_to_task_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("sessionId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object
-                .get("taskId")
-                .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("operationId").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    text.chars().count() >= 1
-                        && text.chars().count() <= 64
-                        && contract_pattern_matches("^[A-Za-z0-9_-]+$", text)
-                })
-            })
-            && object.get("relocationTicket").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| contract_pattern_matches("^[0-9a-f]{64}$", text))
-            })
-            && object.keys().all(|key| {
-                ["sessionId", "taskId", "operationId", "relocationTicket"].contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_preview_relocate_agent_to_project_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("sessionId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object
-                .get("projectId")
-                .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object
-                .keys()
-                .all(|key| ["sessionId", "projectId"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_relocate_agent_to_project_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("sessionId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object
-                .get("projectId")
-                .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("operationId").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    text.chars().count() >= 1
-                        && text.chars().count() <= 64
-                        && contract_pattern_matches("^[A-Za-z0-9_-]+$", text)
-                })
-            })
-            && object.get("relocationTicket").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| contract_pattern_matches("^[0-9a-f]{64}$", text))
-            })
-            && object.keys().all(|key| {
-                ["sessionId", "projectId", "operationId", "relocationTicket"]
-                    .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_relocation_preview_dto(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("session")
-            .is_some_and(|field| validate_session_dto(field))
-            && object
-                .get("task")
-                .is_some_and(|field| (validate_task_dto(field) || field.is_null()))
-            && object
-                .get("source_cwd")
-                .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("target_cwd").is_some_and(|field| {
-                (field.as_str().is_some_and(|text| text.chars().count() >= 1) || field.is_null())
-            })
-            && object.get("agent_id").is_some_and(|field| {
-                (field.as_str().is_some_and(|text| text.chars().count() >= 1) || field.is_null())
-            })
-            && object.get("model").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 80)
-            })
-            && object.get("permission").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 80)
-            })
-            && object.get("reasoning").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 80)
-            })
-            && object
-                .get("mode")
-                .is_some_and(|field| validate_session_relocation_mode(field))
-            && object.get("target_agent_count").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                        && (number
-                            .as_u64()
-                            .is_some_and(|number| number <= 4294967295_u64))
-                })
-            })
-            && object.get("target_terminal_count").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                        && (number
-                            .as_u64()
-                            .is_some_and(|number| number <= 4294967295_u64))
-                })
-            })
-            && object.get("warnings").is_some_and(|field| {
-                field.as_array().is_some_and(|items| {
-                    items.len() <= 5
-                        && json_array_unique(items)
-                        && items
-                            .iter()
-                            .all(|item| validate_session_relocation_warning(item))
-                })
-            })
-            && object.get("blockers").is_some_and(|field| {
-                field.as_array().is_some_and(|items| {
-                    items.len() <= 16
-                        && json_array_unique(items)
-                        && items
-                            .iter()
-                            .all(|item| validate_session_relocation_blocker(item))
-                })
-            })
-            && object
-                .get("can_relocate")
-                .is_some_and(|field| field.is_boolean())
-            && object.get("relocation_ticket").is_some_and(|field| {
-                (field
-                    .as_str()
-                    .is_some_and(|text| contract_pattern_matches("^[0-9a-f]{64}$", text))
-                    || field.is_null())
-            })
-            && object.get("expires_in_ms").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 1_u64))
-                        && (number.as_u64().is_some_and(|number| number <= 30000_u64))
-                })
-            })
-            && object.get("manifest").is_some_and(|field| {
-                (validate_inspectable_launch_manifest(field) || field.is_null())
-            })
-            && object.keys().all(|key| {
-                [
-                    "session",
-                    "task",
-                    "source_cwd",
-                    "target_cwd",
-                    "agent_id",
-                    "model",
-                    "permission",
-                    "reasoning",
-                    "mode",
-                    "target_agent_count",
-                    "target_terminal_count",
-                    "warnings",
-                    "blockers",
-                    "can_relocate",
-                    "relocation_ticket",
-                    "expires_in_ms",
-                    "manifest",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
 fn validate_session_restore_params(value: &Value) -> bool {
     value.as_object().is_some_and(|object| {
         object
@@ -31697,84 +31188,6 @@ fn validate_session_close_params(value: &Value) -> bool {
             && object
                 .keys()
                 .all(|key| ["sessionId"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_archive_preview_dto(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("session")
-            .is_some_and(|field| validate_session_dto(field))
-            && object.get("archive_ticket").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 256)
-            })
-            && object.get("expires_in_ms").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 1_u64))
-                        && (number.as_u64().is_some_and(|number| number <= 30000_u64))
-                })
-            })
-            && object
-                .get("can_archive")
-                .is_some_and(|field| field.is_boolean())
-            && object.get("blocker").is_some_and(|field| {
-                (field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() <= 64)
-                    || field.is_null())
-            })
-            && object.keys().all(|key| {
-                [
-                    "session",
-                    "archive_ticket",
-                    "expires_in_ms",
-                    "can_archive",
-                    "blocker",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_archive_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("sessionId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("operationId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.get("archiveTicket").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 256)
-            })
-            && object
-                .keys()
-                .all(|key| ["sessionId", "operationId", "archiveTicket"].contains(&key.as_str()))
     })
 }
 
@@ -55555,29 +54968,9 @@ pub fn validate_method_params(method: &str, params: &Value) -> bool {
             serde_json::from_value::<SessionListParams>(params.clone()).is_ok()
                 && validate_empty_params(params)
         }
-        "session.listArchived" => {
-            serde_json::from_value::<SessionListArchivedParams>(params.clone()).is_ok()
-                && validate_project_id_params(params)
-        }
         "session.listDeleted" => {
             serde_json::from_value::<SessionListDeletedParams>(params.clone()).is_ok()
                 && validate_project_id_params(params)
-        }
-        "session.inspectArchive" => {
-            serde_json::from_value::<SessionInspectArchiveParams>(params.clone()).is_ok()
-                && validate_session_close_params(params)
-        }
-        "session.archive" => {
-            serde_json::from_value::<SessionArchiveParams>(params.clone()).is_ok()
-                && validate_session_archive_params(params)
-        }
-        "session.restoreArchived" => {
-            serde_json::from_value::<SessionRestoreArchivedParams>(params.clone()).is_ok()
-                && validate_session_restore_params(params)
-        }
-        "session.deleteArchived" => {
-            serde_json::from_value::<SessionDeleteArchivedParams>(params.clone()).is_ok()
-                && validate_session_close_params(params)
         }
         "session.restoreDeleted" => {
             serde_json::from_value::<SessionRestoreDeletedParams>(params.clone()).is_ok()
@@ -55606,24 +54999,6 @@ pub fn validate_method_params(method: &str, params: &Value) -> bool {
         "session.restartAgent" => {
             serde_json::from_value::<SessionRestartAgentParams>(params.clone()).is_ok()
                 && validate_session_restart_agent_params(params)
-        }
-        "session.previewRelocateAgentToTask" => {
-            serde_json::from_value::<SessionPreviewRelocateAgentToTaskParams>(params.clone())
-                .is_ok()
-                && validate_session_preview_relocate_agent_to_task_params(params)
-        }
-        "session.relocateAgentToTask" => {
-            serde_json::from_value::<SessionRelocateAgentToTaskParams>(params.clone()).is_ok()
-                && validate_session_relocate_agent_to_task_params(params)
-        }
-        "session.previewRelocateAgentToProject" => {
-            serde_json::from_value::<SessionPreviewRelocateAgentToProjectParams>(params.clone())
-                .is_ok()
-                && validate_session_preview_relocate_agent_to_project_params(params)
-        }
-        "session.relocateAgentToProject" => {
-            serde_json::from_value::<SessionRelocateAgentToProjectParams>(params.clone()).is_ok()
-                && validate_session_relocate_agent_to_project_params(params)
         }
         "session.jiraTaskProposalApprove" => {
             serde_json::from_value::<SessionJiraTaskProposalApproveParams>(params.clone()).is_ok()
@@ -56721,33 +56096,11 @@ pub fn validate_method_result(method: &str, result: &Value) -> bool {
                     .as_array()
                     .is_some_and(|items| items.iter().all(|item| validate_session_dto(item)))
         }
-        "session.listArchived" => {
-            serde_json::from_value::<SessionListArchivedResult>(result.clone()).is_ok()
-                && result.as_array().is_some_and(|items| {
-                    items.len() <= 256 && items.iter().all(|item| validate_session_dto(item))
-                })
-        }
         "session.listDeleted" => {
             serde_json::from_value::<SessionListDeletedResult>(result.clone()).is_ok()
                 && result.as_array().is_some_and(|items| {
                     items.iter().all(|item| validate_deleted_session_dto(item))
                 })
-        }
-        "session.inspectArchive" => {
-            serde_json::from_value::<SessionInspectArchiveResult>(result.clone()).is_ok()
-                && validate_session_archive_preview_dto(result)
-        }
-        "session.archive" => {
-            serde_json::from_value::<SessionArchiveResult>(result.clone()).is_ok()
-                && validate_session_dto(result)
-        }
-        "session.restoreArchived" => {
-            serde_json::from_value::<SessionRestoreArchivedResult>(result.clone()).is_ok()
-                && validate_session_dto(result)
-        }
-        "session.deleteArchived" => {
-            serde_json::from_value::<SessionDeleteArchivedResult>(result.clone()).is_ok()
-                && validate_session_close_result(result)
         }
         "session.restoreDeleted" => {
             serde_json::from_value::<SessionRestoreDeletedResult>(result.clone()).is_ok()
@@ -56775,24 +56128,6 @@ pub fn validate_method_result(method: &str, result: &Value) -> bool {
         }
         "session.restartAgent" => {
             serde_json::from_value::<SessionRestartAgentResult>(result.clone()).is_ok()
-                && validate_session_dto(result)
-        }
-        "session.previewRelocateAgentToTask" => {
-            serde_json::from_value::<SessionPreviewRelocateAgentToTaskResult>(result.clone())
-                .is_ok()
-                && validate_session_relocation_preview_dto(result)
-        }
-        "session.relocateAgentToTask" => {
-            serde_json::from_value::<SessionRelocateAgentToTaskResult>(result.clone()).is_ok()
-                && validate_session_dto(result)
-        }
-        "session.previewRelocateAgentToProject" => {
-            serde_json::from_value::<SessionPreviewRelocateAgentToProjectResult>(result.clone())
-                .is_ok()
-                && validate_session_relocation_preview_dto(result)
-        }
-        "session.relocateAgentToProject" => {
-            serde_json::from_value::<SessionRelocateAgentToProjectResult>(result.clone()).is_ok()
                 && validate_session_dto(result)
         }
         "session.jiraTaskProposalApprove" => {

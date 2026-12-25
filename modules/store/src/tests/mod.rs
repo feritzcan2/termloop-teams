@@ -171,7 +171,6 @@ mod project_developer;
 mod project_run_environment;
 mod provisioning;
 mod recovery;
-mod relocation;
 mod repair;
 pub(crate) mod request;
 mod run_configuration;

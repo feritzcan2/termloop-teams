@@ -230,7 +230,7 @@ impl CoreRuntime {
                     .map(|binding| binding.path.clone())
             })
             .collect();
-        let mut live_sessions = self
+        let live_sessions = self
             .store
             .sessions()
             .iter()
@@ -243,13 +243,6 @@ impl CoreRuntime {
             })
             .map(|session| (session.id.clone(), session.process.cwd.clone()))
             .collect::<Vec<_>>();
-        live_sessions.extend(
-            self.store
-                .session_relocation_operations()
-                .iter()
-                .filter(|operation| operation.target_task_id == task_id)
-                .map(|operation| (operation.session_id.clone(), operation.target_cwd.clone())),
-        );
         let (operation_id, expected_operation_id, expected_generation) = if mutation {
             let operation_id = required_string(&params, "operationId")?;
             uuid::Uuid::parse_str(&operation_id)
@@ -357,19 +350,6 @@ impl CoreRuntime {
                 && (Path::new(&session.process.cwd).starts_with(&observed.plan.old_path)
                     || Path::new(&session.process.cwd).starts_with(&observed.plan.candidate_path))
         }) {
-            return Err(CoreError::WorktreeRepairRefused {
-                task_id: observed.plan.task_id.clone(),
-                expected_managed_worktree_operation_id: observed.plan.proof.operation_id.clone(),
-                expected_worktree_generation: observed.plan.proof.worktree_generation,
-                blockers: vec![WorktreeRepairBlocker::SessionAttached],
-            });
-        }
-        if self
-            .store
-            .session_relocation_operations()
-            .iter()
-            .any(|operation| operation.target_task_id == observed.plan.task_id)
-        {
             return Err(CoreError::WorktreeRepairRefused {
                 task_id: observed.plan.task_id.clone(),
                 expected_managed_worktree_operation_id: observed.plan.proof.operation_id.clone(),

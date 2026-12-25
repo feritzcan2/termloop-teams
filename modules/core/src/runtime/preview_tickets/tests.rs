@@ -117,7 +117,6 @@ struct ProjectPreviews {
     improver: String,
     launch: String,
     resume: String,
-    session_archive: String,
     task_archive: String,
 }
 
@@ -208,14 +207,10 @@ impl ProjectPreviews {
         let resume = runtime
             .preview_agent_resume(json!({"sessionId": session_id}))
             .unwrap();
-        let session_archive = runtime
-            .handle("session.inspectArchive", json!({"sessionId": session_id}))
-            .unwrap();
         let task_archive = runtime
             .handle("task.inspectArchive", json!({"taskId": task_id}))
             .unwrap();
         let token = |value: &Value, key: &str| value[key].as_str().unwrap().to_owned();
-        assert_eq!(session_archive["expires_in_ms"], 30_000);
         assert_eq!(task_archive["expires_in_ms"], 30_000);
         Self {
             project_id,
@@ -225,7 +220,6 @@ impl ProjectPreviews {
             improver: token(&improver, "launch_ticket"),
             launch: token(&launch, "launch_ticket"),
             resume: token(&resume, "launch_ticket"),
-            session_archive: token(&session_archive, "archive_ticket"),
             task_archive: token(&task_archive, "archive_ticket"),
         }
     }
@@ -260,13 +254,6 @@ impl ProjectPreviews {
         );
         assert_eq!(
             tickets.agent_resume.consume_once(&self.resume).is_some(),
-            assistant
-        );
-        assert_eq!(
-            tickets
-                .session_archive
-                .consume_once(&self.session_archive)
-                .is_some(),
             assistant
         );
     }

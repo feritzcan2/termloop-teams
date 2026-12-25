@@ -182,14 +182,12 @@ enum Retirement {
     AssistantRollback,
     FailedFork,
     AssistantFreshStart,
-    ArchivedDelete,
 }
 
-const RETIREMENTS: [Retirement; 4] = [
+const RETIREMENTS: [Retirement; 3] = [
     Retirement::AssistantRollback,
     Retirement::FailedFork,
     Retirement::AssistantFreshStart,
-    Retirement::ArchivedDelete,
 ];
 
 impl Fixture {
@@ -202,14 +200,6 @@ impl Fixture {
             .store
             .delete_session_descriptor(&self.core.write_authority, "retiring")
             .unwrap();
-        if matches!(retirement, Retirement::ArchivedDelete) {
-            session.archived_at_epoch_ms = Some(2);
-            self.core
-                .store
-                .insert_session(&self.core.write_authority, session)
-                .unwrap();
-            return;
-        }
         self.core
             .set_steward_configuration(StewardConfigurationUpdate {
                 playbook_evaluator: None,
@@ -267,10 +257,6 @@ impl Fixture {
                         .retire_failed_persistent_assistant_for_fresh_start("retiring")?
                         .is_some()
                 );
-            }
-            Retirement::ArchivedDelete => {
-                self.core
-                    .handle("session.deleteArchived", json!({"sessionId": "retiring"}))?;
             }
         }
         Ok(())
@@ -366,7 +352,7 @@ fn failed_permanent_retirement_preserves_pending_state_until_a_successful_retry(
 }
 
 #[test]
-fn rejected_fork_archive_and_assistant_retirements_preserve_the_endpoint() {
+fn rejected_fork_and_assistant_retirements_preserve_the_endpoint() {
     let mut fork = Fixture::new();
     assert!(
         fork.core
@@ -374,12 +360,6 @@ fn rejected_fork_archive_and_assistant_retirements_preserve_the_endpoint() {
             .is_err()
     );
     fork.assert_runtime_present("retiring");
-
-    let mut archived = Fixture::new();
-    archived.prepare_retirement(Retirement::ArchivedDelete);
-    archived.core.resume_reservations.insert("retiring".into());
-    assert!(archived.retire(Retirement::ArchivedDelete).is_err());
-    archived.assert_runtime_present("retiring");
 
     let mut assistant = Fixture::new();
     assistant.prepare_retirement(Retirement::AssistantFreshStart);

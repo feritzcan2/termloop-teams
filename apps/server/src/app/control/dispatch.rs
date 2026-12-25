@@ -32,18 +32,17 @@ use super::handlers::{
     launch_run_configuration_improver, launch_settings_improver, launch_task_run,
     launch_task_session, list_deleted_sessions, preview_agent_session,
     preview_assistant_prompt_improver, preview_project_workflow_session,
-    preview_relocate_agent_session, preview_relocate_agent_to_project,
     preview_resume_agent_session, preview_run_configuration_improver, preview_settings_improver,
     preview_task_agent_session, preview_task_workflow_session, project_list_local_branches,
     project_worktree_change_list, project_worktree_diff, project_worktree_pre_image,
     project_worktree_summary, provision_task_worktree, read_session_conversation,
-    recreate_reopened_task_worktree, relocate_agent_session, repair_provider_history,
-    repair_task_worktree, resolve_context_bank_sibling_conflict, resolve_stale_task_worktree,
-    restart_agent_session, restore_deleted_session, resume_agent_session, save_context_bank_file,
-    save_skill_definition, set_skill_deployment, set_steward_configuration,
-    switch_agent_session_account, task_branch_commit_change_list, task_branch_commit_diff,
-    task_branch_commit_list, task_branch_commit_pre_image, task_branch_commit_summary_list,
-    task_worktree_change_list, task_worktree_diff, task_worktree_pre_image, terminate_session,
+    recreate_reopened_task_worktree, repair_provider_history, repair_task_worktree,
+    resolve_context_bank_sibling_conflict, resolve_stale_task_worktree, restart_agent_session,
+    restore_deleted_session, resume_agent_session, save_context_bank_file, save_skill_definition,
+    set_skill_deployment, set_steward_configuration, switch_agent_session_account,
+    task_branch_commit_change_list, task_branch_commit_diff, task_branch_commit_list,
+    task_branch_commit_pre_image, task_branch_commit_summary_list, task_worktree_change_list,
+    task_worktree_diff, task_worktree_pre_image, terminate_session,
 };
 use super::{
     ClientScope, ConnectionOrigin, constant_time_equal, origin_allows_method, scope_allows_method,
@@ -351,72 +350,6 @@ pub(super) async fn archive_task(
     result
 }
 
-async fn archive_session(
-    params: Value,
-    state: &AppState,
-) -> Result<Value, termloop_core::CoreError> {
-    let (plan, runtime, prepared_revision) = {
-        let mut core = state.core.lock().await;
-        let plan = core.prepare_session_archive(params)?;
-        let runtime = core.detach_session_archive_runtime(&plan);
-        (plan, runtime, core.state_revision())
-    };
-    queue_durable_commit_invalidation(state, CommitImpact::SessionAgent, prepared_revision).await;
-    let terminal = state.terminal.clone();
-    let session_id = plan.session_id().to_owned();
-    let retirement = tokio::task::spawn_blocking(move || {
-        drop(runtime);
-        if terminal
-            .contains_session(&session_id)
-            .map_err(|error| termloop_core::CoreError::Terminal(error.to_string()))?
-        {
-            terminal
-                .terminate(&session_id)
-                .map_err(|error| termloop_core::CoreError::Terminal(error.to_string()))?;
-        }
-        Ok::<(), termloop_core::CoreError>(())
-    })
-    .await
-    .map_err(|error| termloop_core::CoreError::Terminal(error.to_string()))
-    .and_then(std::convert::identity);
-    if let Err(error) = retirement {
-        tracing::warn!(
-            %error,
-            session_id = plan.session_id(),
-            "Session archive retirement needs recovery attention"
-        );
-        let (recovery, recovery_revision) = {
-            let mut core = state.core.lock().await;
-            let recovery = core.mark_session_archive_recovery_attention(&plan);
-            (recovery, core.state_revision())
-        };
-        queue_changed_commit_invalidation(
-            state,
-            CommitImpact::SessionAgent,
-            prepared_revision,
-            recovery_revision,
-        )
-        .await;
-        recovery?;
-        return Err(termloop_core::CoreError::InvalidParams(
-            "sessionArchiveRecoveryAttention".into(),
-        ));
-    }
-    let (result, completed_revision) = {
-        let mut core = state.core.lock().await;
-        let result = core.complete_session_archive(plan);
-        (result, core.state_revision())
-    };
-    queue_changed_commit_invalidation(
-        state,
-        CommitImpact::SessionAgent,
-        prepared_revision,
-        completed_revision,
-    )
-    .await;
-    result
-}
-
 async fn restore_task(params: Value, state: &AppState) -> Result<Value, termloop_core::CoreError> {
     // An archive cleanup killed mid-removal leaves a half-deleted checkout.
     // Finish that journaled removal first, so the settle below sees a removed
@@ -569,43 +502,6 @@ async fn resume_task_sessions(session_ids: &[String], state: &AppState) {
         )
         .await;
     }
-}
-
-async fn restore_archived_session(
-    params: Value,
-    state: &AppState,
-) -> Result<Value, termloop_core::CoreError> {
-    let session_id = params
-        .get("sessionId")
-        .and_then(Value::as_str)
-        .ok_or_else(|| termloop_core::CoreError::InvalidParams("sessionId".into()))?
-        .to_owned();
-    let (restored, previous_revision, restored_revision) = {
-        let mut core = state.core.lock().await;
-        let previous_revision = core.state_revision();
-        let restored = core.handle("session.restoreArchived", params);
-        (restored, previous_revision, core.state_revision())
-    };
-    queue_changed_commit_invalidation(
-        state,
-        CommitImpact::SessionAgent,
-        previous_revision,
-        restored_revision,
-    )
-    .await;
-    let restored = restored?;
-    let preview = preview_resume_agent_session(json!({ "sessionId": session_id }), state).await?;
-    let launch_ticket = preview
-        .get("launch_ticket")
-        .and_then(Value::as_str)
-        .ok_or_else(|| termloop_core::CoreError::InvalidParams("launchTicket".into()))?
-        .to_owned();
-    let _ = resume_agent_session(
-        json!({ "sessionId": session_id, "launchTicket": launch_ticket }),
-        state,
-    )
-    .await?;
-    Ok(restored)
 }
 
 fn agent_plan_step_status(
@@ -1642,7 +1538,6 @@ async fn dispatch_inner(
             }
             "session.repairProviderHistory" => repair_provider_history(request.params, state).await,
             "session.conversationRead" => read_session_conversation(request.params, state).await,
-            "session.archive" => archive_session(request.params, state).await,
             "project.delete" => delete_project(request.params, state).await,
             "project.cloneGitHubRepository" => {
                 super::handlers::clone_github_project(request.params, state).await
@@ -1719,21 +1614,12 @@ async fn dispatch_inner(
                 switch_agent_session_account(request.params, state).await
             }
             "session.restartAgent" => restart_agent_session(request.params, state).await,
-            "session.previewRelocateAgentToTask" => {
-                preview_relocate_agent_session(request.params, task_launch_deadline, state).await
-            }
-            "session.relocateAgentToTask" => relocate_agent_session(request.params, state).await,
-            "session.previewRelocateAgentToProject" => {
-                preview_relocate_agent_to_project(request.params, state).await
-            }
-            "session.relocateAgentToProject" => relocate_agent_session(request.params, state).await,
             "session.jiraTaskProposalApprove" => {
                 super::jira_task_proposal::approve(request.params, state).await
             }
             "session.jiraTaskProposalRespond" => {
                 super::jira_task_proposal::respond(request.params, state).await
             }
-            "session.restoreArchived" => restore_archived_session(request.params, state).await,
             "session.listDeleted" => list_deleted_sessions(request.params, state).await,
             "session.restoreDeleted" => restore_deleted_session(request.params, state).await,
             "session.close" => close_session(request.params, state).await,

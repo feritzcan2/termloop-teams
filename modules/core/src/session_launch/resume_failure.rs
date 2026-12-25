@@ -36,7 +36,6 @@ pub struct AgentResumeFailurePlan {
     source_project: String,
     source_cwd: String,
     source_resume_ref: Option<ResumeRef>,
-    relocation_id: Option<String>,
     outcome: AgentResumeFailureOutcome,
 }
 
@@ -75,13 +74,8 @@ impl CoreRuntime {
             .find(|session| session.id == session_id && session.kind == SessionKind::Agent)
             .map(|session| session.lifecycle_state.as_str())
             .ok_or(CoreError::NotFound)?;
-        let relocation_pending = self
-            .store
-            .session_relocation_operations()
-            .iter()
-            .any(|operation| operation.session_id == session_id);
         if self.resume_reservations.contains(session_id) {
-            if lifecycle != "resuming" && !relocation_pending {
+            if lifecycle != "resuming" {
                 return Err(CoreError::InvalidParams("sessionId".into()));
             }
             self.resume_ready.remove(session_id);
@@ -122,12 +116,6 @@ impl CoreRuntime {
             source_project: session.project_id.clone(),
             source_cwd: session.process.cwd.clone(),
             source_resume_ref: session.resume_ref.clone(),
-            relocation_id: self
-                .store
-                .session_relocation_operations()
-                .iter()
-                .find(|operation| operation.session_id == session_id)
-                .map(|operation| operation.operation_id.clone()),
             outcome,
         })
     }
@@ -147,18 +135,11 @@ impl CoreRuntime {
             .agent_observations
             .get(&plan.session_id)
             .map(|entry| entry.runtime_epoch);
-        let relocation_id = self
-            .store
-            .session_relocation_operations()
-            .iter()
-            .find(|operation| operation.session_id == plan.session_id)
-            .map(|operation| operation.operation_id.as_str());
         if session.runtime_epoch != plan.source_epoch
             || session.project_id != plan.source_project
             || session.process.cwd != plan.source_cwd
             || session.resume_ref != plan.source_resume_ref
             || observation_epoch != plan.observation_epoch
-            || relocation_id != plan.relocation_id.as_deref()
         {
             return Err(CoreError::RevisionConflict);
         }
@@ -201,24 +182,9 @@ impl CoreRuntime {
             .find(|session| session.id == session_id && session.kind == SessionKind::Agent)
             .ok_or(CoreError::NotFound)?;
         let already_failed = matches!(session.lifecycle_state.as_str(), "exited" | "resumeFailed");
-        let relocation = self
-            .store
-            .session_relocation_operations()
-            .iter()
-            .find(|operation| operation.session_id == session_id)
-            .cloned();
         let ownership_uncertain =
             outcome.reason() == ResumeFailureReason::RuntimeOwnershipUncertain;
-        if let Some(operation) = &relocation {
-            self.store
-                .fail_session_relocation(
-                    &self.write_authority,
-                    session_id,
-                    &operation.operation_id,
-                    outcome.reason(),
-                )
-                .map_err(store_error)?;
-        } else if matches!(outcome, AgentResumeFailureOutcome::Failed(_))
+        if matches!(outcome, AgentResumeFailureOutcome::Failed(_))
             && (!already_failed || ownership_uncertain)
         {
             self.store
@@ -232,10 +198,7 @@ impl CoreRuntime {
         self.resume_ready.remove(session_id);
         self.agent_observations.remove(session_id);
         self.pending_agent_resume_refs.remove(session_id);
-        if matches!(outcome, AgentResumeFailureOutcome::Failed(_))
-            && relocation.is_none()
-            && !ownership_uncertain
-        {
+        if matches!(outcome, AgentResumeFailureOutcome::Failed(_)) && !ownership_uncertain {
             self.spawn_agent_terminal_hold(session_id)?;
         }
         self.current_agent_resume(session_id)

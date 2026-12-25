@@ -626,7 +626,6 @@ fn cancellation_safe_method(method: &str) -> bool {
             | "project.list"
             | "task.list"
             | "session.list"
-            | "session.listArchived"
             | "session.conversationRead"
             | "agent.capabilityList"
             | "agent.profileList"
@@ -1009,7 +1008,6 @@ mod tests {
                 .all(|method| {
                     read_only_method(method)
                         || [
-                            "session.listArchived",
                             // Full-scope only because this read projects private
                             // provider transcripts from the daemon host.
                             "session.conversationRead",

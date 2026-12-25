@@ -256,19 +256,6 @@ pub struct AskToInput {
 }
 
 impl CoreRuntime {
-    pub(crate) fn source_has_in_flight_ask_to(&self, source_session_id: &str) -> bool {
-        self.ask_to_by_source
-            .get(source_session_id)
-            .into_iter()
-            .flatten()
-            .filter_map(|request_id| self.ask_to_requests.get(request_id))
-            .any(|request| {
-                request.status == AskToStatus::Pending
-                    || matches!(request.status, AskToStatus::Completed(_))
-                        && !request.reply_delivered
-            })
-    }
-
     pub fn mcp_authorizer(&self) -> McpAuthorizer {
         self.mcp_authorizer.clone()
     }

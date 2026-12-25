@@ -219,7 +219,7 @@ impl CoreRuntime {
             deleted,
             archived_worktree_paths: self.archived_worktree_paths(),
             project_folder,
-            requested_cwd: super::archive::requested_restore_cwd(&params)?,
+            requested_cwd: requested_restore_cwd(&params)?,
         })
     }
 
@@ -284,3 +284,15 @@ fn comparable_existing_paths(paths: &[String]) -> Vec<termloop_domain::PathCompa
 #[cfg(test)]
 #[path = "restore_folder_tests.rs"]
 mod restore_folder_tests;
+
+/// The optional folder a restored Agent reopens in. It must be absolute; the
+/// caller still proves it is an existing directory before using it.
+fn requested_restore_cwd(params: &Value) -> Result<Option<String>, CoreError> {
+    match params.get("cwd") {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(cwd)) if !cwd.trim().is_empty() && Path::new(cwd).is_absolute() => {
+            Ok(Some(cwd.clone()))
+        }
+        Some(_) => Err(CoreError::InvalidParams("cwd".into())),
+    }
+}

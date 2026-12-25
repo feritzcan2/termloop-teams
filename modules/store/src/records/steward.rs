@@ -244,8 +244,6 @@ impl Store {
         });
         next.task_archive_suspensions
             .retain(|suspension| !session_ids.contains(&suspension.session_id));
-        next.session_archive_operations
-            .retain(|operation| !session_ids.contains(&operation.session_id));
         super::session::remove_exact_session_descriptors(&mut next, &session_ids);
 
         crate::validation::validate_current_state(&next)

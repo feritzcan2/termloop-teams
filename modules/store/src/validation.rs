@@ -1,10 +1,9 @@
 use termloop_domain::{
     COMPANION_TRANSCRIPT_HARD_BYTES, COMPANION_TRANSCRIPT_HARD_MESSAGES, IssueLinkProvider,
-    SessionKind, SessionRelocationStage, SessionRelocationTarget, TASK_DEVELOPER_NOTES_MAX,
-    TASK_STEWARD_BRIEF_MAX_BYTES, TaskStatus, TaskSuspensionReason, WorktreeCleanupBlocker,
-    WorktreeCleanupFailure, WorktreeCleanupMode, WorktreeCleanupOperation, WorktreeCleanupReceipt,
-    WorktreeStaleResolutionFailure, WorktreeStaleResolutionOperation,
-    WorktreeStaleResolutionReceipt,
+    SessionKind, TASK_DEVELOPER_NOTES_MAX, TASK_STEWARD_BRIEF_MAX_BYTES, TaskStatus,
+    TaskSuspensionReason, WorktreeCleanupBlocker, WorktreeCleanupFailure, WorktreeCleanupMode,
+    WorktreeCleanupOperation, WorktreeCleanupReceipt, WorktreeStaleResolutionFailure,
+    WorktreeStaleResolutionOperation, WorktreeStaleResolutionReceipt,
 };
 
 use super::{CurrentState, StoreError, ensure_repair_tuple, ensure_stale_resolution_tuple};
@@ -186,7 +185,6 @@ const STATE_RULES: &[StateRule] = &[
         project_task_automation_configurations_are_invalid,
     ),
     ("archive records", archive_records_are_invalid),
-    ("session relocation records", relocation_records_are_invalid),
     (
         "task and worktree records",
         task_and_worktree_records_are_invalid,
@@ -451,194 +449,7 @@ fn agent_plans_are_invalid(state: &CurrentState) -> bool {
     })
 }
 
-fn relocation_records_are_invalid(state: &CurrentState) -> bool {
-    let operation_invalid =
-        state
-            .session_relocation_operations
-            .iter()
-            .enumerate()
-            .any(|(index, operation)| {
-                let session = state
-                    .sessions
-                    .iter()
-                    .find(|session| session.id == operation.session_id);
-                let task = state
-                    .tasks
-                    .iter()
-                    .find(|task| task.id == operation.target_task_id);
-                let proof = state
-                    .managed_worktrees
-                    .iter()
-                    .find(|proof| proof.task_id == operation.target_task_id);
-                let project = state
-                    .projects
-                    .iter()
-                    .find(|project| project.id == operation.project_id);
-                operation.operation_id.is_empty()
-                    || operation.operation_id.len() > 64
-                    || operation.started_at_epoch_ms == 0
-                    || operation.updated_at_epoch_ms < operation.started_at_epoch_ms
-                    || operation.target_cwd == operation.source_cwd
-                    || !matches!(
-                        operation.stage,
-                        SessionRelocationStage::SourceRetiring
-                            | SessionRelocationStage::TargetStarting
-                    )
-                    || session.is_none_or(|session| {
-                        session.kind != SessionKind::Agent
-                            || session.project_id != operation.project_id
-                            || session.runtime_epoch != operation.source_runtime_epoch
-                            || session.process.cwd != operation.source_cwd
-                            || session.lifecycle_state != "resuming"
-                            || session.archived_at_epoch_ms.is_some()
-                            || session
-                                .resume_ref
-                                .as_ref()
-                                .is_none_or(|value| !value.validate())
-                    })
-                    || project.is_none_or(|project| {
-                        operation.target == SessionRelocationTarget::ProjectRoot
-                            && project.folder_path != operation.target_cwd
-                    })
-                    || task.is_none_or(|task| {
-                        task.project_id != operation.project_id
-                            || (operation.target == SessionRelocationTarget::TaskWorktree
-                                && task.status != TaskStatus::Open)
-                            || task.archived_at_epoch_ms.is_some()
-                            || task.worktree_generation != operation.target_worktree_generation
-                            || task.worktree.as_ref().is_none_or(|binding| {
-                                operation.target == SessionRelocationTarget::TaskWorktree
-                                    && binding.path != operation.target_cwd
-                                    || operation.target == SessionRelocationTarget::ProjectRoot
-                                        && binding.path != operation.source_cwd
-                                        && session.is_none_or(|session| {
-                                            session.resume_launch_guard.as_ref().is_none_or(
-                                                |guard| {
-                                                    guard.task_id != task.id
-                                                        || guard.path != binding.path
-                                                },
-                                            )
-                                        })
-                            })
-                    })
-                    || proof.is_none_or(|proof| {
-                        proof.operation_id != operation.target_managed_worktree_operation_id
-                            || proof.worktree_generation != operation.target_worktree_generation
-                            || task.is_none_or(|task| {
-                                task.worktree.as_ref().is_none_or(|binding| {
-                                    proof.registered_worktree_path != binding.path
-                                })
-                            })
-                    })
-                    || state
-                        .session_archive_operations
-                        .iter()
-                        .any(|current| current.session_id == operation.session_id)
-                    || state
-                        .task_archive_operations
-                        .iter()
-                        .any(|current| current.task_id == operation.target_task_id)
-                    || state
-                        .provisioning_operations
-                        .iter()
-                        .any(|current| current.task_id == operation.target_task_id)
-                    || state
-                        .cleanup_operations
-                        .iter()
-                        .any(|current| current.task_id == operation.target_task_id)
-                    || state
-                        .repair_operations
-                        .iter()
-                        .any(|current| current.task_id == operation.target_task_id)
-                    || state
-                        .stale_resolution_operations
-                        .iter()
-                        .any(|current| current.task_id == operation.target_task_id)
-                    || state.session_relocation_operations[index + 1..]
-                        .iter()
-                        .any(|candidate| {
-                            candidate.session_id == operation.session_id
-                                || candidate.operation_id == operation.operation_id
-                        })
-            });
-    let receipt_invalid =
-        state
-            .session_relocation_receipts
-            .iter()
-            .enumerate()
-            .any(|(index, receipt)| {
-                let session = state
-                    .sessions
-                    .iter()
-                    .find(|session| session.id == receipt.session_id);
-                receipt.operation_id.is_empty()
-                    || receipt.operation_id.len() > 64
-                    || receipt.runtime_epoch == 0
-                    || session.is_none_or(|session| {
-                        session.kind != SessionKind::Agent
-                            || session.project_id != receipt.project_id
-                            || session.runtime_epoch != receipt.runtime_epoch
-                            || session.process.cwd != receipt.target_cwd
-                            || match receipt.target {
-                                SessionRelocationTarget::TaskWorktree => {
-                                    session.resume_launch_guard.as_ref().is_none_or(|guard| {
-                                        guard.task_id != receipt.target_task_id
-                                            || guard.managed_worktree_operation_id
-                                                != receipt.target_managed_worktree_operation_id
-                                            || guard.worktree_generation
-                                                != receipt.target_worktree_generation
-                                            || guard.path != receipt.target_cwd
-                                    })
-                                }
-                                SessionRelocationTarget::ProjectRoot => {
-                                    session.resume_launch_guard.is_some()
-                                        || state.projects.iter().all(|project| {
-                                            project.id != receipt.project_id
-                                                || project.folder_path != receipt.target_cwd
-                                        })
-                                }
-                            }
-                    })
-                    || state.session_relocation_receipts[index + 1..]
-                        .iter()
-                        .any(|candidate| {
-                            candidate.session_id == receipt.session_id
-                                || candidate.operation_id == receipt.operation_id
-                        })
-                    || state.session_relocation_operations.iter().any(|operation| {
-                        operation.session_id == receipt.session_id
-                            || operation.operation_id == receipt.operation_id
-                    })
-            });
-    operation_invalid || receipt_invalid
-}
-
 fn archive_records_are_invalid(state: &CurrentState) -> bool {
-    let invalid_session_operation =
-        state
-            .session_archive_operations
-            .iter()
-            .enumerate()
-            .any(|(index, operation)| {
-                operation.operation_id.is_empty()
-                    || operation.requested_at_epoch_ms == 0
-                    || state
-                        .sessions
-                        .iter()
-                        .find(|session| session.id == operation.session_id)
-                        .is_none_or(|session| {
-                            session.project_id != operation.project_id
-                                || session.kind != SessionKind::Agent
-                                || session.runtime_epoch != operation.runtime_epoch
-                                || session.archived_at_epoch_ms.is_some()
-                        })
-                    || state.session_archive_operations[index + 1..]
-                        .iter()
-                        .any(|candidate| {
-                            candidate.session_id == operation.session_id
-                                || candidate.operation_id == operation.operation_id
-                        })
-            });
     let invalid_operation =
         state
             .task_archive_operations
@@ -720,7 +531,7 @@ fn archive_records_are_invalid(state: &CurrentState) -> bool {
                     .iter()
                     .any(|candidate| candidate.session_id == suspension.session_id)
             });
-    invalid_session_operation || invalid_operation || invalid_suspension
+    invalid_operation || invalid_suspension
 }
 
 fn issue_links_are_invalid(state: &CurrentState) -> bool {

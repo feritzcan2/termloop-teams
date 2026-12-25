@@ -59,12 +59,6 @@ impl Store {
         let previous = self.state.clone();
         clear_executor_session_references(&mut self.state, [session_id]);
         let _ = clear_ask_to_continuations_for_session(&mut self.state.sessions, session_id);
-        self.state
-            .session_relocation_receipts
-            .retain(|receipt| receipt.session_id != session_id);
-        self.state
-            .session_relocation_operations
-            .retain(|operation| operation.session_id != session_id);
         super::agent_plan::remove_agent_plans_for_sessions(&mut self.state, [session_id]);
         let mut session = self.state.sessions.remove(session_index);
         session.ask_to_continuation = None;

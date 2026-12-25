@@ -30,20 +30,6 @@ impl Store {
         name: String,
         folder_path: String,
     ) -> Result<ProjectRecord, StoreError> {
-        if let Some(operation) = self
-            .state
-            .session_relocation_operations
-            .iter()
-            .find(|operation| {
-                operation.project_id == project_id
-                    && operation.target == termloop_domain::SessionRelocationTarget::ProjectRoot
-                    && operation.target_cwd != folder_path
-            })
-        {
-            return Err(StoreError::JournalConflict {
-                operation_id: operation.operation_id.clone(),
-            });
-        }
         let previous = self.state.clone();
         let project = self
             .state
@@ -57,10 +43,6 @@ impl Store {
         project.name = name;
         project.folder_path = folder_path;
         let updated = project.clone();
-        self.state.session_relocation_receipts.retain(|receipt| {
-            receipt.project_id != project_id
-                || receipt.target != termloop_domain::SessionRelocationTarget::ProjectRoot
-        });
         self.commit_or_restore(previous)?;
         Ok(updated)
     }
@@ -141,15 +123,6 @@ impl Store {
                     .as_ref()
                     .is_none_or(|task_id| !task_ids.contains(task_id))
         });
-        self.state
-            .session_archive_operations
-            .retain(|operation| !session_ids.contains(&operation.session_id));
-        self.state
-            .session_relocation_operations
-            .retain(|operation| operation.project_id != project_id);
-        self.state
-            .session_relocation_receipts
-            .retain(|receipt| receipt.project_id != project_id);
         self.state
             .issue_links
             .retain(|link| !task_ids.contains(&link.task_id));

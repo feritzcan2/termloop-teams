@@ -25,8 +25,8 @@ pub use agent_run_activity::{
 
 mod archive;
 pub use archive::{
-    SessionArchiveOperation, SessionArchiveOperationState, TaskArchiveOperation,
-    TaskArchiveOperationState, TaskArchiveSuspension, TaskArchiveTarget, TaskSuspensionReason,
+    TaskArchiveOperation, TaskArchiveOperationState, TaskArchiveSuspension, TaskArchiveTarget,
+    TaskSuspensionReason,
 };
 
 mod display_text;
@@ -42,12 +42,6 @@ pub use configuration_version::{
     CONFIGURATION_VERSION_ALSO_CHANGED_MAX, CONFIGURATION_VERSION_CONTENT_MAX_BYTES,
     CONFIGURATION_VERSION_SUMMARY_MAX_BYTES, CONFIGURATION_VERSIONS_PER_TARGET_MAX,
     ConfigurationVersion, ConfigurationVersionSelection,
-};
-
-mod relocation;
-pub use relocation::{
-    SessionRelocationOperation, SessionRelocationReceipt, SessionRelocationStage,
-    SessionRelocationTarget,
 };
 
 mod run_configuration;

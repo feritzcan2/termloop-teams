@@ -690,7 +690,7 @@ impl CoreRuntime {
     }
 
     /// An ordinary inactive Agent owned by another Project, with no process,
-    /// reservation, archive, relocation, or assistant role holding it.
+    /// reservation, archive, or assistant role holding it.
     fn movable_history_owner(&self, session_id: &str, project_id: &str) -> Option<HistoryOwner> {
         let session = self
             .store
@@ -721,16 +721,6 @@ impl CoreRuntime {
                 .contains(session_id)
             || self.codex_runtimes.contains_key(session_id)
             || self.session_is_archive_suspended(session_id)
-            || self
-                .store
-                .session_archive_operations()
-                .iter()
-                .any(|operation| operation.session_id == session_id)
-            || self
-                .store
-                .session_relocation_operations()
-                .iter()
-                .any(|operation| operation.session_id == session_id)
             || self
                 .store
                 .steward_project_for_executor_session(session_id)

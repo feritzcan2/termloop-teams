@@ -282,18 +282,6 @@ const ASK_TO_RESUME_TEMPLATE: PromptTemplate = PromptTemplate {
     authored_body: include_str!("../../../resources/prompts/builtin.agent.ask-to-resume.md"),
 };
 
-const AGENT_WORKTREE_RELOCATION_TEMPLATE: PromptTemplate = PromptTemplate {
-    id: "builtin.agent.worktree-relocation",
-    version: 1,
-    authored_body: include_str!("../../../resources/prompts/builtin.agent.worktree-relocation.md"),
-};
-
-const AGENT_PROJECT_RELOCATION_TEMPLATE: PromptTemplate = PromptTemplate {
-    id: "builtin.agent.project-relocation",
-    version: 1,
-    authored_body: include_str!("../../../resources/prompts/builtin.agent.project-relocation.md"),
-};
-
 const STEWARD_AGENT_MESSAGE_TEMPLATE: PromptTemplate = PromptTemplate {
     id: "builtin.steward.agent-message",
     version: 2,
@@ -406,8 +394,6 @@ pub fn prompt_templates() -> &'static [PromptTemplate] {
         ASK_TO_FOLLOWUP_TEMPLATE,
         ASK_TO_REPLY_TEMPLATE,
         ASK_TO_RESUME_TEMPLATE,
-        AGENT_WORKTREE_RELOCATION_TEMPLATE,
-        AGENT_PROJECT_RELOCATION_TEMPLATE,
         STEWARD_AGENT_MESSAGE_TEMPLATE,
         AGENT_HANDOFF_TEMPLATE,
         jira_task::JIRA_TASK_INTAKE_TEMPLATE,
@@ -1359,123 +1345,6 @@ pub fn background_conversation_attach(
         None,
         None,
     )
-}
-
-/// Resumes one ordinary interactive provider conversation in a different
-/// managed worktree. The visible relocation notice, target cwd, provider
-/// resume identity, launch selection, observation configuration, and MCP
-/// configuration are resolved into one manifest before any process starts.
-#[allow(clippy::too_many_arguments)]
-pub fn configured_interactive_agent_for_worktree_relocation(
-    agent_id: &str,
-    source_cwd: &str,
-    target_cwd: &str,
-    task_id: &str,
-    task_title: &str,
-    model: &str,
-    permission: &str,
-    reasoning: &str,
-    conversation: AgentConversationLaunch<'_>,
-    observation: Option<AgentObservationLaunch<'_>>,
-    mcp: Option<AgentMcpLaunch<'_>>,
-) -> Result<LaunchPayload, InvocationError> {
-    validate_agent_configuration(agent_id, model, permission, reasoning)?;
-    if [source_cwd, target_cwd, task_id, task_title]
-        .iter()
-        .any(|value| {
-            value.trim().is_empty()
-                || value.len() > 4_096
-                || value
-                    .chars()
-                    .any(|character| character.is_control() && character != '\t')
-        })
-    {
-        return Err(InvocationError::InvalidPromptBinding);
-    }
-    let template = &AGENT_WORKTREE_RELOCATION_TEMPLATE;
-    let bindings = [
-        ("task_id", task_id),
-        ("task_title", task_title),
-        ("source_cwd", source_cwd),
-        ("target_cwd", target_cwd),
-    ];
-    let delivered_prompt = bind_ordered(template.body(), &bindings)?;
-    let mut resolved = resolve_launch_manifest_for_managed_worktree(
-        agent_id,
-        target_cwd,
-        template,
-        model,
-        permission,
-        reasoning,
-        Some(&delivered_prompt),
-        conversation,
-        observation,
-        mcp,
-    )?;
-    resolved.set_bindings(
-        bindings
-            .into_iter()
-            .map(|(name, value)| (name.to_owned(), value.to_owned()))
-            .collect(),
-    );
-    Ok(resolved.into_payload())
-}
-
-/// Resumes an ordinary Task-attached conversation in the Project checkout.
-#[allow(clippy::too_many_arguments)]
-pub fn configured_interactive_agent_for_project_relocation(
-    agent_id: &str,
-    source_cwd: &str,
-    target_cwd: &str,
-    source_task_id: &str,
-    source_task_title: &str,
-    model: &str,
-    permission: &str,
-    reasoning: &str,
-    conversation: AgentConversationLaunch<'_>,
-    observation: Option<AgentObservationLaunch<'_>>,
-    mcp: Option<AgentMcpLaunch<'_>>,
-) -> Result<LaunchPayload, InvocationError> {
-    validate_agent_configuration(agent_id, model, permission, reasoning)?;
-    if [source_cwd, target_cwd, source_task_id, source_task_title]
-        .iter()
-        .any(|value| {
-            value.trim().is_empty()
-                || value.len() > 4_096
-                || value
-                    .chars()
-                    .any(|character| character.is_control() && character != '\t')
-        })
-    {
-        return Err(InvocationError::InvalidPromptBinding);
-    }
-    let template = &AGENT_PROJECT_RELOCATION_TEMPLATE;
-    let bindings = [
-        ("source_task_id", source_task_id),
-        ("source_task_title", source_task_title),
-        ("source_cwd", source_cwd),
-        ("target_cwd", target_cwd),
-    ];
-    let delivered_prompt = bind_ordered(template.body(), &bindings)?;
-    let mut resolved = resolve_launch_manifest(
-        agent_id,
-        target_cwd,
-        template,
-        model,
-        permission,
-        reasoning,
-        Some(&delivered_prompt),
-        conversation,
-        observation,
-        mcp,
-    )?;
-    resolved.set_bindings(
-        bindings
-            .into_iter()
-            .map(|(name, value)| (name.to_owned(), value.to_owned()))
-            .collect(),
-    );
-    Ok(resolved.into_payload())
 }
 
 #[allow(clippy::too_many_arguments)]

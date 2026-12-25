@@ -1025,90 +1025,6 @@ fn daemon_restart_restores_stopped_agent_as_an_interactive_terminal() {
 }
 
 #[test]
-fn archive_retirement_does_not_recreate_an_exited_agent_terminal() {
-    let root = std::env::temp_dir().join(format!(
-        "termloop-core-archive-terminal-hold-{}-{}",
-        std::process::id(),
-        Uuid::new_v4()
-    ));
-    std::fs::create_dir_all(&root).unwrap();
-    let cwd = termloop_platform::canonical_existing_directory_path(&root)
-        .unwrap()
-        .to_string_lossy()
-        .into_owned();
-    let authority = termloop_store::issue_core_write_authority_for_composition();
-    let store = Store::open(root.join("state.json")).unwrap();
-    let terminal = TerminalService::default();
-    let mut runtime = CoreRuntime::new(store, authority, terminal.clone(), 10).unwrap();
-    runtime
-        .store
-        .insert_session(
-            &runtime.write_authority,
-            SessionRecord {
-                launch_selection: Default::default(),
-                id: "archive-terminal-hold".into(),
-                project_id: "project-1".into(),
-                name: None,
-                kind: SessionKind::Agent,
-                process: ProcessDescriptor {
-                    program: "codex".into(),
-                    args: vec![],
-                    cwd,
-                    agent_id: Some("codex".into()),
-                    template_ref: Some("builtin.agent.interactive".into()),
-                    template_version: Some(4),
-                },
-                lifecycle_state: "running".into(),
-                runtime_epoch: 9,
-                archived_at_epoch_ms: None,
-                ask_to_source_session_id: None,
-                fork_source_session_id: None,
-                run_configuration_id: None,
-                improver_target: None,
-                ask_to_continuation: None,
-                resume_ref: ResumeRef::for_provider(
-                    ResumeProvider::Codex,
-                    Uuid::new_v4().to_string(),
-                ),
-                resume_launch_guard: None,
-                resume_failure: None,
-                hidden_in_archive: false,
-            },
-        )
-        .unwrap();
-    runtime
-        .store
-        .begin_session_archive(
-            &runtime.write_authority,
-            termloop_domain::SessionArchiveOperation {
-                operation_id: Uuid::new_v4().to_string(),
-                session_id: "archive-terminal-hold".into(),
-                project_id: "project-1".into(),
-                runtime_epoch: 9,
-                state: termloop_domain::SessionArchiveOperationState::Prepared,
-                requested_at_epoch_ms: 1,
-            },
-        )
-        .unwrap();
-    runtime
-        .store
-        .mark_session_exited(&runtime.write_authority, "archive-terminal-hold")
-        .unwrap();
-
-    runtime
-        .spawn_agent_terminal_hold("archive-terminal-hold")
-        .unwrap();
-
-    assert!(!terminal.contains_session("archive-terminal-hold").unwrap());
-    assert!(
-        !runtime
-            .agent_terminal_holds
-            .contains("archive-terminal-hold")
-    );
-    let _ = std::fs::remove_dir_all(root);
-}
-
-#[test]
 fn task_archive_retirement_does_not_recreate_an_exited_agent_terminal() {
     let root = std::env::temp_dir().join(format!(
         "termloop-core-task-archive-terminal-hold-{}-{}",
@@ -5801,7 +5717,6 @@ fn prepared_resume_target_is_revalidated_before_final_commit() {
         committed: false,
         shutdown: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
         cancellation: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
-        relocation: None,
     };
     std::fs::remove_dir_all(&cwd).unwrap();
 
@@ -6389,7 +6304,7 @@ fn saved_profile_launch_accepts_a_launcher_provider_and_selection_override() {
 }
 
 #[test]
-fn hidden_in_archive_agents_stay_out_of_archived_and_deleted_lists() {
+fn hidden_agents_stay_out_of_the_deleted_list() {
     let root = std::env::temp_dir().join(format!(
         "termloop-core-hidden-in-archive-{}-{}",
         std::process::id(),
@@ -6409,7 +6324,7 @@ fn hidden_in_archive_agents_stay_out_of_archived_and_deleted_lists() {
             },
         )
         .unwrap();
-    let record = |id: &str, archived: bool, hidden: bool| SessionRecord {
+    let record = |id: &str, hidden: bool| SessionRecord {
         launch_selection: Default::default(),
         id: id.into(),
         project_id: "project-1".into(),
@@ -6425,7 +6340,7 @@ fn hidden_in_archive_agents_stay_out_of_archived_and_deleted_lists() {
         },
         lifecycle_state: "exited".into(),
         runtime_epoch: 1,
-        archived_at_epoch_ms: archived.then_some(1),
+        archived_at_epoch_ms: None,
         ask_to_source_session_id: None,
         fork_source_session_id: None,
         run_configuration_id: None,
@@ -6436,14 +6351,9 @@ fn hidden_in_archive_agents_stay_out_of_archived_and_deleted_lists() {
         resume_failure: None,
         hidden_in_archive: hidden,
     };
-    for (id, archived, hidden) in [
-        ("archived-visible", true, false),
-        ("archived-hidden", true, true),
-        ("closed-visible", false, false),
-        ("closed-hidden", false, true),
-    ] {
+    for (id, hidden) in [("closed-visible", false), ("closed-hidden", true)] {
         store
-            .insert_session(&authority, record(id, archived, hidden))
+            .insert_session(&authority, record(id, hidden))
             .unwrap();
     }
     let mut runtime = CoreRuntime::new(store, authority, TerminalService::default(), 2).unwrap();
@@ -6459,16 +6369,6 @@ fn hidden_in_archive_agents_stay_out_of_archived_and_deleted_lists() {
         runtime.close_session(json!({ "sessionId": id })).unwrap();
     }
 
-    let archived = runtime
-        .list_archived_sessions(json!({ "projectId": "project-1" }))
-        .unwrap();
-    let archived_ids = archived
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|session| session["id"].as_str().unwrap().to_owned())
-        .collect::<Vec<_>>();
-    assert_eq!(archived_ids, ["archived-visible"]);
     let deleted = runtime
         .plan_deleted_session_list(json!({ "projectId": "project-1" }))
         .unwrap()
