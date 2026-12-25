@@ -13,13 +13,11 @@ mod current_playbook_evaluation;
 mod current_relocation;
 mod current_repair;
 mod current_run;
-mod current_source_control;
 mod current_steward;
 mod current_steward_authority;
 mod current_task_source;
 mod current_tracker;
 mod current_workflow;
-mod current_workspace_files;
 mod current_worktree;
 mod skill_packages;
 
@@ -747,4 +745,20 @@ fn generated_method_results_cover_project_task_and_session_wire_shapes() {
             "run_configuration_id": null
         }])
     ));
+}
+
+#[test]
+fn desktop_file_and_git_requests_are_rejected_even_with_formerly_valid_params() {
+    use termloop_contract::current::{validate_method_params, validate_method_result};
+    let root = serde_json::json!({"projectId":"p", "taskId":null});
+    let file = serde_json::json!({"projectId":"p", "taskId":null, "path":"src/a.rs"});
+    for (method, params) in [
+        ("workspace.fileRead", &file),
+        ("workspace.directoryList", &file),
+        ("sourceControl.status", &root),
+        ("sourceControl.push", &root),
+    ] {
+        assert!(!validate_method_params(method, params));
+        assert!(!validate_method_result(method, &serde_json::json!({})));
+    }
 }

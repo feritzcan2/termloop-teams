@@ -10,19 +10,10 @@ mod session;
 mod settings_improvement;
 mod skills;
 mod slack;
-mod source_control;
 mod steward;
 mod task_close;
 mod workflow;
-mod workspace_files;
 mod worktree;
-pub(super) use source_control::{
-    SourceControlRequest, source_control_mutation, source_control_status,
-};
-pub(super) use workspace_files::{
-    observe_workspace_files, search_workspace_files, write_workspace_file,
-};
-
 pub(super) use context_bank::{
     get_context_bank_catalog, get_context_bank_file, resolve_context_bank_sibling_conflict,
     save_context_bank_file,

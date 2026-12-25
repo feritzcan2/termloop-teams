@@ -1863,41 +1863,6 @@ async fn dispatch_inner(
                 let core = state.core.lock().await;
                 core.list_tasks_current(request.params)
             }
-            "workspace.directoryList" => {
-                super::handlers::observe_workspace_files(request.params, false, state).await
-            }
-            "workspace.fileRead" => {
-                super::handlers::observe_workspace_files(request.params, true, state).await
-            }
-            "workspace.fileSearch" => {
-                super::handlers::search_workspace_files(request.params, state).await
-            }
-            "workspace.fileWrite" => {
-                super::handlers::write_workspace_file(request.params, state).await
-            }
-            "sourceControl.status" => {
-                super::handlers::source_control_status(request.params, state).await
-            }
-            method @ ("sourceControl.stage"
-            | "sourceControl.unstage"
-            | "sourceControl.discard"
-            | "sourceControl.commit"
-            | "sourceControl.push"
-            | "sourceControl.pull"
-            | "sourceControl.fetch") => {
-                use super::handlers::SourceControlRequest as Request;
-                let source_control = match method {
-                    "sourceControl.stage" => Request::Stage,
-                    "sourceControl.unstage" => Request::Unstage,
-                    "sourceControl.discard" => Request::Discard,
-                    "sourceControl.commit" => Request::Commit,
-                    "sourceControl.push" => Request::Sync(termloop_core::SourceControlSync::Push),
-                    "sourceControl.pull" => Request::Sync(termloop_core::SourceControlSync::Pull),
-                    _ => Request::Sync(termloop_core::SourceControlSync::Fetch),
-                };
-                super::handlers::source_control_mutation(request.params, source_control, state)
-                    .await
-            }
             "project.listLocalBranches" => project_list_local_branches(request.params, state).await,
             "project.runEnvironmentGet" => {
                 let is_admin = scope == Some(ClientScope::Full);

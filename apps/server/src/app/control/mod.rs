@@ -656,9 +656,6 @@ fn cancellation_safe_method(method: &str) -> bool {
             | "companion.transcriptList"
             | "companion.wakeNext"
             | "task.branchCommitSummaryList"
-            | "workspace.directoryList"
-            | "workspace.fileRead"
-            | "workspace.fileSearch"
     )
 }
 
@@ -768,36 +765,12 @@ mod tests {
     }
 
     #[test]
-    fn workspace_file_observations_require_full_control_on_every_connection() {
+    fn desktop_editor_methods_are_not_registered_or_scheduled() {
         for method in [
             "workspace.directoryList",
             "workspace.fileRead",
             "workspace.fileSearch",
-        ] {
-            assert!(scope_allows_method(ClientScope::Full, method));
-            assert!(!scope_allows_method(ClientScope::ReadOnly, method));
-            assert!(!scope_allows_method(ClientScope::Companion, method));
-            assert!(!scope_allows_method(ClientScope::Hook, method));
-            assert!(origin_allows_method(ConnectionOrigin::RemoteDevice, method));
-            assert!(cancellation_safe_method(method));
-        }
-    }
-
-    #[test]
-    fn workspace_file_writes_require_full_control_and_are_not_cancellation_safe() {
-        let method = "workspace.fileWrite";
-        assert!(protocol::METHODS.contains(&method));
-        assert!(scope_allows_method(ClientScope::Full, method));
-        assert!(!scope_allows_method(ClientScope::ReadOnly, method));
-        assert!(!scope_allows_method(ClientScope::Companion, method));
-        assert!(!scope_allows_method(ClientScope::Hook, method));
-        assert!(origin_allows_method(ConnectionOrigin::RemoteDevice, method));
-        assert!(!cancellation_safe_method(method));
-    }
-
-    #[test]
-    fn source_control_requires_full_control_and_is_not_cancellation_safe() {
-        for method in [
+            "workspace.fileWrite",
             "sourceControl.status",
             "sourceControl.stage",
             "sourceControl.unstage",
@@ -807,11 +780,7 @@ mod tests {
             "sourceControl.pull",
             "sourceControl.fetch",
         ] {
-            assert!(protocol::METHODS.contains(&method));
-            assert!(scope_allows_method(ClientScope::Full, method));
-            assert!(!scope_allows_method(ClientScope::ReadOnly, method));
-            assert!(!scope_allows_method(ClientScope::Companion, method));
-            assert!(!scope_allows_method(ClientScope::Hook, method));
+            assert!(!protocol::METHODS.contains(&method));
             assert!(!cancellation_safe_method(method));
         }
     }
@@ -1043,9 +1012,6 @@ mod tests {
                 .all(|method| {
                     read_only_method(method)
                         || [
-                            "workspace.directoryList",
-                            "workspace.fileRead",
-                            "workspace.fileSearch",
                             "session.listArchived",
                             // Full-scope only because this read projects private
                             // provider transcripts from the daemon host.
@@ -1528,7 +1494,6 @@ mod tests {
             "playbook.evaluationHistory",
             "session.conversationRead",
             "companion.transcriptList",
-            "workspace.fileRead",
         ] {
             assert!(
                 !scope_allows_method(ClientScope::ReadOnly, method),
