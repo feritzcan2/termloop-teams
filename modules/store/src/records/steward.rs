@@ -2,8 +2,6 @@ use termloop_domain::{
     ImproverSessionTargetKind, ResumeRef, SessionKind, SessionRecord, StewardConfiguration,
 };
 
-use crate::migration::provider_matches_agent;
-
 use super::super::{CoreWriteAuthority, Store, StoreError};
 use super::session_admission::FreshSessionAdmission;
 use crate::CurrentState;
@@ -327,10 +325,9 @@ pub(super) fn validate_steward_executor_session(
             })
         || session.resume_ref.as_ref().is_some_and(|conversation_ref| {
             !conversation_ref.validate()
-                || !provider_matches_agent(
-                    conversation_ref.provider,
-                    session.process.agent_id.as_deref(),
-                )
+                || !conversation_ref
+                    .provider
+                    .matches_agent(session.process.agent_id.as_deref())
         })
     {
         return Err(StoreError::RevisionConflict);

@@ -1,4 +1,3 @@
-use serde_json::{Value, json};
 use termloop_domain::{AgentLaunchSelection, PersonalAgent};
 use termloop_store::{Store, StoreError, issue_core_write_authority_for_composition};
 
@@ -16,7 +15,7 @@ fn agent() -> PersonalAgent {
 }
 
 #[test]
-fn agent_library_migrates_persists_and_rolls_back_failed_writes() {
+fn agent_library_persists_and_rolls_back_failed_writes() {
     let root = std::env::temp_dir().join(format!(
         "termloop-store-agents-{}-{}",
         std::process::id(),
@@ -28,17 +27,6 @@ fn agent_library_migrates_persists_and_rolls_back_failed_writes() {
     std::fs::create_dir_all(&root).unwrap();
     let path = root.join("state.json");
     let authority = issue_core_write_authority_for_composition();
-    let mut store = Store::open(&path).unwrap();
-    store.update_personal_agent(&authority, agent(), 0).unwrap();
-    let mut legacy: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-    legacy["schema_version"] = json!(51);
-    legacy.as_object_mut().unwrap().remove("agent_library");
-    legacy
-        .as_object_mut()
-        .unwrap()
-        .remove("session_agent_profiles");
-    drop(store);
-    std::fs::write(&path, serde_json::to_vec(&legacy).unwrap()).unwrap();
     let mut store = Store::open(&path).unwrap();
     assert!(store.agent_library().agents.is_empty());
     assert_eq!(store.agent_library().revision, 0);
@@ -78,9 +66,6 @@ fn agent_library_migrates_persists_and_rolls_back_failed_writes() {
     );
     store.update_personal_agent(&authority, agent(), 3).unwrap();
     drop(store);
-    let mut legacy: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-    legacy["schema_version"] = json!(52);
-    std::fs::write(&path, serde_json::to_vec(&legacy).unwrap()).unwrap();
     let mut store = Store::open(&path).unwrap();
     assert_eq!(store.agent_library().agents, [agent()]);
     let mut builtin = agent();
@@ -90,12 +75,6 @@ fn agent_library_migrates_persists_and_rolls_back_failed_writes() {
         .update_personal_agent(&authority, builtin.clone(), 4)
         .unwrap();
     drop(store);
-    let store = Store::open(&path).unwrap();
-    assert_eq!(store.agent_library().agents, [agent(), builtin.clone()]);
-    drop(store);
-    let mut legacy: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-    legacy["schema_version"] = json!(53);
-    std::fs::write(&path, serde_json::to_vec(&legacy).unwrap()).unwrap();
     let store = Store::open(&path).unwrap();
     assert_eq!(store.agent_library().agents, [agent(), builtin]);
     drop(store);

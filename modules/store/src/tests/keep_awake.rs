@@ -9,38 +9,6 @@ fn state_path(label: &str) -> std::path::PathBuf {
     ))
 }
 
-/// A state written before the preference existed must load as "off" rather
-/// than failing or inventing a hold the user never asked for.
-#[test]
-fn schema_30_defaults_the_keep_awake_preference_to_off() {
-    let path = state_path("migration");
-    std::fs::write(
-        &path,
-        serde_json::to_vec(&json!({
-            "schema_version": 30,
-            "revision": 2,
-            "projects": [{"id":"project-1","name":"Demo","folder_path":"/tmp/demo"}],
-            "sessions": []
-        }))
-        .unwrap(),
-    )
-    .unwrap();
-
-    let store = Store::open(&path).unwrap();
-    assert_eq!(
-        store.keep_awake_preference(),
-        KeepAwakePreference {
-            mode: KeepAwakeMode::Off,
-            keep_display_awake: false,
-            expires_at_epoch_ms: None,
-        }
-    );
-    let persisted: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-    assert_eq!(persisted["schema_version"], CURRENT_SCHEMA_VERSION);
-    let _ = std::fs::remove_file(path);
-}
-
 #[test]
 fn keep_awake_preference_replaces_in_place_and_is_idempotent() {
     let path = state_path("write");

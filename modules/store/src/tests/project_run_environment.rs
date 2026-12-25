@@ -179,62 +179,29 @@ fn a_run_cache_survives_reopen_and_goes_with_its_commands_or_its_project() {
     std::fs::remove_file(path).unwrap();
 }
 
-/// What nobody chose, or the server chose itself, is opened once. What an
-/// admin decides afterwards stays, also over a restart.
 #[test]
-fn an_earlier_environment_gets_the_internet_once() {
-    let hosts = Some(vec!["registry.npmjs.org".to_owned()]);
-    let decoded = |state: &CurrentState| {
-        crate::migration::decode_and_migrate_state(&serde_json::to_vec(state).unwrap()).unwrap()
-    };
-    let holding = |environment: ProjectRunEnvironment| CurrentState {
+fn reopening_never_expands_run_network_access() {
+    let state = CurrentState {
         projects: vec![ProjectRecord {
             id: "one".into(),
             name: "one".into(),
             folder_path: "/tmp/one".into(),
         }],
-        project_run_environments: vec![environment],
+        project_run_environments: vec![ProjectRunEnvironment {
+            network: RunNetwork::None,
+            image: "termloop-env/a:b".into(),
+            warm_up_commands: Some(vec!["npm ci".into()]),
+            warm_up_network: Some(RunNetwork::AllowList),
+            warm_up_allowed_hosts: Some(vec!["registry.npmjs.org".into()]),
+            ..environment("one")
+        }],
         ..CurrentState::default()
     };
-    let earlier = |image: &str, network| ProjectRunEnvironment {
-        image: image.into(),
-        network,
-        allowed_hosts: hosts.clone(),
-        warm_up_commands: Some(vec!["npm ci".into()]),
-        warm_up_network: Some(RunNetwork::AllowList),
-        warm_up_allowed_hosts: hosts.clone(),
-        ..environment("one")
-    };
-    let read = |environment| {
-        let (state, changed) = decoded(&holding(environment));
-        assert!(changed);
-        let (again, _) = decoded(&state);
-        assert_eq!(
-            again.project_run_environments,
-            state.project_run_environments
-        );
-        state.project_run_environments[0].clone()
-    };
-
-    let made_here = read(earlier("termloop-env/a:b", RunNetwork::None));
-    assert_eq!(made_here.network, RunNetwork::Internet);
-    assert_eq!(made_here.warm_up_network, Some(RunNetwork::Internet));
-    for network in [RunNetwork::AllowList, RunNetwork::Open] {
-        let by_hand = earlier("node:22", network);
-        assert_eq!(read(by_hand.clone()), by_hand);
-    }
-
-    let closed = holding(ProjectRunEnvironment {
-        network: RunNetwork::None,
-        ..environment("one")
-    });
-    let decided = CurrentState {
-        runs_know_the_internet: true,
-        ..closed
-    };
-    let (state, _) = decoded(&decided);
+    let (read, repaired) =
+        crate::snapshot::decode_state(&serde_json::to_vec(&state).unwrap()).unwrap();
+    assert!(!repaired);
     assert_eq!(
-        state.project_run_environments,
-        decided.project_run_environments
+        read.project_run_environments,
+        state.project_run_environments
     );
 }

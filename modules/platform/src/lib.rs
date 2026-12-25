@@ -6,10 +6,10 @@ mod context_bank;
 #[cfg(test)]
 mod dev_profile_identity;
 mod diagnostic_log;
-mod directory_browser;
 mod docker_desktop;
 mod env;
 mod fs;
+mod home;
 mod host_addresses;
 mod keep_awake;
 mod launch_target;
@@ -61,10 +61,6 @@ pub use context_bank::{
     resolve_context_bank_sibling_conflict, write_context_bank_file,
 };
 pub use diagnostic_log::BoundedPrivateLog;
-pub use directory_browser::{
-    BrowsedDirectory, BrowsedDirectoryEntry, BrowsedDirectoryKind, browse_directory,
-    default_projects_root, user_home_directory,
-};
 pub use docker_desktop::docker_desktop_settings_file;
 pub use env::{
     LaunchEnvironment, gemini_cli_system_defaults_path, gemini_cli_system_defaults_source_present,
@@ -78,6 +74,7 @@ pub use fs::{
     remove_file_if_present, runtime_directory, state_directory, sweep_directory_files,
     take_bounded_file, write_mounted_file, write_private_file,
 };
+pub use home::user_home_directory;
 pub use host_addresses::host_ipv4_addresses;
 pub use keep_awake::{
     KeepAwakeError, KeepAwakeHold, KeepAwakeOverride, KeepAwakeRequest, keep_awake_overrides,

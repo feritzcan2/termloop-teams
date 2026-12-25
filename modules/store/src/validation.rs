@@ -1003,8 +1003,6 @@ fn steward_configurations_are_invalid(state: &CurrentState) -> bool {
 }
 
 fn steward_conversation_refs_are_invalid(state: &CurrentState) -> bool {
-    use crate::migration::provider_matches_agent;
-
     state
         .steward_conversation_refs
         .iter()
@@ -1020,7 +1018,10 @@ fn steward_conversation_refs_are_invalid(state: &CurrentState) -> bool {
                         termloop_domain::StewardAgentId::Claude => "claude",
                         termloop_domain::StewardAgentId::Codex => "codex",
                     };
-                    !provider_matches_agent(conversation.resume_ref.provider, Some(agent_id))
+                    !conversation
+                        .resume_ref
+                        .provider
+                        .matches_agent(Some(agent_id))
                 })
                 || state.steward_conversation_refs[index + 1..]
                     .iter()

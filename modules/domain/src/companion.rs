@@ -379,7 +379,6 @@ pub enum RoutineActionHandling {
 #[serde(rename_all = "camelCase")]
 pub struct PendingRoutineFinding {
     pub id: String,
-    #[serde(alias = "dedupeKey")]
     pub source_key: String,
     pub routine_generation: u64,
     pub summary: String,

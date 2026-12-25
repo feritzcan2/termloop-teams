@@ -3,8 +3,6 @@ use termloop_domain::{
     SessionRecord,
 };
 
-use crate::migration::provider_matches_agent;
-
 use super::super::{CoreWriteAuthority, Store, StoreError};
 use super::session_admission::FreshSessionAdmission;
 
@@ -93,7 +91,9 @@ impl Store {
             .filter(|resume_ref| resume_ref.validate())
             .ok_or(StoreError::InvalidResumeRef)?;
         if session.kind != SessionKind::Agent
-            || !provider_matches_agent(resume_ref.provider, session.process.agent_id.as_deref())
+            || !resume_ref
+                .provider
+                .matches_agent(session.process.agent_id.as_deref())
         {
             return Err(StoreError::ResumeProviderMismatch);
         }
@@ -261,7 +261,9 @@ impl Store {
             .find(|value| value.id == session_id)
             .ok_or(StoreError::NotFound)?;
         if session.kind != SessionKind::Agent
-            || !provider_matches_agent(resume_ref.provider, session.process.agent_id.as_deref())
+            || !resume_ref
+                .provider
+                .matches_agent(session.process.agent_id.as_deref())
         {
             return Err(StoreError::ResumeProviderMismatch);
         }
@@ -292,7 +294,9 @@ impl Store {
             .ok_or(StoreError::NotFound)?;
         if session.kind != SessionKind::Agent
             || expected_resume_ref.provider != replacement.provider
-            || !provider_matches_agent(replacement.provider, session.process.agent_id.as_deref())
+            || !replacement
+                .provider
+                .matches_agent(session.process.agent_id.as_deref())
         {
             return Err(StoreError::ResumeProviderMismatch);
         }
@@ -331,10 +335,9 @@ impl Store {
             .find(|value| value.id == session_id)
             .ok_or(StoreError::NotFound)?;
         if session.kind != SessionKind::Agent
-            || !provider_matches_agent(
-                expected_resume_ref.provider,
-                session.process.agent_id.as_deref(),
-            )
+            || !expected_resume_ref
+                .provider
+                .matches_agent(session.process.agent_id.as_deref())
             || session.lifecycle_state != "running"
             || session.runtime_epoch != runtime_epoch
             || session.resume_ref.as_ref() != Some(expected_resume_ref)
@@ -960,10 +963,9 @@ impl Store {
                     session.resume_failure = Some(ResumeFailureReason::InvalidResumeRef);
                 }
                 Some(value)
-                    if !provider_matches_agent(
-                        value.provider,
-                        session.process.agent_id.as_deref(),
-                    ) =>
+                    if !value
+                        .provider
+                        .matches_agent(session.process.agent_id.as_deref()) =>
                 {
                     session.lifecycle_state = "resumeFailed".into();
                     session.resume_failure = Some(ResumeFailureReason::ProviderMismatch);

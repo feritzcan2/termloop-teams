@@ -274,10 +274,9 @@ impl Store {
                 .as_ref()
                 .is_some_and(|value| value.validate())
             && resume_ref.validate()
-            && crate::migration::provider_matches_agent(
-                resume_ref.provider,
-                session.process.agent_id.as_deref(),
-            )
+            && resume_ref
+                .provider
+                .matches_agent(session.process.agent_id.as_deref())
             && task.project_id == operation.project_id
             && task.archived_at_epoch_ms.is_none()
             && task.worktree_generation == operation.target_worktree_generation

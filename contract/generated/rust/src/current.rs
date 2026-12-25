@@ -268,10 +268,10 @@ fn contract_pattern_matches(pattern: &str, text: &str) -> bool {
 }
 
 pub const CONTRACT_IDENTITY: &str =
-    "sha256:632a16264276984268bbb8284ed04a97c885d2f5354c12b3267c8d6a7887eb8b";
-pub const CONTRACT_MAJOR: u32 = 2;
+    "sha256:e3192a3517e46efdd384e1ec19c369aa6fdf733d0d7d2d4f3d4c83cdc9a4e24c";
+pub const CONTRACT_MAJOR: u32 = 3;
 pub const CONTRACT_REVISION: &str =
-    "sha256:de11ef0086c3d4f00a6cebf27dec2c3fae1b450704ef4fe05ee75cd44edb0616";
+    "sha256:18dff2c9d32a6cd27fbd8ac535c8356215e709dcd07d989ed9dd9951fa63591a";
 pub const ACCESS_PROTOCOL_IDENTITY: &str =
     "sha256:9dcd6794425b25e3f7740fda8a5e7607bcb5716962bcf5f234f4d0a8a8933beb";
 pub const METHODS: &[&str] = &[
@@ -279,8 +279,6 @@ pub const METHODS: &[&str] = &[
     "system.capabilities",
     "system.ping",
     "system.connectionIdentity",
-    "system.defaultProjectsRoot",
-    "system.browseDirectory",
     "attachment.beginUpload",
     "system.shutdown",
     "system.keepAwake.get",
@@ -1029,46 +1027,6 @@ pub enum ErrorCode {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct EmptyParams {}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct DefaultProjectsRootResult {
-    pub path: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct DirectoryBrowseParams {
-    pub path: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum DirectoryEntryKind {
-    #[serde(rename = "directory")]
-    Directory,
-    #[serde(rename = "symlinkDirectory")]
-    SymlinkDirectory,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct DirectoryEntryDto {
-    pub name: String,
-    pub path: String,
-    pub kind: DirectoryEntryKind,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct DirectoryBrowseResult {
-    pub path: String,
-    #[serde(
-        rename = "parentPath",
-        deserialize_with = "deserialize_required_nullable"
-    )]
-    pub parent_path: Option<String>,
-    pub entries: Vec<DirectoryEntryDto>,
-}
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -15722,10 +15680,6 @@ pub type SystemVersionParams = EmptyParams;
 pub type SystemCapabilitiesParams = EmptyParams;
 pub type SystemPingParams = EmptyParams;
 pub type SystemConnectionIdentityParams = EmptyParams;
-pub type SystemDefaultProjectsRootParams = EmptyParams;
-pub type SystemDefaultProjectsRootResult = DefaultProjectsRootResult;
-pub type SystemBrowseDirectoryParams = DirectoryBrowseParams;
-pub type SystemBrowseDirectoryResult = DirectoryBrowseResult;
 pub type SystemShutdownParams = EmptyParams;
 pub type SystemKeepAwakeGetParams = EmptyParams;
 pub type SystemKeepAwakeGetResult = KeepAwakeStatusResult;
@@ -16588,8 +16542,6 @@ fn validate_method(value: &Value) -> bool {
             "system.capabilities",
             "system.ping",
             "system.connectionIdentity",
-            "system.defaultProjectsRoot",
-            "system.browseDirectory",
             "attachment.beginUpload",
             "system.shutdown",
             "system.keepAwake.get",
@@ -16990,117 +16942,6 @@ fn validate_error_code(value: &Value) -> bool {
 )]
 fn validate_empty_params(value: &Value) -> bool {
     value.as_object().is_some_and(|object| object.is_empty())
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_default_projects_root_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("path").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 4096)
-        }) && object.keys().all(|key| ["path"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_directory_browse_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("path").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 4096)
-        }) && object.keys().all(|key| ["path"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_directory_entry_kind(value: &Value) -> bool {
-    value
-        .as_str()
-        .is_some_and(|text| ["directory", "symlinkDirectory"].contains(&text))
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_directory_entry_dto(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("name").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 1024)
-        }) && object.get("path").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 4096)
-        }) && object
-            .get("kind")
-            .is_some_and(|field| validate_directory_entry_kind(field))
-            && object
-                .keys()
-                .all(|key| ["name", "path", "kind"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_directory_browse_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("path").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 4096)
-        }) && object.get("parentPath").is_some_and(|field| {
-            (field
-                .as_str()
-                .is_some_and(|text| text.chars().count() <= 4096)
-                || field.is_null())
-        }) && object.get("entries").is_some_and(|field| {
-            field.as_array().is_some_and(|items| {
-                items.len() <= 10000 && items.iter().all(|item| validate_directory_entry_dto(item))
-            })
-        }) && object
-            .keys()
-            .all(|key| ["path", "parentPath", "entries"].contains(&key.as_str()))
-    })
 }
 
 #[allow(
@@ -57276,14 +57117,6 @@ pub fn validate_method_params(method: &str, params: &Value) -> bool {
             serde_json::from_value::<SystemConnectionIdentityParams>(params.clone()).is_ok()
                 && validate_empty_params(params)
         }
-        "system.defaultProjectsRoot" => {
-            serde_json::from_value::<SystemDefaultProjectsRootParams>(params.clone()).is_ok()
-                && validate_empty_params(params)
-        }
-        "system.browseDirectory" => {
-            serde_json::from_value::<SystemBrowseDirectoryParams>(params.clone()).is_ok()
-                && validate_directory_browse_params(params)
-        }
         "attachment.beginUpload" => {
             serde_json::from_value::<AttachmentBeginUploadParams>(params.clone()).is_ok()
                 && validate_attachment_begin_upload_params(params)
@@ -58534,14 +58367,6 @@ pub fn validate_method_result(method: &str, result: &Value) -> bool {
         "system.connectionIdentity" => {
             serde_json::from_value::<SystemConnectionIdentityResult>(result.clone()).is_ok()
                 && validate_system_connection_identity_result(result)
-        }
-        "system.defaultProjectsRoot" => {
-            serde_json::from_value::<SystemDefaultProjectsRootResult>(result.clone()).is_ok()
-                && validate_default_projects_root_result(result)
-        }
-        "system.browseDirectory" => {
-            serde_json::from_value::<SystemBrowseDirectoryResult>(result.clone()).is_ok()
-                && validate_directory_browse_result(result)
         }
         "attachment.beginUpload" => {
             serde_json::from_value::<AttachmentBeginUploadResult>(result.clone()).is_ok()

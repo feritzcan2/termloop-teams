@@ -43,36 +43,6 @@ fn open_store(label: &str) -> (std::path::PathBuf, CoreWriteAuthority, Store) {
 }
 
 #[test]
-fn schema_31_migrates_to_empty_run_current_state() {
-    let path = std::env::temp_dir().join(format!(
-        "termloop-store-run-migration-{}-{}.json",
-        std::process::id(),
-        termloop_platform::current_epoch_ms()
-    ));
-    std::fs::write(
-        &path,
-        serde_json::to_vec(&serde_json::json!({
-            "schema_version": 31,
-            "revision": 4,
-            "projects": [],
-            "sessions": []
-        }))
-        .unwrap(),
-    )
-    .unwrap();
-
-    let store = Store::open(&path).unwrap();
-    assert!(store.run_configurations().is_empty());
-    assert!(store.run_setup_marks().is_empty());
-    let persisted: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-    assert_eq!(persisted["schema_version"], CURRENT_SCHEMA_VERSION);
-    assert_eq!(persisted["run_configurations"], serde_json::json!([]));
-    assert_eq!(persisted["run_setup_marks"], serde_json::json!([]));
-    let _ = std::fs::remove_file(path);
-}
-
-#[test]
 fn run_configuration_crud_requires_project_revision_and_bounds() {
     let (path, authority, mut store) = open_store("crud");
     store

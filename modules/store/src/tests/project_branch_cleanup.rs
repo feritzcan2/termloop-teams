@@ -92,34 +92,7 @@ fn project_deletion_restores_branch_sets_on_failed_commit() {
 }
 
 #[test]
-fn schema_62_repairs_only_branch_sets_for_deleted_tasks() {
-    let (store, _) = fixture();
-    let mut legacy = serde_json::to_value(&store.state).unwrap();
-    legacy["schema_version"] = json!(62);
-    legacy["projects"].as_array_mut().unwrap().remove(0);
-    legacy["tasks"].as_array_mut().unwrap().remove(0);
-    std::fs::write(&store.path, serde_json::to_vec(&legacy).unwrap()).unwrap();
-
-    let mut expected = legacy;
-    expected["schema_version"] = json!(CURRENT_SCHEMA_VERSION);
-    expected["task_branch_sets"]
-        .as_array_mut()
-        .unwrap()
-        .remove(0);
-    let reopened = Store::open(&store.path).unwrap();
-    assert_eq!(serde_json::to_value(&reopened.state).unwrap(), expected);
-    let bytes = std::fs::read(&store.path).unwrap();
-    assert_eq!(
-        serde_json::from_slice::<serde_json::Value>(&bytes).unwrap(),
-        expected
-    );
-    assert!(Store::open(&store.path).is_ok());
-    assert_eq!(std::fs::read(&store.path).unwrap(), bytes);
-    std::fs::remove_file(&store.path).unwrap();
-}
-
-#[test]
-fn branch_set_migration_rejects_invalid_surviving_records_without_writing() {
+fn loading_rejects_invalid_branch_sets_without_writing() {
     let (store, _) = fixture();
     for invalid in [
         "duplicate",
@@ -128,9 +101,6 @@ fn branch_set_migration_rejects_invalid_surviving_records_without_writing() {
         "missing-task-id",
     ] {
         let mut legacy = serde_json::to_value(&store.state).unwrap();
-        legacy["schema_version"] = json!(62);
-        legacy["projects"].as_array_mut().unwrap().remove(0);
-        legacy["tasks"].as_array_mut().unwrap().remove(0);
         match invalid {
             "duplicate" => {
                 let duplicate = legacy["task_branch_sets"][1].clone();

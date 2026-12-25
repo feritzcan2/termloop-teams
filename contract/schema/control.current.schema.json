@@ -3,7 +3,7 @@
   "$id": "https://termloop.dev/schema/control.current.schema.json",
   "title": "TermLoop current control protocol",
   "type": "object",
-  "x-contract-major": 2,
+  "x-contract-major": 3,
   "x-capability-scopes": {
     "control.readOnly": [
       "system.version",
@@ -97,22 +97,6 @@
       },
       "result": {
         "$ref": "#/$defs/systemConnectionIdentityResult"
-      }
-    },
-    "system.defaultProjectsRoot": {
-      "params": {
-        "$ref": "#/$defs/emptyParams"
-      },
-      "result": {
-        "$ref": "#/$defs/defaultProjectsRootResult"
-      }
-    },
-    "system.browseDirectory": {
-      "params": {
-        "$ref": "#/$defs/directoryBrowseParams"
-      },
-      "result": {
-        "$ref": "#/$defs/directoryBrowseResult"
       }
     },
     "attachment.beginUpload": {
@@ -2789,8 +2773,6 @@
         "system.capabilities",
         "system.ping",
         "system.connectionIdentity",
-        "system.defaultProjectsRoot",
-        "system.browseDirectory",
         "attachment.beginUpload",
         "system.shutdown",
         "system.keepAwake.get",
@@ -3156,60 +3138,6 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {}
-    },
-    "defaultProjectsRootResult": {
-      "x-codegen": true,
-      "x-codegen-name": "DefaultProjectsRootResult",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["path"],
-      "properties": {
-        "path": { "type": "string", "minLength": 1, "maxLength": 4096 }
-      }
-    },
-    "directoryBrowseParams": {
-      "x-codegen": true,
-      "x-codegen-name": "DirectoryBrowseParams",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["path"],
-      "properties": {
-        "path": { "type": "string", "minLength": 1, "maxLength": 4096 }
-      }
-    },
-    "directoryEntryKind": {
-      "x-codegen": true,
-      "x-codegen-name": "DirectoryEntryKind",
-      "type": "string",
-      "enum": ["directory", "symlinkDirectory"]
-    },
-    "directoryEntryDto": {
-      "x-codegen": true,
-      "x-codegen-name": "DirectoryEntryDto",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["name", "path", "kind"],
-      "properties": {
-        "name": { "type": "string", "minLength": 1, "maxLength": 1024 },
-        "path": { "type": "string", "minLength": 1, "maxLength": 4096 },
-        "kind": { "$ref": "#/$defs/directoryEntryKind" }
-      }
-    },
-    "directoryBrowseResult": {
-      "x-codegen": true,
-      "x-codegen-name": "DirectoryBrowseResult",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["path", "parentPath", "entries"],
-      "properties": {
-        "path": { "type": "string", "minLength": 1, "maxLength": 4096 },
-        "parentPath": { "type": ["string", "null"], "maxLength": 4096 },
-        "entries": {
-          "type": "array",
-          "maxItems": 10000,
-          "items": { "$ref": "#/$defs/directoryEntryDto" }
-        }
-      }
     },
     "attachmentBeginUploadParams": {
       "x-codegen": true,

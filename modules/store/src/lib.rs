@@ -1,10 +1,10 @@
 #![forbid(unsafe_code)]
 
 mod journal;
-mod migration;
 mod provider_cache;
 mod records;
 mod run_history;
+mod snapshot;
 pub use run_history::ProjectRunHistory;
 
 pub use records::{
@@ -19,7 +19,7 @@ pub use provider_cache::{
     CachedPullRequest, ProviderCacheFailure, ProviderCacheHandle, ProviderCacheRow,
 };
 
-use migration::decode_and_migrate_state;
+use snapshot::decode_state;
 
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -38,50 +38,7 @@ use termloop_domain::{
     WorktreeStaleResolutionOperation, WorktreeStaleResolutionReceipt,
 };
 
-// Schema 20 was independently assigned to Ask-To continuation and IssueLink
-// sidecars before the branches met; 21 was already written by the Ask-To
-// no-expiry migration. Version 22 is the first integrated current schema.
-// Version 32 was then independently assigned twice in the same way — once to
-// run configurations and setup marks, once to the per-Project delivery
-// Playbook — so 33 is the version that means both, and a state file written
-// as 32 by either branch migrates into it. Version 34 retires Playbook rules
-// and adds per-Task step verdicts. Version 35 adds the explicit persistent
-// assistant permission selection. Version 36 repairs orphaned assistant
-// conversation-readiness sidecars left by early descriptor cleanup. Version
-// 37 added bounded Routine action candidates. Version 38 restores the Worker
-// boundary: factual findings are pending Steward review, and each Routine has
-// separate Worker-check and Steward-response instructions. Version 39 adds the
-// 30-day current Deleted Agent recycle bin. Version 40 adds bounded immutable
-// user-configuration versions; it does not retain execution or Task history.
-// Version 41 separates the active snapshot pointer from immutable versions so
-// moving between existing versions does not append synthetic history. Version
-// 42 adds Jira Task Sources. Version 43 moves provider-neutral Task automation
-// from each source to one Project sidecar. Version 44 adds the source-owned
-// active-Task WIP limit for automatic import. Version 45 adds explicit Task
-// automation launch options. Version 46 adds the permission selection.
-// Version 47 adds the managed Task branch/worktree prefix. Version 48 adds the
-// bounded current set of branches observed in each managed Task worktree.
-// Version 49 adds the selected remote base ref to Project Task automation.
-// Version 50 removes the retired Routine provider kind from durable state.
-// Version 51 removes persistent Workers and binds Routine execution directly
-// to the Project Steward. Version 52 adds personal agent profiles and pinned
-// current Session instructions. Version 53 permits user overrides of built-in
-// agent profiles in the same bounded library. Versions 51 through 55 were also
-// independently used by the workflow branch for configurations, executions,
-// sidebar results, parallel review routing, and fresh-helper launch selections.
-// Version 54 adds the current Agent Creator Session target.
-// Version 57 is the first integrated state containing all three feature families.
-// Version 58 centralizes Session mutation completion and activation. Version 59
-// adds optional Agent Library profile references to workflow helper steps.
-// Version 60 adds an optional workflow selection to Project Task automation.
-// Version 61 removes orphan conversation readiness left by archived Task deletion.
-// Version 63 removes orphan branch sets left by Project deletion.
-// Version 64 adds bounded, user-requested Playbook fork evaluation receipts.
-// Version 65 adds close-parked Agent sidecars for Tasks closed with a checkout.
-// Version 66 adds the native fork source Session ID to Session descriptors.
-// Version 67 marks Agents whose provider ended without an explicit stop for
-// automatic resume on the next daemon start.
-// Version 68 is the standalone Teams schema, with the same shape as 67.
+// First standalone Teams snapshot format.
 const CURRENT_SCHEMA_VERSION: u32 = 68;
 
 pub struct CoreWriteAuthority {
@@ -154,10 +111,6 @@ struct CurrentState {
     /// one up, so state without any serializes exactly as before.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     project_run_environments: Vec<termloop_domain::ProjectRunEnvironment>,
-    /// Their networks were chosen since runs can use the internet. Omitted
-    /// until one is saved, so earlier state stays as it was.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    runs_know_the_internet: bool,
     /// Omitted until an admin chose any, so earlier state stays as it was.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     shared_run_limits: Option<termloop_domain::SharedRunLimits>,
@@ -335,7 +288,6 @@ impl Default for CurrentState {
             pull_request_verdict_publications: vec![],
             project_task_automation_configurations: vec![],
             project_run_environments: vec![],
-            runs_know_the_internet: false,
             shared_run_limits: None,
             environment_setups: vec![],
             step_helps: vec![],
@@ -500,8 +452,8 @@ pub struct ProvisioningCommit {
 impl Store {
     pub fn open(path: impl Into<PathBuf>) -> Result<Self, StoreError> {
         let path = path.into();
-        let (state, migrated) = if path.exists() {
-            decode_and_migrate_state(&fs::read(&path).map_err(io_error)?)?
+        let (state, repaired) = if path.exists() {
+            decode_state(&fs::read(&path).map_err(io_error)?)?
         } else if let Some(recovered) = recover_interrupted_replace(&path)? {
             // Persist the recovered state under the real name right away.
             (recovered, true)
@@ -520,7 +472,7 @@ impl Store {
             run_history,
             in_transaction: false,
         };
-        if migrated {
+        if repaired {
             store.persist()?;
         }
         Ok(store)
@@ -689,7 +641,7 @@ fn recover_interrupted_replace(path: &Path) -> Result<Option<CurrentState>, Stor
         let Ok(bytes) = fs::read(&leftover) else {
             continue;
         };
-        let Ok((state, _)) = decode_and_migrate_state(&bytes) else {
+        let Ok((state, _)) = decode_state(&bytes) else {
             continue;
         };
         if newest

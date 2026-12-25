@@ -174,47 +174,10 @@ fn archived_task_deletion_restores_session_sidecars_on_failed_commit() {
 }
 
 #[test]
-fn schema_60_repairs_readiness_left_by_archived_task_deletion() {
-    let (store, _) = archived_task_fixture();
-    let mut legacy = serde_json::to_value(&store.state).unwrap();
-    legacy["schema_version"] = json!(60);
-    legacy["tasks"] = json!([]);
-    legacy["task_archive_suspensions"] = json!([]);
-    legacy["sessions"]
-        .as_array_mut()
-        .unwrap()
-        .retain(|row| row["id"] != "archived-agent");
-    std::fs::write(&store.path, serde_json::to_vec(&legacy).unwrap()).unwrap();
-
-    let reopened = Store::open(&store.path).unwrap();
-    assert_eq!(
-        reopened.agent_conversation_readiness("archived-agent"),
-        None
-    );
-    assert_eq!(
-        reopened.agent_conversation_readiness("surviving-agent"),
-        store.agent_conversation_readiness("surviving-agent")
-    );
-    let persisted: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(&store.path).unwrap()).unwrap();
-    assert_eq!(persisted["schema_version"], CURRENT_SCHEMA_VERSION);
-    assert_eq!(
-        persisted["agent_conversation_readiness"]
-            .as_array()
-            .unwrap()
-            .len(),
-        1
-    );
-    assert!(Store::open(&store.path).is_ok());
-    std::fs::remove_file(&store.path).unwrap();
-}
-
-#[test]
-fn readiness_migration_does_not_hide_missing_or_duplicate_live_records() {
+fn loading_rejects_missing_or_duplicate_live_records() {
     let (store, _) = archived_task_fixture();
     for duplicate in [false, true] {
         let mut legacy = serde_json::to_value(&store.state).unwrap();
-        legacy["schema_version"] = json!(60);
         let rows = legacy["agent_conversation_readiness"]
             .as_array_mut()
             .unwrap();

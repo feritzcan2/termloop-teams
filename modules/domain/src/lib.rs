@@ -1327,6 +1327,18 @@ pub enum ResumeProvider {
     Unknown,
 }
 
+impl ResumeProvider {
+    pub fn matches_agent(self, agent_id: Option<&str>) -> bool {
+        matches!(
+            (self, agent_id),
+            (ResumeProvider::Claude, Some("claude"))
+                | (ResumeProvider::Codex, Some("codex"))
+                | (ResumeProvider::Gemini, Some("gemini"))
+                | (ResumeProvider::Opencode, Some("opencode"))
+        )
+    }
+}
+
 impl std::fmt::Debug for ResumeProvider {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter.write_str(match self {
@@ -1897,6 +1909,21 @@ mod tests {
             PathComparisonKey::from_normalized_parts(vec![1], vec![vec![]]),
             Err(PathComparisonKeyError::EmptySegment)
         );
+    }
+
+    #[test]
+    fn session_resume_requires_a_known_matching_agent() {
+        for (provider, id) in [
+            (ResumeProvider::Claude, "claude"),
+            (ResumeProvider::Codex, "codex"),
+            (ResumeProvider::Opencode, "opencode"),
+            (ResumeProvider::Gemini, "gemini"),
+        ] {
+            assert!(provider.matches_agent(Some(id)));
+            assert!(!provider.matches_agent(None));
+            assert!(!ResumeProvider::Unknown.matches_agent(Some(id)));
+        }
+        assert!(!ResumeProvider::Codex.matches_agent(Some("claude")));
     }
 
     #[test]

@@ -143,23 +143,6 @@ fn evaluation_retention_evicts_oldest_finished_receipt_and_preserves_in_progress
 }
 
 #[test]
-fn version_63_migrates_to_empty_evaluation_history() {
-    let (path, store, _) = fixture("migration");
-    drop(store);
-    let mut old: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-    old["schema_version"] = json!(63);
-    old.as_object_mut().unwrap().remove("playbook_evaluations");
-    std::fs::write(&path, serde_json::to_vec(&old).unwrap()).unwrap();
-    let reopened = Store::open(&path).unwrap();
-    assert!(reopened.playbook_evaluations().is_empty());
-    let persisted: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-    assert_eq!(persisted["schema_version"], CURRENT_SCHEMA_VERSION);
-    std::fs::remove_file(path).unwrap();
-}
-
-#[test]
 fn a_fresh_evaluator_has_no_source_agent_and_a_half_named_source_is_rejected() {
     let (path, mut store, authority) = fixture("fresh");
     let mut fresh = evaluation("fresh", 1);

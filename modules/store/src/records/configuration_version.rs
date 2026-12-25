@@ -269,52 +269,6 @@ fn playbook_target() -> ImproverSessionTarget {
     }
 }
 
-pub(crate) fn initialize_configuration_versions(state: &mut CurrentState) {
-    if !state.configuration_versions.is_empty() {
-        return;
-    }
-    let steward = state.steward_configurations.clone();
-    let routines = state.tracker_configurations.clone();
-    let playbooks = state.playbook_configurations.clone();
-    let runs = state.run_configurations.clone();
-    for configuration in &steward {
-        record_steward_version(state, configuration, None, "Initial configuration");
-    }
-    for configuration in &routines {
-        record_routine_version(state, configuration, None, "Initial configuration");
-    }
-    for configuration in &playbooks {
-        record_playbook_version(state, configuration, None, "Initial configuration");
-    }
-    for configuration in &runs {
-        record_run_configuration_version(state, configuration, None, "Initial configuration");
-    }
-}
-
-pub(crate) fn initialize_configuration_version_selections(state: &mut CurrentState) {
-    state.configuration_version_selections.clear();
-    let versions = state.configuration_versions.clone();
-    for version in versions {
-        let newest = state
-            .configuration_versions
-            .iter()
-            .filter(|candidate| {
-                candidate.project_id == version.project_id && candidate.target == version.target
-            })
-            .max_by_key(|candidate| candidate.sequence);
-        if newest.is_some_and(|candidate| candidate.id == version.id) {
-            set_active_version(state, &version.project_id, version.target, &version.id);
-        }
-    }
-    let selections = std::mem::take(&mut state.configuration_version_selections);
-    state.configuration_versions.retain(|version| {
-        selections
-            .iter()
-            .any(|selection| selection.version_id == version.id)
-    });
-    state.configuration_version_selections = selections;
-}
-
 pub(crate) fn record_steward_version(
     state: &mut CurrentState,
     configuration: &StewardConfiguration,

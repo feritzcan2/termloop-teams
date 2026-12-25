@@ -952,40 +952,6 @@ async fn dispatch_inner(
             )
             .and_then(|identity| serde_json::to_value(identity).map_err(|error| error.to_string()))
             .map_err(termloop_core::CoreError::Terminal),
-            "system.defaultProjectsRoot" => {
-                match tokio::task::spawn_blocking(termloop_platform::default_projects_root).await {
-                    Ok(result) => result
-                        .map(|path| json!({ "path": path }))
-                        .map_err(|error| termloop_core::CoreError::Terminal(error.to_string())),
-                    Err(error) => Err(termloop_core::CoreError::Terminal(error.to_string())),
-                }
-            }
-            "system.browseDirectory" => {
-                let params =
-                    serde_json::from_value::<protocol::DirectoryBrowseParams>(request.params)
-                        .expect("validated directory browse params");
-                match tokio::task::spawn_blocking(move || {
-                    termloop_platform::browse_directory(std::path::Path::new(&params.path))
-                })
-                .await
-                {
-                    Ok(result) => result
-                        .map(|directory| json!({
-                            "path": directory.path,
-                            "parentPath": directory.parent_path,
-                            "entries": directory.entries.into_iter().map(|entry| json!({
-                                "name": entry.name,
-                                "path": entry.path,
-                                "kind": match entry.kind {
-                                    termloop_platform::BrowsedDirectoryKind::Directory => "directory",
-                                    termloop_platform::BrowsedDirectoryKind::SymlinkDirectory => "symlinkDirectory",
-                                },
-                            })).collect::<Vec<_>>(),
-                        }))
-                        .map_err(|error| termloop_core::CoreError::Terminal(error.to_string())),
-                    Err(error) => Err(termloop_core::CoreError::Terminal(error.to_string())),
-                }
-            }
             "attachment.beginUpload" => {
                 let params =
                     serde_json::from_value::<protocol::AttachmentBeginUploadParams>(request.params)

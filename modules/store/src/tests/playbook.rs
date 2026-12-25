@@ -384,49 +384,6 @@ fn steward_brief_update_is_document_cas_replace_only() {
 }
 
 #[test]
-fn schema_31_migration_defaults_playbooks_and_task_steward_briefs() {
-    let path = std::env::temp_dir().join(format!(
-        "termloop-store-playbook-migration-{}-{}.json",
-        std::process::id(),
-        uuid::Uuid::new_v4()
-    ));
-    std::fs::write(
-        &path,
-        serde_json::to_vec(&json!({
-            "schema_version": 31,
-            "revision": 2,
-            "projects": [{"id":"project-1","name":"Demo","folder_path":"/tmp/demo"}],
-            "tasks": [{
-                "id": "task-1",
-                "project_id": "project-1",
-                "title": "Task",
-                "brief": null,
-                "status": "open",
-                "archived_at_epoch_ms": null,
-                "branch": null,
-                "worktree": null,
-                "worktree_generation": 0,
-                "rank": 0,
-                "created_at_epoch_ms": 1,
-                "updated_at_epoch_ms": 1
-            }],
-            "sessions": []
-        }))
-        .unwrap(),
-    )
-    .unwrap();
-
-    let store = Store::open(&path).unwrap();
-    assert!(store.playbook_configurations().is_empty());
-    assert_eq!(store.tasks()[0].steward_brief_markdown, "");
-    assert_eq!(store.tasks()[0].steward_brief_revision, 1);
-    let persisted: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-    assert_eq!(persisted["schema_version"], CURRENT_SCHEMA_VERSION);
-    let _ = std::fs::remove_file(path);
-}
-
-#[test]
 fn playbook_step_must_name_a_routine_in_its_own_project() {
     let (path, mut store) = temp_store("step-routine");
     let authority = issue_core_write_authority_for_composition();
@@ -1256,72 +1213,6 @@ fn switching_the_pipeline_drops_answers_to_questions_it_does_not_ask() {
         .unwrap();
     assert!(store.playbook_step_progress().is_empty());
     let _ = std::fs::remove_file(&path);
-}
-
-#[test]
-fn schema_33_migration_retires_playbook_rules() {
-    let path = std::env::temp_dir().join(format!(
-        "termloop-store-playbook-rules-{}-{}.json",
-        std::process::id(),
-        uuid::Uuid::new_v4()
-    ));
-    std::fs::write(
-        &path,
-        serde_json::to_vec(&json!({
-            "schema_version": 33,
-            "revision": 4,
-            "projects": [{"id":"project-1","name":"Demo","folder_path":"/tmp/demo"}],
-            "sessions": [],
-            "worker_configurations": [{
-                "id": "worker-1", "projectId": "project-1", "name": "Worker 1",
-                "agentId": "claude", "model": "default", "reasoning": "default",
-                "enabled": true, "pingIntervalSeconds": 60, "workerPrompt": "",
-                "systemPrompt": "", "executorSessionId": null, "generation": 1,
-                "updatedAtEpochMs": 1
-            }],
-            "tracker_configurations": [{
-                "id": "routine-pr", "projectId": "project-1", "kind": "ciPr",
-                "triggerMode": "onDemand", "name": "PR checker",
-                "prompt": "Look at the pull request.", "workerId": "worker-1",
-                "enabled": false, "scheduleIntervalSeconds": 300, "generation": 1,
-                "contextMarkdown": "", "contextRevision": 1, "recentSourceKeys": [],
-                "relatedTaskIds": [], "lastSuccessfulReportAtEpochMs": null,
-                "updatedAtEpochMs": 1
-            }],
-            "playbook_configurations": [{
-                "projectId": "project-1", "revision": 3,
-                "activePipelineName": "Ship to production",
-                "milestones": [{
-                    "id": "pr-approved", "title": "Is the PR approved?", "gate": "automatic",
-                    "routineId": "routine-pr", "retryDelaySeconds": 600,
-                    "condition": "", "approver": null
-                }],
-                "savedPipelines": [],
-                "rules": [{
-                    "id": "deploy-watch", "title": "Deploy watch", "sensorKind": "delivery",
-                    "condition": "", "instruction": "Tell the user.", "autonomy": "report"
-                }],
-                "updatedAtEpochMs": 1
-            }]
-        }))
-        .unwrap(),
-    )
-    .unwrap();
-
-    let store = Store::open(&path).unwrap();
-    assert_eq!(store.playbook_configurations().len(), 1);
-    assert_eq!(store.playbook_configurations()[0].milestones.len(), 1);
-    // Nobody starts partway along the pipeline: the walk begins empty.
-    assert!(store.playbook_step_progress().is_empty());
-    let persisted: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-    assert_eq!(persisted["schema_version"], CURRENT_SCHEMA_VERSION);
-    assert!(
-        persisted["playbook_configurations"][0]
-            .get("rules")
-            .is_none()
-    );
-    let _ = std::fs::remove_file(path);
 }
 
 #[test]

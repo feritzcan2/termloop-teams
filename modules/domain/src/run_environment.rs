@@ -193,23 +193,6 @@ impl ProjectRunEnvironment {
         self.disk_mb.unwrap_or(RUN_DISK_DEFAULT_MB)
     }
 
-    /// What was kept before runs could use the internet: no network was what
-    /// nobody had chosen, and the server itself chose a setup's hosts.
-    pub fn open_to_the_internet(&mut self) {
-        // Such an image is one that a setup of this server made.
-        let own_list = self.source.is_some() || self.image.starts_with("termloop-env/");
-        if self.network == RunNetwork::None {
-            self.network = RunNetwork::Internet;
-        }
-        match self.effective_warm_up_network() {
-            RunNetwork::None => {}
-            RunNetwork::AllowList if own_list => {}
-            _ => return,
-        }
-        self.warm_up_network = Some(RunNetwork::Internet);
-        self.warm_up_allowed_hosts = None;
-    }
-
     pub fn effective_warm_up_network(&self) -> RunNetwork {
         self.warm_up_network.unwrap_or_default()
     }

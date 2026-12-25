@@ -120,11 +120,6 @@ fn a_project_without_teams_features_also_uses_schema_68() {
     // Opening it writes nothing.
     Store::open(&path).unwrap();
     assert_eq!(fs::read(&path).unwrap(), bytes);
-    let mut previous = written(&path);
-    previous["schema_version"] = json!(67);
-    fs::write(&path, serde_json::to_vec(&previous).unwrap()).unwrap();
-    Store::open(&path).unwrap();
-    assert_eq!(fs::read(&path).unwrap(), bytes);
     fs::remove_file(path).unwrap();
 }
 
@@ -274,7 +269,7 @@ const TEAMS_CHANGES: &[(&str, Change)] = &[
 ];
 
 #[test]
-fn teams_data_is_written_where_an_older_daemon_refuses_it_and_loads_from_both_versions() {
+fn teams_records_round_trip_in_the_current_schema() {
     for (name, change) in TEAMS_CHANGES {
         let (path, mut store) = sample_store("schema-teams");
         let before = store.state.clone();
@@ -288,15 +283,7 @@ fn teams_data_is_written_where_an_older_daemon_refuses_it_and_loads_from_both_ve
         let reopened = Store::open(&path).unwrap();
         assert_eq!(written(&path), teams, "{name}");
         assert_eq!(serde_json::to_value(&reopened.state).unwrap(), teams);
-        drop(reopened);
-
-        // Written by a build from before there was a 68.
-        let mut unmarked = teams.clone();
-        unmarked["schema_version"] = json!(67);
-        fs::write(&path, serde_json::to_vec(&unmarked).unwrap()).unwrap();
-        let mut store = Store::open(&path).unwrap();
-        assert_eq!(written(&path), teams, "{name}");
-
+        let mut store = reopened;
         // Removing Teams records must never downgrade the schema.
         store.state = before;
         store.persist().unwrap();
@@ -310,31 +297,18 @@ fn teams_data_is_written_where_an_older_daemon_refuses_it_and_loads_from_both_ve
 }
 
 #[test]
-fn an_older_schema_with_teams_data_is_migrated_to_the_teams_version() {
-    let (path, mut store) = sample_store("schema-older");
-    store.state.outside_tools.allowed = vec!["mcp__tracker__read".into()];
-    store.persist().unwrap();
-    let teams = written(&path);
-    let mut older = teams.clone();
-    older["schema_version"] = json!(66);
-    fs::write(&path, serde_json::to_vec(&older).unwrap()).unwrap();
-    Store::open(&path).unwrap();
-    assert_eq!(written(&path), teams);
-    fs::remove_file(path).unwrap();
-}
-
-#[test]
-fn a_later_schema_is_refused_and_left_alone() {
-    let (path, store) = sample_store("schema-later");
+fn unsupported_snapshots_are_never_rewritten() {
+    let (path, store) = sample_store("unsupported");
     drop(store);
-    let mut later = written(&path);
-    later["schema_version"] = json!(CURRENT_SCHEMA_VERSION + 1);
-    let bytes = serde_json::to_vec(&later).unwrap();
-    fs::write(&path, &bytes).unwrap();
-    assert!(matches!(
-        Store::open(&path),
-        Err(StoreError::UnsupportedSchema(69))
-    ));
-    assert_eq!(fs::read(&path).unwrap(), bytes);
+    for version in [0, 1, 57, 66, 67, CURRENT_SCHEMA_VERSION + 1] {
+        let bytes =
+            serde_json::to_vec(&json!({"schema_version": version, "projects":"unknown format"}))
+                .unwrap();
+        fs::write(&path, &bytes).unwrap();
+        assert!(
+            matches!(Store::open(&path), Err(StoreError::UnsupportedSchema(v)) if v == version)
+        );
+        assert_eq!(fs::read(&path).unwrap(), bytes);
+    }
     fs::remove_file(path).unwrap();
 }

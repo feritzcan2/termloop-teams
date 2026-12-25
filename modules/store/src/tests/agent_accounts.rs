@@ -91,31 +91,6 @@ fn account_metadata_is_revision_checked_bounded_and_persists_without_provider_da
 }
 
 #[test]
-fn version_57_migration_seeds_accounts_without_rebinding_legacy_selections() {
-    let mut previous = serde_json::to_value(CurrentState::default()).unwrap();
-    previous["schema_version"] = json!(57);
-    previous.as_object_mut().unwrap().remove("agent_accounts");
-    let (state, migrated) =
-        crate::migration::decode_and_migrate_state(&serde_json::to_vec(&previous).unwrap())
-            .unwrap();
-    assert!(migrated);
-    assert_eq!(state.schema_version, CURRENT_SCHEMA_VERSION);
-    assert_eq!(
-        state.agent_accounts,
-        termloop_domain::default_agent_accounts()
-    );
-    let mut restored = serde_json::to_value(state).unwrap();
-    restored.as_object_mut().unwrap().remove("agent_accounts");
-    restored["schema_version"] = json!(57);
-    assert_eq!(restored, previous);
-    let selection: termloop_domain::AgentLaunchSelection = serde_json::from_value(
-        json!({"model":"default","permission":"default","reasoning":"default"}),
-    )
-    .unwrap();
-    assert_eq!(selection.account_id, None);
-}
-
-#[test]
 fn a_failed_account_commit_restores_the_previous_metadata() {
     let root = std::env::temp_dir().join(format!(
         "termloop-accounts-failure-{}",

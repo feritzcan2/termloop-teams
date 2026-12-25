@@ -3,7 +3,7 @@ use termloop_domain::{
     StewardAgentId, WORKERS_PER_PROJECT_MAX, WorkerConfiguration,
 };
 
-use crate::migration::provider_matches_agent;
+
 
 use super::super::{CoreWriteAuthority, Store, StoreError};
 
@@ -232,7 +232,7 @@ impl Store {
             || session.process.agent_id.as_deref() != Some(agent_id)
             || session.resume_ref.as_ref().is_some_and(|conversation_ref| {
                 !conversation_ref.validate()
-                    || !provider_matches_agent(conversation_ref.provider, Some(agent_id))
+                    || !conversation_ref.provider.matches_agent(Some(agent_id))
             })
         {
             return Err(StoreError::RevisionConflict);

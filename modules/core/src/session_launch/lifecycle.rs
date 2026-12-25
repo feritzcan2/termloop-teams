@@ -1,7 +1,7 @@
 use super::CodexRuntime;
 use crate::{CoreError, CoreRuntime, required_string, store_error, terminal_error};
 use serde_json::{Value, json};
-use termloop_domain::{ResumeFailureReason, ResumeProvider, SessionKind, SessionRecord};
+use termloop_domain::{ResumeFailureReason, SessionKind, SessionRecord};
 
 /// Windows grants console processes a few seconds after session end; every
 /// provider exit caused by it lands well inside this window.
@@ -872,13 +872,9 @@ pub(super) fn manual_agent_resume_available(session: &SessionRecord) -> bool {
     let Some(resume_ref) = session.resume_ref.as_ref().filter(|value| value.validate()) else {
         return false;
     };
-    matches!(
-        (resume_ref.provider, session.process.agent_id.as_deref()),
-        (ResumeProvider::Claude, Some("claude"))
-            | (ResumeProvider::Codex, Some("codex"))
-            | (ResumeProvider::Gemini, Some("gemini"))
-            | (ResumeProvider::Opencode, Some("opencode"))
-    )
+    resume_ref
+        .provider
+        .matches_agent(session.process.agent_id.as_deref())
 }
 
 pub(super) fn resume_failure_retryable(failure: ResumeFailureReason) -> bool {

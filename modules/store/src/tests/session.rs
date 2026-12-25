@@ -742,107 +742,6 @@ fn session_rename_is_current_state_and_survives_reopen() {
 }
 
 #[test]
-fn retired_agent_topic_state_is_removed_without_losing_the_user_name() {
-    let path = std::env::temp_dir().join(format!(
-        "termloop-store-session-name-migration-{}-{}.json",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-    ));
-    std::fs::write(
-        &path,
-        r#"{
-              "schema_version": 1,
-              "revision": 1,
-              "mcp_tool_description_overrides": [{
-                "tool": "session_topic_update",
-                "description": "Retired custom topic description"
-              }],
-              "projects": [],
-              "sessions": [{
-                "id": "legacy-session",
-                "project_id": "project",
-                "name": "User name",
-                "agent_topic": "Retired agent topic",
-                "kind": "Terminal",
-                "process": {
-                  "program": "shell",
-                  "args": [],
-                  "cwd": "/tmp",
-                  "agent_id": null,
-                  "template_ref": null,
-                  "template_version": null
-                },
-                "lifecycle_state": "exited",
-                "runtime_epoch": 1
-              }]
-            }"#,
-    )
-    .unwrap();
-
-    let store = Store::open(&path).unwrap();
-    assert_eq!(store.sessions()[0].name.as_deref(), Some("User name"));
-    assert!(store.mcp_tool_description_overrides().is_empty());
-    let persisted: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-    assert!(persisted["sessions"][0].get("agent_topic").is_none());
-    let _ = std::fs::remove_file(path);
-}
-
-#[test]
-fn existing_state_without_tasks_migrates_to_an_empty_current_collection() {
-    let path = std::env::temp_dir().join(format!(
-        "termloop-store-task-migration-{}-{}.json",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-    ));
-    std::fs::write(
-        &path,
-        r#"{
-              "schema_version": 1,
-              "revision": 0,
-              "projects": [],
-              "sessions": []
-            }"#,
-    )
-    .unwrap();
-    let authority = issue_core_write_authority_for_composition();
-    let mut store = Store::open(&path).unwrap();
-    assert!(store.tasks().is_empty());
-    store
-        .insert_task(
-            &authority,
-            TaskRecord {
-                id: "task-1".into(),
-                project_id: "project-1".into(),
-                title: "Task".into(),
-                brief: None,
-                developer_notes: vec![],
-                status: TaskStatus::Open,
-                archived_at_epoch_ms: None,
-                branch: None,
-                worktree: None,
-                worktree_generation: 0,
-                steward_brief_markdown: String::new(),
-                steward_brief_revision: 1,
-                rank: 0,
-                created_at_epoch_ms: 1,
-                updated_at_epoch_ms: 1,
-            },
-        )
-        .unwrap();
-    drop(store);
-    let reopened = Store::open(&path).unwrap();
-    assert_eq!(reopened.tasks()[0].title, "Task");
-    let _ = std::fs::remove_file(path);
-}
-
-#[test]
 fn marking_an_exited_session_again_does_not_create_a_revision() {
     let path = std::env::temp_dir().join(format!(
         "termloop-store-idempotent-exit-{}-{}.json",
@@ -1030,7 +929,7 @@ fn ask_to_current_request_survives_source_exit_until_descriptor_delete() {
 }
 
 #[test]
-fn fork_source_migrates_from_schema_65_survives_reopen_and_rejects_invalid_descriptors() {
+fn fork_source_survives_reopen_and_rejects_invalid_descriptors() {
     let path = std::env::temp_dir().join(format!(
         "termloop-store-fork-source-{}.json",
         uuid::Uuid::new_v4()
@@ -1042,7 +941,7 @@ fn fork_source_migrates_from_schema_65_survives_reopen_and_rejects_invalid_descr
     std::fs::write(
         &path,
         serde_json::to_vec(&serde_json::json!({
-            "schema_version": 65, "revision": 3,
+            "schema_version": CURRENT_SCHEMA_VERSION, "revision": 3,
             "projects": [{"id": "project", "name": "Demo", "folder_path": "/tmp"}],
             "sessions": [{
                 "id": "source", "project_id": "project", "name": null, "kind": "Agent",
