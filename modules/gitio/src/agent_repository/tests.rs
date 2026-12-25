@@ -37,7 +37,16 @@ impl Fixture {
         fixture.at("work", &["add", "-A"]);
         fixture.at("work", &["commit", "--quiet", "-m", "base"]);
         fixture.at("work", &["branch", "develop"]);
-        fixture.at("", &["init", "--quiet", "--bare", "remote.git"]);
+        fixture.at(
+            "",
+            &[
+                "init",
+                "--quiet",
+                "--bare",
+                "--initial-branch=main",
+                "remote.git",
+            ],
+        );
         fixture.publish();
         fixture
     }
