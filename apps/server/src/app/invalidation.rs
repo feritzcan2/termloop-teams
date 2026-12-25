@@ -287,7 +287,6 @@ fn extend_topic_names(topics: &mut BTreeSet<&'static str>, values: Vec<Projectio
             ProjectionTopic::TaskSource => "taskSource",
             ProjectionTopic::Playbook => "playbook",
             ProjectionTopic::Workflow => "workflow",
-            ProjectionTopic::KeepAwake => "keepAwake",
             ProjectionTopic::Run => "run",
         });
     }
@@ -308,7 +307,6 @@ fn projection_topic(value: &'static str) -> Option<ProjectionTopic> {
         "taskSource" => Some(ProjectionTopic::TaskSource),
         "playbook" => Some(ProjectionTopic::Playbook),
         "workflow" => Some(ProjectionTopic::Workflow),
-        "keepAwake" => Some(ProjectionTopic::KeepAwake),
         "run" => Some(ProjectionTopic::Run),
         _ => None,
     }

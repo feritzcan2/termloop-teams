@@ -29,7 +29,6 @@ termloop-agents = { path = "../agents" }
 termloop-invocation = { path = "../invocation" }
 termloop-terminal = { path = "../terminal" }
 termloop-observability = { path = "../observability" }
-termloop-llm = { path = "../llm" }
 termloop-teams-containers = { path = "../teams-containers" }
 termloop-teams-registry = { path = "../teams-registry" }
 termloop-teams-slack = { path = "../teams-slack" }

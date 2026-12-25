@@ -42,14 +42,12 @@ pub(super) use prompt_improvement::{
 pub(in crate::app) use session::{backfill_agent_activity, reconcile_agent_resumes_after_start};
 pub(super) use session::{
     close_session, fork_agent_session, launch_agent_creator, launch_agent_session,
-    launch_quick_action, launch_run_configuration_improver, launch_workflow_creator,
-    list_deleted_sessions, list_session_history, paste_agent_image, preview_agent_creator,
-    preview_agent_session, preview_quick_action, preview_relocate_agent_session,
+    launch_run_configuration_improver, launch_workflow_creator, list_deleted_sessions,
+    preview_agent_creator, preview_agent_session, preview_relocate_agent_session,
     preview_relocate_agent_to_project, preview_resume_agent_session,
-    preview_run_configuration_improver, preview_session_history_resume, preview_workflow_creator,
-    read_session_conversation, relocate_agent_session, repair_provider_history,
-    restart_agent_session, restore_deleted_session, resume_agent_session, session_history_preview,
-    switch_agent_session_account,
+    preview_run_configuration_improver, preview_workflow_creator, read_session_conversation,
+    relocate_agent_session, repair_provider_history, restart_agent_session,
+    restore_deleted_session, resume_agent_session, switch_agent_session_account,
 };
 pub(in crate::app) use session::{launch_playbook_evaluation_fork, terminate_session};
 pub(in crate::app) use session::{

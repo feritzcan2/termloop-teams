@@ -48,8 +48,8 @@ impl Fixture {
         let child = Command::new(env!("CARGO_BIN_EXE_termloop-server"))
             .env("PATH", path)
             .env_remove("AZURE_DEVOPS_EXT_PAT")
-            .env("TERMLOOP_STATE_DIR", self.directory.join("state"))
-            .env("TERMLOOP_RUNTIME_DIR", self.directory.join("runtime"))
+            .env("TERMLOOP_TEAMS_STATE_DIR", self.directory.join("state"))
+            .env("TERMLOOP_TEAMS_RUNTIME_DIR", self.directory.join("runtime"))
             .env(
                 "DBUS_SESSION_BUS_ADDRESS",
                 format!("unix:path={}/no-session-bus", self.directory.display()),

@@ -27,10 +27,6 @@ fn agent_library_mutations_are_strict_and_full_control_only() {
     draft["instructions"] = json!("Inspect this");
     draft["tools"] = json!(["arbitrary"]);
     assert!(!validate_method_params("agent.profileCreate", &draft));
-    assert!(validate_method_params(
-        "quickAction.preview",
-        &json!({"projectId":"p", "cwd":"/tmp", "agentId":"codex", "model":"default", "permission":"plan", "reasoning":"high", "templateRef":"custom.agent-profile.reviewer", "bindings":{"prompt":"Inspect changes"}, "attachments":[]})
-    ));
 }
 
 #[test]

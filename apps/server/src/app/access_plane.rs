@@ -12,7 +12,7 @@ use axum::extract::State;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::get;
 use futures_util::FutureExt;
 use serde::{Deserialize, Serialize};
 use termloop_contract::current::{
@@ -571,7 +571,6 @@ impl AccessPlane {
                     "/forward",
                     get(super::forward_plane::access_forward_upgrade),
                 )
-                .route("/attachments", post(super::attachments::attachment_upload))
                 .route_layer(axum::middleware::from_fn_with_state(
                     state.clone(),
                     browser::origin_guard,

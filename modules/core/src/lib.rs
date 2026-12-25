@@ -7,7 +7,6 @@ mod container_engine;
 mod context_bank;
 mod error;
 pub mod github_app;
-mod keep_awake;
 pub mod mcp_settings;
 mod outside_services;
 mod outside_tools;
@@ -171,9 +170,6 @@ pub use termloop_domain::{
     CONTAINER_ASSISTANT_CONVERSATION_ID, PlaybookDecisionActor, PlaybookHandDecision,
 };
 pub use termloop_domain::{ImproverSessionTarget, ImproverSessionTargetKind};
-/// Re-exported so the daemon composition root can map the keep-awake
-/// preference onto its generated contract shape without depending on `domain`.
-pub use termloop_domain::{KeepAwakeMode, KeepAwakePreference};
 pub use termloop_domain::{PlaybookCriterionCheck, PlaybookCriterionStatus};
 pub use termloop_domain::{PlaybookExitProblem, PlaybookExitProblemKind, PlaybookStepAnswer};
 pub use termloop_invocation::REPOSITORY_ACTION_TOOLS;
@@ -2991,8 +2987,6 @@ fn generated_input_may_enter_provider_queue(
                 | "builtin.agent.ask-to-followup"
                 | "builtin.agent.handoff"
                 | "builtin.steward.agent-message"
-                | "builtin.agent.menu-ask-to"
-                | "builtin.agent.menu-handover-to"
         ),
     }
     .permits(provider_state)

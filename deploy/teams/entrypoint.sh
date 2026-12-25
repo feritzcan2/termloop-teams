@@ -10,15 +10,15 @@ if [ "${1:-}" != termloop-server ]; then
 fi
 
 if [ "$(id -u)" = 0 ]; then
-  echo "termloop: refusing to run as root; leave the image's user as it is" >&2
+  echo "termloop-teams: refusing to run as root; leave the image's user as it is" >&2
   exit 1
 fi
 
 marker_directory=/data/.container
 marker=$marker_directory/dashboard-configured
-if ! mkdir -p "$HOME" "$TERMLOOP_STATE_DIR" "$TERMLOOP_RUNTIME_DIR" "$marker_directory" /data/projects \
-  || ! [ -w "$TERMLOOP_STATE_DIR" ] || ! [ -w "$TERMLOOP_RUNTIME_DIR" ]; then
-  echo "termloop: /data must be writable by uid $(id -u); for a bind mount run: chown -R $(id -u):$(id -g) <directory>" >&2
+if ! mkdir -p "$HOME" "$TERMLOOP_TEAMS_STATE_DIR" "$TERMLOOP_TEAMS_RUNTIME_DIR" "$marker_directory" /data/projects \
+  || ! [ -w "$TERMLOOP_TEAMS_STATE_DIR" ] || ! [ -w "$TERMLOOP_TEAMS_RUNTIME_DIR" ]; then
+  echo "termloop-teams: /data must be writable by uid $(id -u); for a bind mount run: chown -R $(id -u):$(id -g) <directory>" >&2
   exit 1
 fi
 
@@ -29,17 +29,17 @@ configure_dashboard() {
   until termloopctl ping >/dev/null 2>&1; do
     attempt=$((attempt + 1))
     if [ "$attempt" -ge 120 ]; then
-      echo "termloop: the daemon did not answer; the dashboard is not configured. Restart the container to try again." >&2
+      echo "termloop-teams: the daemon did not answer; the dashboard is not configured. Restart the container to try again." >&2
       return 1
     fi
     sleep 1
   done
-  if termloopctl access browser --web-root "$TERMLOOP_WEB_ROOT" >/dev/null \
-    && termloopctl access enable --port "$TERMLOOP_ACCESS_PORT" >/dev/null; then
+  if termloopctl access browser --web-root "$TERMLOOP_TEAMS_WEB_ROOT" >/dev/null \
+    && termloopctl access enable --port "$TERMLOOP_TEAMS_ACCESS_PORT" >/dev/null; then
     : >"$marker"
-    echo "termloop: dashboard configured" >&2
+    echo "termloop-teams: dashboard configured" >&2
   else
-    echo "termloop: the dashboard could not be configured. Restart the container to try again." >&2
+    echo "termloop-teams: the dashboard could not be configured. Restart the container to try again." >&2
     return 1
   fi
 }

@@ -29,23 +29,21 @@ use super::handlers::{
     get_skill_package, git_host_pull_request_change_list, git_host_pull_request_diff,
     git_host_pull_request_list, inspect_task_worktree_cleanup, inspect_task_worktree_repair,
     launch_agent_session, launch_assistant_prompt_improver, launch_project_run,
-    launch_quick_action, launch_run_configuration_improver, launch_settings_improver,
-    launch_task_run, launch_task_session, list_deleted_sessions, list_session_history,
-    paste_agent_image, preview_agent_session, preview_assistant_prompt_improver,
-    preview_project_workflow_session, preview_quick_action, preview_relocate_agent_session,
-    preview_relocate_agent_to_project, preview_resume_agent_session,
-    preview_run_configuration_improver, preview_session_history_resume, preview_settings_improver,
+    launch_run_configuration_improver, launch_settings_improver, launch_task_run,
+    launch_task_session, list_deleted_sessions, preview_agent_session,
+    preview_assistant_prompt_improver, preview_project_workflow_session,
+    preview_relocate_agent_session, preview_relocate_agent_to_project,
+    preview_resume_agent_session, preview_run_configuration_improver, preview_settings_improver,
     preview_task_agent_session, preview_task_workflow_session, project_list_local_branches,
     project_worktree_change_list, project_worktree_diff, project_worktree_pre_image,
     project_worktree_summary, provision_task_worktree, read_session_conversation,
     recreate_reopened_task_worktree, relocate_agent_session, repair_provider_history,
     repair_task_worktree, resolve_context_bank_sibling_conflict, resolve_stale_task_worktree,
     restart_agent_session, restore_deleted_session, resume_agent_session, save_context_bank_file,
-    save_skill_definition, session_history_preview, set_skill_deployment,
-    set_steward_configuration, switch_agent_session_account, task_branch_commit_change_list,
-    task_branch_commit_diff, task_branch_commit_list, task_branch_commit_pre_image,
-    task_branch_commit_summary_list, task_worktree_change_list, task_worktree_diff,
-    task_worktree_pre_image, terminate_session,
+    save_skill_definition, set_skill_deployment, set_steward_configuration,
+    switch_agent_session_account, task_branch_commit_change_list, task_branch_commit_diff,
+    task_branch_commit_list, task_branch_commit_pre_image, task_branch_commit_summary_list,
+    task_worktree_change_list, task_worktree_diff, task_worktree_pre_image, terminate_session,
 };
 use super::{
     ClientScope, ConnectionOrigin, constant_time_equal, origin_allows_method, scope_allows_method,
@@ -951,56 +949,6 @@ async fn dispatch_inner(
             )
             .and_then(|identity| serde_json::to_value(identity).map_err(|error| error.to_string()))
             .map_err(termloop_core::CoreError::Terminal),
-            "attachment.beginUpload" => {
-                let params =
-                    serde_json::from_value::<protocol::AttachmentBeginUploadParams>(request.params)
-                        .expect("validated attachment upload params");
-                state
-                    .attachments
-                    .begin_upload(params)
-                    .and_then(|result| {
-                        serde_json::to_value(result).map_err(|error| error.to_string())
-                    })
-                    .map_err(termloop_core::CoreError::Terminal)
-            }
-            "system.keepAwake.get" => {
-                let status = super::super::keep_awake::reconcile(state).await;
-                serde_json::to_value(status)
-                    .map_err(|error| termloop_core::CoreError::Terminal(error.to_string()))
-            }
-            "system.keepAwake.set" => {
-                let params = serde_json::from_value::<protocol::KeepAwakeSetParams>(request.params)
-                    .expect("validated keep-awake params");
-                let expires_at_epoch_ms = (params.mode != protocol::KeepAwakeMode::Off)
-                    .then_some(params.duration_seconds)
-                    .flatten()
-                    .map(|duration| {
-                        super::super::current_epoch_ms()
-                            .saturating_add(duration.saturating_mul(1_000))
-                    });
-                let preference = termloop_core::KeepAwakePreference {
-                    mode: super::super::keep_awake::core_mode(&params.mode),
-                    keep_display_awake: params.keep_display_awake,
-                    expires_at_epoch_ms,
-                };
-                let written = {
-                    let mut core = state.core.lock().await;
-                    core.set_keep_awake_preference(preference)
-                        .map(|()| core.state_revision())
-                };
-                match written {
-                    Err(error) => Err(error),
-                    Ok(state_revision) => {
-                        // Applies the new preference before replying, so the
-                        // returned status describes the hold the caller
-                        // actually gets rather than the one just requested.
-                        let status = super::super::keep_awake::reconcile(state).await;
-                        super::super::keep_awake::publish_invalidation(state, state_revision).await;
-                        serde_json::to_value(status)
-                            .map_err(|error| termloop_core::CoreError::Terminal(error.to_string()))
-                    }
-                }
-            }
             "serverHealth.get" => super::super::server_health::get(request.params, state).await,
             "containerEngine.capacity" | "containerEngine.get" => {
                 super::super::container_engine::read(&request.method, request.params, state).await
@@ -1693,42 +1641,12 @@ async fn dispatch_inner(
                 fork_agent_session(request.params, agent_fork_deadline, state).await
             }
             "session.repairProviderHistory" => repair_provider_history(request.params, state).await,
-            "session.historyList" => list_session_history(request.params, state).await,
             "session.conversationRead" => read_session_conversation(request.params, state).await,
-            "session.historyPreview" => session_history_preview(request.params, state).await,
-            "session.previewHistoryResumeAgent" => {
-                preview_session_history_resume(request.params, state).await
-            }
-            "session.resumeHistoryAgent" => launch_agent_session(request.params, state).await,
-            "session.requestAskTo" => {
-                let params =
-                    serde_json::from_value::<protocol::SessionAgentAskToParams>(request.params)
-                        .expect("validated Agent Ask-To request params");
-                state
-                    .core
-                    .lock()
-                    .await
-                    .request_agent_ask_to(&params.session_id, &params.target_agent_id)
-            }
-            "session.requestHandoverTo" => {
-                let params = serde_json::from_value::<protocol::SessionAgentHandoverToParams>(
-                    request.params,
-                )
-                .expect("validated Agent handover request params");
-                state
-                    .core
-                    .lock()
-                    .await
-                    .request_agent_handover_to(&params.session_id, &params.target_session_id)
-            }
-            "session.pasteImage" => paste_agent_image(request.params, state).await,
             "session.archive" => archive_session(request.params, state).await,
             "project.delete" => delete_project(request.params, state).await,
             "project.cloneGitHubRepository" => {
                 super::handlers::clone_github_project(request.params, state).await
             }
-            "quickAction.preview" => preview_quick_action(request.params, state).await,
-            "quickAction.launch" => launch_quick_action(request.params, state).await,
             "agent.creatorPreview" => {
                 super::handlers::preview_agent_creator(request.params, state).await
             }
@@ -2084,7 +2002,7 @@ async fn dispatch_inner(
         if let Err(error) = &result
             && matches!(
                 request.method.as_str(),
-                "session.previewAgent" | "quickAction.preview" | "task.previewAgent"
+                "session.previewAgent" | "task.previewAgent"
             )
         {
             tracing::warn!(

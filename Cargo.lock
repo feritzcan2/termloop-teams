@@ -2724,7 +2724,6 @@ dependencies = [
  "termloop-domain",
  "termloop-gitio",
  "termloop-invocation",
- "termloop-llm",
  "termloop-observability",
  "termloop-platform",
  "termloop-providers",
@@ -2765,7 +2764,6 @@ dependencies = [
  "termloop-domain",
  "termloop-launch",
  "termloop-platform",
- "thiserror 2.0.19",
 ]
 
 [[package]]
@@ -2794,7 +2792,6 @@ version = "2.0.21"
 dependencies = [
  "serde",
  "serde_json",
- "termloop-gitio",
  "termloop-platform",
 ]
 
@@ -2904,7 +2901,6 @@ dependencies = [
  "reqwest",
  "serde",
  "serde_json",
- "sha2",
  "termloop-gitio",
  "termloop-platform",
  "thiserror 2.0.19",

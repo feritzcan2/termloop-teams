@@ -30,7 +30,7 @@ fn disk_waits_are_skipped() -> bool {
 
 pub fn runtime_directory() -> Result<PathBuf, PlatformError> {
     selected_directory(
-        std::env::var_os("TERMLOOP_RUNTIME_DIR").map(PathBuf::from),
+        std::env::var_os("TERMLOOP_TEAMS_RUNTIME_DIR").map(PathBuf::from),
         runtime_base_directory(),
         compiled_development_profile(),
         "runtime",
@@ -67,7 +67,7 @@ fn runtime_base_directory() -> Option<PathBuf> {
 
 pub fn state_directory() -> Result<PathBuf, PlatformError> {
     selected_directory(
-        std::env::var_os("TERMLOOP_STATE_DIR").map(PathBuf::from),
+        std::env::var_os("TERMLOOP_TEAMS_STATE_DIR").map(PathBuf::from),
         state_base_directory(),
         compiled_development_profile(),
         "state",

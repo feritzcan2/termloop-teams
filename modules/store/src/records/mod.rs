@@ -11,7 +11,6 @@ mod deleted_session;
 pub(crate) mod environment_automation;
 pub(crate) mod environment_setup;
 pub(crate) mod issue_link;
-mod keep_awake;
 mod last_words;
 mod mcp_settings;
 pub(crate) mod outside_tool;

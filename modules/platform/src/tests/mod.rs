@@ -12,7 +12,6 @@ use crate::managed_process::{
 };
 use crate::*;
 
-mod keep_awake;
 mod managed_process;
 mod process;
 mod process_tree;

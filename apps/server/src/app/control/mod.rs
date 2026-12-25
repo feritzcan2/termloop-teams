@@ -350,7 +350,7 @@ pub(in crate::app) async fn control_socket(
                     Ok(payload) => payload,
                     Err(broadcast::error::RecvError::Lagged(_)) => {
                         ProjectionInvalidatedPayload {
-                            topics: vec![ProjectionTopic::Project, ProjectionTopic::Task, ProjectionTopic::Session, ProjectionTopic::AgentStatus, ProjectionTopic::GitHost, ProjectionTopic::BranchCommit, ProjectionTopic::Companion, ProjectionTopic::Steward, ProjectionTopic::Routine, ProjectionTopic::KeepAwake],
+                            topics: vec![ProjectionTopic::Project, ProjectionTopic::Task, ProjectionTopic::Session, ProjectionTopic::AgentStatus, ProjectionTopic::GitHost, ProjectionTopic::BranchCommit, ProjectionTopic::Companion, ProjectionTopic::Steward, ProjectionTopic::Routine],
                             state_revision: state.core_projection.state_revision(),
                             observation_sequence: state.core_projection.observation_sequence(),
                             entity_scopes: None,
@@ -627,8 +627,6 @@ fn cancellation_safe_method(method: &str) -> bool {
             | "task.list"
             | "session.list"
             | "session.listArchived"
-            | "session.historyList"
-            | "session.historyPreview"
             | "session.conversationRead"
             | "agent.capabilityList"
             | "agent.profileList"
@@ -1003,7 +1001,6 @@ mod tests {
         assert!(cancellation_safe_method("agent.libraryGet"));
         assert!(!read_only_method("agent.libraryGet"));
         assert!(!companion_method("agent.libraryGet"));
-        assert!(!cancellation_safe_method("system.keepAwake.get"));
         assert!(!cancellation_safe_method("gitHost.pullRequestList"));
         assert!(
             protocol::METHODS
@@ -1015,8 +1012,6 @@ mod tests {
                             "session.listArchived",
                             // Full-scope only because this read projects private
                             // provider transcripts from the daemon host.
-                            "session.historyList",
-                            "session.historyPreview",
                             "session.conversationRead",
                             // Agent instructions remain Full-scope data even
                             // though reading the library is safe to cancel.
@@ -1049,24 +1044,6 @@ mod tests {
         assert!(scope_allows_method(
             ClientScope::Full,
             "companion.suggestionAccept"
-        ));
-        // Reading the keep-awake state is harmless; changing it alters the
-        // host's power behavior, so only a Full-scope client may write it.
-        assert!(read_only_method("system.keepAwake.get"));
-        assert!(!read_only_method("system.keepAwake.set"));
-        assert!(!companion_method("system.keepAwake.get"));
-        assert!(!companion_method("system.keepAwake.set"));
-        assert!(scope_allows_method(
-            ClientScope::Full,
-            "system.keepAwake.set"
-        ));
-        assert!(!scope_allows_method(
-            ClientScope::ReadOnly,
-            "system.keepAwake.set"
-        ));
-        assert!(!scope_allows_method(
-            ClientScope::Hook,
-            "system.keepAwake.get"
         ));
         assert!(!protocol::METHODS.contains(&"steward.taskCreateRequest"));
         assert!(!companion_method("companion.transcriptClear"));
@@ -1415,10 +1392,6 @@ mod tests {
         assert!(origin_allows_method(
             ConnectionOrigin::RemoteDevice,
             "session.restartAgent"
-        ));
-        assert!(origin_allows_method(
-            ConnectionOrigin::RemoteDevice,
-            "system.keepAwake.set"
         ));
         assert!(origin_allows_method(
             ConnectionOrigin::RemoteDevice,

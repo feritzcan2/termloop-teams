@@ -26,7 +26,6 @@ mod agent_connections;
 mod agent_launch;
 mod agent_run;
 mod agent_work;
-mod attachments;
 mod background_work;
 mod companion_supervisor;
 mod container_engine;
@@ -40,7 +39,6 @@ mod forward_plane;
 mod gates;
 mod health;
 mod invalidation;
-mod keep_awake;
 mod mcp;
 mod outside_action;
 mod playbook_action;
@@ -114,7 +112,6 @@ struct AgentResumeStallFile {
 #[derive(Clone)]
 struct AppState {
     access_plane: access_plane::AccessPlane,
-    attachments: attachments::AttachmentStore,
     control_token: Arc<str>,
     read_only_token: Arc<str>,
     companion_credentials: companion_supervisor::CompanionCredentialRegistry,
@@ -171,9 +168,6 @@ struct AppState {
     pty_process_directory: Arc<PathBuf>,
     companion_wakes: companion_supervisor::CompanionWakeQueue,
     steward_presence: steward_presence::StewardPresenceState,
-    /// The single process-wide keep-awake hold. Owned by the daemon because
-    /// agents outlive any desktop window and can be launched without one.
-    keep_awake: keep_awake::KeepAwakeSupervisor,
     resume_diagnostics: termloop_platform::BoundedPrivateLog,
     /// Fires when an authenticated Full-scope client requested a graceful
     /// daemon shutdown over the control plane. Composed with the platform OS
@@ -438,7 +432,6 @@ pub(crate) async fn run() -> Result<(), Box<dyn std::error::Error>> {
     terminal.seed_terminal_grids(terminal_grids::load(&state_directory));
     let access_plane =
         access_plane::AccessPlane::open(&state_directory).map_err(std::io::Error::other)?;
-    let attachments = attachments::AttachmentStore::new(state_directory.clone());
     let runtime_epoch = termloop_platform::generate_runtime_epoch();
     let listener = TcpListener::bind(SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 0)).await?;
     let address = listener.local_addr()?;
@@ -606,7 +599,6 @@ pub(crate) async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let secure_credentials = secure_credentials(&state_directory);
     let state = AppState {
         access_plane,
-        attachments,
         control_token: Arc::from(token.as_str()),
         read_only_token: Arc::from(read_only_token.as_str()),
         companion_credentials: companion_supervisor::CompanionCredentialRegistry::default(),
@@ -669,7 +661,6 @@ pub(crate) async fn run() -> Result<(), Box<dyn std::error::Error>> {
         pty_process_directory: Arc::new(pty_process_directory.clone()),
         companion_wakes: companion_supervisor::CompanionWakeQueue::default(),
         steward_presence: steward_presence::StewardPresenceState::default(),
-        keep_awake: keep_awake::KeepAwakeSupervisor::default(),
         resume_diagnostics,
         shutdown_requests: Arc::new(tokio::sync::Notify::new()),
     };
@@ -677,7 +668,6 @@ pub(crate) async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let terminal_exit_reconciler = tokio::spawn(reconcile_terminal_exits(state.clone()));
     tokio::spawn(reconcile_terminal_activity(state.clone()));
     tokio::spawn(reconcile_claude_interrupts(state.clone()));
-    tokio::spawn(keep_awake::supervise(state.clone()));
     tokio::spawn(tracker_runtime::run_tracker_deadlines(state.clone()));
     tokio::spawn(playbook_watch::run(state.clone()));
     tokio::spawn(control::run_task_source_deadlines(state.clone()));
@@ -730,7 +720,6 @@ pub(crate) async fn run() -> Result<(), Box<dyn std::error::Error>> {
             )),
         )
         .route("/terminal", get(terminal_upgrade))
-        .route("/attachments", post(attachments::attachment_upload))
         .route("/mcp", get(mcp_get).post(mcp_post).delete(mcp_delete))
         .with_state(state.clone());
     let discovery_path = discovery::write(

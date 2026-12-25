@@ -223,8 +223,8 @@ impl House {
             .env("TMPDIR", self.directory.join("tmp"))
             .env("PATH", "/usr/bin:/bin")
             .env("RUST_LOG", "debug")
-            .env("TERMLOOP_STATE_DIR", self.directory.join("state"))
-            .env("TERMLOOP_RUNTIME_DIR", self.directory.join("runtime"))
+            .env("TERMLOOP_TEAMS_STATE_DIR", self.directory.join("state"))
+            .env("TERMLOOP_TEAMS_RUNTIME_DIR", self.directory.join("runtime"))
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(log.unwrap());

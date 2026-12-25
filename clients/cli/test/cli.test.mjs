@@ -357,8 +357,9 @@ test("uses a runtime discovery file instead of a token argv", () => {
 });
 
 test("default discovery paths match each daemon platform adapter", () => {
-  assert.equal(defaultRuntimeFile({ TERMLOOP_RUNTIME_DIR: "/custom" }), path.join("/custom", "runtime.json"));
-  assert.equal(defaultRuntimeFile({ TERMLOOP_RUNTIME_DIR: "/custom", TERMLOOP_RUNTIME_FILE: "/explicit" }), "/explicit");
+  assert.equal(defaultRuntimeFile({ TERMLOOP_RUNTIME_FILE: "/desktop", TERMLOOP_RUNTIME_DIR: "/desktop-dir" }, "darwin", "/Users/me"), path.join("/Users/me", "Library/Application Support/termloop-teams/runtime.json"));
+  assert.equal(defaultRuntimeFile({ TERMLOOP_TEAMS_RUNTIME_DIR: "/custom" }), path.join("/custom", "runtime.json"));
+  assert.equal(defaultRuntimeFile({ TERMLOOP_TEAMS_RUNTIME_DIR: "/custom", TERMLOOP_TEAMS_RUNTIME_FILE: "/explicit" }), "/explicit");
   assert.equal(defaultRuntimeFile({ LOCALAPPDATA: "C:\\Local" }, "win32", "C:\\Users\\me", "/tmp", "42"), path.join("C:\\Local", "termloop-teams", "runtime.json"));
   assert.equal(defaultRuntimeFile({}, "win32", "C:\\Users\\me", "/tmp", "42"), path.join("C:\\Users\\me", "AppData/Local", "termloop-teams", "runtime.json"));
   assert.equal(defaultRuntimeFile({}, "darwin", "/Users/me", "/tmp", "42"), path.join("/Users/me", "Library/Application Support/termloop-teams/runtime.json"));

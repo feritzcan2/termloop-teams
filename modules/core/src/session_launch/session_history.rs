@@ -411,54 +411,6 @@ impl CoreRuntime {
         Ok(history_result(cached))
     }
 
-    pub fn session_history_preview(&self, params: Value) -> Result<Value, CoreError> {
-        let project_id = required_string(&params, "projectId")?;
-        let session_id = required_string(&params, "sessionId")?;
-        let resume_ref = self
-            .store
-            .sessions()
-            .iter()
-            .chain(
-                self.store
-                    .deleted_sessions()
-                    .iter()
-                    .map(|deleted| &deleted.session),
-            )
-            .find(|session| session.id == session_id && session.project_id == project_id)
-            .ok_or(CoreError::NotFound)?
-            .resume_ref
-            .as_ref()
-            .filter(|value| value.validate());
-        let Some(resume_ref) = resume_ref else {
-            return Err(CoreError::NotFound);
-        };
-        let provider = match resume_ref.provider {
-            termloop_domain::ResumeProvider::Claude => "claude",
-            termloop_domain::ResumeProvider::Codex => "codex",
-            _ => return Err(CoreError::NotFound),
-        };
-        let Some(conversation) = self
-            .session_history
-            .projects
-            .get(&project_id)
-            .and_then(|cached| {
-                cached.managed_entries.iter().find(|entry| {
-                    entry.session_id == session_id && &entry.conversation.resume_ref == resume_ref
-                })
-            })
-            .map(|entry| &entry.conversation)
-        else {
-            return Ok(unavailable_history_preview(provider));
-        };
-        Ok(json!({
-            "status": "available",
-            "provider": provider,
-            "model": conversation.model,
-            "updated_at_epoch_ms": conversation.updated_at_epoch_ms,
-            "preview_messages": history_messages_json(&conversation.preview_messages),
-        }))
-    }
-
     /// Returns only bounded provider-authored message tails for ordinary Agent
     /// Sessions whose current Project-scoped cwd projects into this Task's
     /// worktree. Session identity remains Project-scoped; this is a derived
@@ -898,16 +850,6 @@ fn history_result(cached: &CachedProjectHistory) -> Value {
         "scanned_at_epoch_ms": cached.scanned_at_epoch_ms,
         "cache_filled": cached.cache_filled,
         "truncated": cached.truncated,
-    })
-}
-
-fn unavailable_history_preview(provider: &str) -> Value {
-    json!({
-        "status": "unavailable",
-        "provider": provider,
-        "model": null,
-        "updated_at_epoch_ms": null,
-        "preview_messages": [],
     })
 }
 
@@ -1627,119 +1569,6 @@ mod tests {
         );
         launch.prepare_runtime();
         runtime.validate_history_launch_plan(&launch).unwrap();
-        let _ = std::fs::remove_dir_all(root);
-    }
-
-    #[test]
-    fn managed_and_deleted_sessions_expose_only_a_bounded_cached_preview() {
-        let (mut runtime, project_id, native_id, root, conversation) = fixture();
-        let session_id = "managed-history-session";
-        runtime
-            .store
-            .insert_session(
-                &runtime.write_authority,
-                SessionRecord {
-                    id: session_id.into(),
-                    project_id: project_id.clone(),
-                    name: Some("Managed history".into()),
-                    kind: SessionKind::Agent,
-                    process: ProcessDescriptor {
-                        program: "claude".into(),
-                        args: Vec::new(),
-                        cwd: conversation.cwd.clone(),
-                        agent_id: Some("claude".into()),
-                        template_ref: Some("builtin.agent.interactive".into()),
-                        template_version: Some(1),
-                    },
-                    launch_selection: Default::default(),
-                    lifecycle_state: "exited".into(),
-                    runtime_epoch: 1,
-                    archived_at_epoch_ms: None,
-                    ask_to_source_session_id: None,
-                    fork_source_session_id: None,
-                    run_configuration_id: None,
-                    improver_target: None,
-                    ask_to_continuation: None,
-                    resume_ref: Some(conversation.resume_ref.clone()),
-                    resume_launch_guard: None,
-                    resume_failure: None,
-                    hidden_in_archive: false,
-                },
-            )
-            .unwrap();
-        let preview_params = json!({"projectId": project_id, "sessionId": session_id});
-        assert_eq!(
-            runtime
-                .session_history_preview(preview_params.clone())
-                .unwrap()["status"],
-            "unavailable"
-        );
-
-        let plan = match runtime
-            .plan_session_history_list(json!({"projectId": project_id}))
-            .unwrap()
-        {
-            SessionHistoryListPlanOutcome::Observe(plan) => plan,
-            SessionHistoryListPlanOutcome::Current(_) => panic!("first list must scan"),
-        };
-        let result = runtime
-            .complete_session_history_list(ObservedSessionHistoryScan {
-                plan,
-                scan: AgentHistoryScan {
-                    conversations: vec![conversation.clone()],
-                    issues: Vec::new(),
-                    candidate_limit_reached: false,
-                },
-            })
-            .unwrap();
-        assert_eq!(result["entries"], json!([]));
-        let preview = runtime
-            .session_history_preview(preview_params.clone())
-            .unwrap();
-        assert_eq!(preview["status"], "available");
-        assert_eq!(preview["provider"], "claude");
-        assert_eq!(preview["model"], "sonnet");
-        assert_eq!(
-            preview["preview_messages"][0]["text"],
-            "Inspect the release pipeline"
-        );
-        assert!(!preview.to_string().contains(&native_id));
-        assert!(
-            !preview
-                .to_string()
-                .contains(&conversation.source.path().display().to_string())
-        );
-
-        runtime
-            .store
-            .move_agent_session_to_deleted(
-                &runtime.write_authority,
-                session_id,
-                termloop_platform::current_epoch_ms(),
-            )
-            .unwrap();
-        let plan = match runtime
-            .plan_session_history_list(json!({"projectId": project_id, "force": true}))
-            .unwrap()
-        {
-            SessionHistoryListPlanOutcome::Observe(plan) => plan,
-            SessionHistoryListPlanOutcome::Current(_) => panic!("forced list must scan"),
-        };
-        let result = runtime
-            .complete_session_history_list(ObservedSessionHistoryScan {
-                plan,
-                scan: AgentHistoryScan {
-                    conversations: vec![conversation],
-                    issues: Vec::new(),
-                    candidate_limit_reached: false,
-                },
-            })
-            .unwrap();
-        assert_eq!(result["entries"], json!([]));
-        assert_eq!(
-            runtime.session_history_preview(preview_params).unwrap()["status"],
-            "available"
-        );
         let _ = std::fs::remove_dir_all(root);
     }
 

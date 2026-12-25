@@ -1,16 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://termloop.dev/schema/control.current.schema.json",
-  "title": "TermLoop current control protocol",
+  "title": "TermLoop Teams control protocol",
   "type": "object",
-  "x-contract-major": 4,
+  "x-contract-major": 5,
   "x-capability-scopes": {
     "control.readOnly": [
       "system.version",
       "system.capabilities",
       "system.ping",
       "system.connectionIdentity",
-      "system.keepAwake.get",
       "control.subscribe",
       "control.cancel",
       "mcp.toolSettingsGet",
@@ -99,36 +98,12 @@
         "$ref": "#/$defs/systemConnectionIdentityResult"
       }
     },
-    "attachment.beginUpload": {
-      "params": {
-        "$ref": "#/$defs/attachmentBeginUploadParams"
-      },
-      "result": {
-        "$ref": "#/$defs/attachmentBeginUploadResult"
-      }
-    },
     "system.shutdown": {
       "params": {
         "$ref": "#/$defs/emptyParams"
       },
       "result": {
         "$ref": "#/$defs/systemShutdownResult"
-      }
-    },
-    "system.keepAwake.get": {
-      "params": {
-        "$ref": "#/$defs/emptyParams"
-      },
-      "result": {
-        "$ref": "#/$defs/keepAwakeStatusResult"
-      }
-    },
-    "system.keepAwake.set": {
-      "params": {
-        "$ref": "#/$defs/keepAwakeSetParams"
-      },
-      "result": {
-        "$ref": "#/$defs/keepAwakeStatusResult"
       }
     },
     "access.status": {
@@ -813,84 +788,12 @@
         "$ref": "#/$defs/sessionRepairProviderHistoryResult"
       }
     },
-    "session.historyList": {
-      "params": {
-        "$ref": "#/$defs/sessionHistoryListParams"
-      },
-      "result": {
-        "$ref": "#/$defs/sessionHistoryListResult"
-      }
-    },
     "session.conversationRead": {
       "params": {
         "$ref": "#/$defs/sessionConversationReadParams"
       },
       "result": {
         "$ref": "#/$defs/sessionConversationReadResult"
-      }
-    },
-    "session.historyPreview": {
-      "params": {
-        "$ref": "#/$defs/sessionHistoryPreviewParams"
-      },
-      "result": {
-        "$ref": "#/$defs/sessionHistoryPreviewResult"
-      }
-    },
-    "session.previewHistoryResumeAgent": {
-      "params": {
-        "$ref": "#/$defs/sessionPreviewHistoryResumeAgentParams"
-      },
-      "result": {
-        "$ref": "#/$defs/agentLaunchPreviewResult"
-      }
-    },
-    "session.resumeHistoryAgent": {
-      "params": {
-        "$ref": "#/$defs/sessionResumeHistoryAgentParams"
-      },
-      "result": {
-        "$ref": "#/$defs/sessionDto"
-      }
-    },
-    "session.requestAskTo": {
-      "params": {
-        "$ref": "#/$defs/sessionAgentAskToParams"
-      },
-      "result": {
-        "$ref": "#/$defs/agentCoordinationDeliveryResult"
-      }
-    },
-    "session.requestHandoverTo": {
-      "params": {
-        "$ref": "#/$defs/sessionAgentHandoverToParams"
-      },
-      "result": {
-        "$ref": "#/$defs/agentCoordinationDeliveryResult"
-      }
-    },
-    "session.pasteImage": {
-      "params": {
-        "$ref": "#/$defs/sessionImagePasteParams"
-      },
-      "result": {
-        "$ref": "#/$defs/agentCoordinationDeliveryResult"
-      }
-    },
-    "quickAction.preview": {
-      "params": {
-        "$ref": "#/$defs/quickActionParams"
-      },
-      "result": {
-        "$ref": "#/$defs/quickActionPreviewResult"
-      }
-    },
-    "quickAction.launch": {
-      "params": {
-        "$ref": "#/$defs/quickActionLaunchParams"
-      },
-      "result": {
-        "$ref": "#/$defs/sessionDto"
       }
     },
     "session.list": {
@@ -2107,10 +2010,7 @@
         "system.capabilities",
         "system.ping",
         "system.connectionIdentity",
-        "attachment.beginUpload",
         "system.shutdown",
-        "system.keepAwake.get",
-        "system.keepAwake.set",
         "access.status",
         "access.enable",
         "access.disable",
@@ -2203,16 +2103,7 @@
         "session.launchAgent",
         "session.forkAgent",
         "session.repairProviderHistory",
-        "session.historyList",
         "session.conversationRead",
-        "session.historyPreview",
-        "session.previewHistoryResumeAgent",
-        "session.resumeHistoryAgent",
-        "session.requestAskTo",
-        "session.requestHandoverTo",
-        "session.pasteImage",
-        "quickAction.preview",
-        "quickAction.launch",
         "session.list",
         "session.listArchived",
         "session.listDeleted",
@@ -2428,7 +2319,6 @@
         "run",
         "playbook",
         "workflow",
-        "keepAwake",
         "agentLibrary"
       ]
     },
@@ -2460,31 +2350,6 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {}
-    },
-    "attachmentBeginUploadParams": {
-      "x-codegen": true,
-      "x-codegen-name": "AttachmentBeginUploadParams",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["mediaType", "byteLength", "sha256", "width", "height"],
-      "properties": {
-        "mediaType": { "const": "image/png" },
-        "byteLength": { "type": "integer", "minimum": 1, "maximum": 10485760 },
-        "sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
-        "width": { "type": "integer", "minimum": 1, "maximum": 16384 },
-        "height": { "type": "integer", "minimum": 1, "maximum": 16384 }
-      }
-    },
-    "attachmentBeginUploadResult": {
-      "x-codegen": true,
-      "x-codegen-name": "AttachmentBeginUploadResult",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["uploadTicket", "expiresAtEpochMs"],
-      "properties": {
-        "uploadTicket": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-        "expiresAtEpochMs": { "type": "integer", "minimum": 0 }
-      }
     },
     "accessScope": {
       "x-codegen": true,
@@ -10369,136 +10234,6 @@
         }
       }
     },
-    "keepAwakeMode": {
-      "x-codegen": true,
-      "x-codegen-name": "KeepAwakeMode",
-      "type": "string",
-      "enum": [
-        "off",
-        "whileAgentsRun",
-        "always"
-      ]
-    },
-    "keepAwakeState": {
-      "x-codegen": true,
-      "x-codegen-name": "KeepAwakeState",
-      "type": "string",
-      "enum": [
-        "active",
-        "inactive",
-        "unsupported",
-        "failed"
-      ]
-    },
-    "keepAwakeReason": {
-      "x-codegen": true,
-      "x-codegen-name": "KeepAwakeReason",
-      "type": "string",
-      "enum": [
-        "modeOff",
-        "noRunningAgents",
-        "timerExpired",
-        "unsupportedPlatform",
-        "platformError"
-      ]
-    },
-    "keepAwakeLimitation": {
-      "x-codegen": true,
-      "x-codegen-name": "KeepAwakeLimitation",
-      "type": "string",
-      "enum": [
-        "lidClose",
-        "userInitiatedSleep",
-        "lowBattery",
-        "thermalEmergency",
-        "lidClosedPowerOrDisplayChange"
-      ]
-    },
-    "keepAwakeSetParams": {
-      "x-codegen": true,
-      "x-codegen-name": "KeepAwakeSetParams",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "mode",
-        "keepDisplayAwake",
-        "durationSeconds"
-      ],
-      "properties": {
-        "mode": {
-          "$ref": "#/$defs/keepAwakeMode"
-        },
-        "keepDisplayAwake": {
-          "type": "boolean"
-        },
-        "durationSeconds": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "minimum": 60,
-          "maximum": 604800,
-          "x-rust-type": "u64"
-        }
-      }
-    },
-    "keepAwakeStatusResult": {
-      "x-codegen": true,
-      "x-codegen-name": "KeepAwakeStatusResult",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "mode",
-        "keepDisplayAwake",
-        "state",
-        "eligibleAgentCount",
-        "reason",
-        "expiresAtEpochMs",
-        "limitations"
-      ],
-      "properties": {
-        "mode": {
-          "$ref": "#/$defs/keepAwakeMode"
-        },
-        "keepDisplayAwake": {
-          "type": "boolean"
-        },
-        "state": {
-          "$ref": "#/$defs/keepAwakeState"
-        },
-        "eligibleAgentCount": {
-          "type": "integer",
-          "minimum": 0,
-          "x-rust-type": "u32"
-        },
-        "reason": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/keepAwakeReason"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "expiresAtEpochMs": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "minimum": 0,
-          "x-rust-type": "u64"
-        },
-        "limitations": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/keepAwakeLimitation"
-          },
-          "maxItems": 8,
-          "uniqueItems": true
-        }
-      }
-    },
     "controlSubscribeParams": {
       "x-codegen": true,
       "x-codegen-name": "ControlSubscribeParams",
@@ -11536,27 +11271,6 @@
         }
       }
     },
-    "sessionHistoryListParams": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionHistoryListParams",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "projectId"
-      ],
-      "properties": {
-        "projectId": {
-          "type": "string",
-          "minLength": 1
-        },
-        "force": {
-          "type": "boolean"
-        },
-        "fillCache": {
-          "type": "boolean"
-        }
-      }
-    },
     "sessionConversationReadParams": {
       "x-codegen": true,
       "x-codegen-name": "SessionConversationReadParams",
@@ -11643,26 +11357,6 @@
         }
       }
     },
-    "sessionHistoryPreviewParams": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionHistoryPreviewParams",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "projectId",
-        "sessionId"
-      ],
-      "properties": {
-        "projectId": {
-          "type": "string",
-          "minLength": 1
-        },
-        "sessionId": {
-          "type": "string",
-          "minLength": 1
-        }
-      }
-    },
     "sessionHistoryPreviewStatus": {
       "x-codegen": true,
       "x-codegen-name": "SessionHistoryPreviewStatus",
@@ -11670,25 +11364,6 @@
       "enum": [
         "available",
         "unavailable"
-      ]
-    },
-    "sessionHistoryProvider": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionHistoryProvider",
-      "type": "string",
-      "enum": [
-        "claude",
-        "codex"
-      ]
-    },
-    "sessionHistoryProjectMatch": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionHistoryProjectMatch",
-      "type": "string",
-      "enum": [
-        "exact",
-        "related",
-        "outside"
       ]
     },
     "sessionHistoryPreviewRole": {
@@ -11699,587 +11374,6 @@
         "user",
         "assistant"
       ]
-    },
-    "sessionHistoryPreviewMessageDto": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionHistoryPreviewMessageDto",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "role",
-        "text"
-      ],
-      "properties": {
-        "role": {
-          "$ref": "#/$defs/sessionHistoryPreviewRole"
-        },
-        "text": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 512
-        }
-      }
-    },
-    "sessionHistoryPreviewResult": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionHistoryPreviewResult",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "status",
-        "provider",
-        "model",
-        "updated_at_epoch_ms",
-        "preview_messages"
-      ],
-      "properties": {
-        "status": {
-          "$ref": "#/$defs/sessionHistoryPreviewStatus"
-        },
-        "provider": {
-          "$ref": "#/$defs/sessionHistoryProvider"
-        },
-        "model": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "minLength": 1,
-          "maxLength": 80
-        },
-        "updated_at_epoch_ms": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "minimum": 0,
-          "maximum": 9007199254740991,
-          "x-rust-type": "u64"
-        },
-        "preview_messages": {
-          "type": "array",
-          "maxItems": 3,
-          "items": {
-            "$ref": "#/$defs/sessionHistoryPreviewMessageDto"
-          }
-        }
-      }
-    },
-    "sessionHistoryEntryDto": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionHistoryEntryDto",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "history_handle",
-        "provider",
-        "title",
-        "cwd",
-        "branch",
-        "model",
-        "updated_at_epoch_ms",
-        "project_match",
-        "owner_project_name",
-        "preview_messages"
-      ],
-      "properties": {
-        "history_handle": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{64}$"
-        },
-        "provider": {
-          "$ref": "#/$defs/sessionHistoryProvider"
-        },
-        "title": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128
-        },
-        "cwd": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 4096
-        },
-        "branch": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "minLength": 1,
-          "maxLength": 255
-        },
-        "model": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "minLength": 1,
-          "maxLength": 80
-        },
-        "updated_at_epoch_ms": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991,
-          "x-rust-type": "u64"
-        },
-        "project_match": {
-          "$ref": "#/$defs/sessionHistoryProjectMatch"
-        },
-        "owner_project_name": {
-          "description": "Name of the other TermLoop Project whose inactive Agent owns this conversation. Importing it moves that Agent into the requested Project.",
-          "type": [
-            "string",
-            "null"
-          ],
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "preview_messages": {
-          "type": "array",
-          "maxItems": 3,
-          "items": {
-            "$ref": "#/$defs/sessionHistoryPreviewMessageDto"
-          }
-        }
-      }
-    },
-    "sessionHistoryIssueCountsDto": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionHistoryIssueCountsDto",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "discovery_unavailable",
-        "source_unreadable",
-        "source_unrecognized"
-      ],
-      "properties": {
-        "discovery_unavailable": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 20000,
-          "x-rust-type": "u64"
-        },
-        "source_unreadable": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 20000,
-          "x-rust-type": "u64"
-        },
-        "source_unrecognized": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 20000,
-          "x-rust-type": "u64"
-        }
-      }
-    },
-    "sessionHistoryListResult": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionHistoryListResult",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "entries",
-        "issues",
-        "scanned_at_epoch_ms",
-        "cache_filled",
-        "truncated"
-      ],
-      "properties": {
-        "entries": {
-          "type": "array",
-          "maxItems": 100,
-          "items": {
-            "$ref": "#/$defs/sessionHistoryEntryDto"
-          }
-        },
-        "issues": {
-          "$ref": "#/$defs/sessionHistoryIssueCountsDto"
-        },
-        "scanned_at_epoch_ms": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991,
-          "x-rust-type": "u64"
-        },
-        "cache_filled": {
-          "type": "boolean"
-        },
-        "truncated": {
-          "type": "boolean"
-        }
-      }
-    },
-    "sessionPreviewHistoryResumeAgentParams": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionPreviewHistoryResumeAgentParams",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "projectId",
-        "historyHandle"
-      ],
-      "properties": {
-        "projectId": {
-          "type": "string",
-          "minLength": 1
-        },
-        "historyHandle": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{64}$"
-        },
-        "model": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 80
-        },
-        "permission": {
-          "type": "string",
-          "enum": [
-            "default",
-            "acceptEdits",
-            "plan",
-            "bypassPermissions"
-          ]
-        },
-        "reasoning": {
-          "type": "string",
-          "enum": ["default", "low", "medium", "high", "xhigh", "max", "none", "thinking"]
-        }
-      }
-    },
-    "sessionResumeHistoryAgentParams": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionResumeHistoryAgentParams",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "projectId",
-        "historyHandle",
-        "launchTicket"
-      ],
-      "properties": {
-        "projectId": {
-          "type": "string",
-          "minLength": 1
-        },
-        "historyHandle": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{64}$"
-        },
-        "launchTicket": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{64}$"
-        }
-      }
-    },
-    "sessionAgentAskToParams": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionAgentAskToParams",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "sessionId",
-        "targetAgentId"
-      ],
-      "properties": {
-        "sessionId": {
-          "type": "string",
-          "minLength": 36,
-          "maxLength": 36
-        },
-        "targetAgentId": {
-          "type": "string",
-          "enum": [
-            "claude",
-            "codex"
-          ]
-        }
-      }
-    },
-    "sessionAgentHandoverToParams": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionAgentHandoverToParams",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "sessionId",
-        "targetSessionId"
-      ],
-      "properties": {
-        "sessionId": {
-          "type": "string",
-          "minLength": 36,
-          "maxLength": 36
-        },
-        "targetSessionId": {
-          "type": "string",
-          "minLength": 36,
-          "maxLength": 36
-        }
-      }
-    },
-    "sessionImagePasteParams": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionImagePasteParams",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "sessionId",
-        "attachments"
-      ],
-      "properties": {
-        "sessionId": {
-          "type": "string",
-          "minLength": 36,
-          "maxLength": 36
-        },
-        "attachments": {
-          "type": "array",
-          "minItems": 1,
-          "maxItems": 1,
-          "items": {
-            "$ref": "#/$defs/quickActionImageAttachment"
-          }
-        }
-      }
-    },
-    "agentCoordinationDeliveryResult": {
-      "x-codegen": true,
-      "x-codegen-name": "AgentCoordinationDeliveryResult",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "sessionId",
-        "status"
-      ],
-      "properties": {
-        "sessionId": {
-          "type": "string",
-          "minLength": 36,
-          "maxLength": 36
-        },
-        "status": {
-          "type": "string",
-          "enum": [
-            "delivered",
-            "submitting"
-          ]
-        }
-      }
-    },
-    "quickActionParams": {
-      "x-codegen": true,
-      "x-codegen-name": "QuickActionParams",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "projectId",
-        "cwd",
-        "agentId",
-        "model",
-        "permission",
-        "reasoning",
-        "templateRef",
-        "bindings",
-        "attachments"
-      ],
-      "properties": {
-        "projectId": {
-          "type": "string",
-          "minLength": 1
-        },
-        "cwd": {
-          "type": "string",
-          "minLength": 1
-        },
-        "agentId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 64,
-          "pattern": "^[a-z](?:[a-z0-9]|-[a-z0-9])*$"
-        },
-        "model": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 80
-        },
-        "permission": {
-          "type": "string",
-          "enum": [
-            "default",
-            "acceptEdits",
-            "plan",
-            "bypassPermissions"
-          ]
-        },
-        "reasoning": {
-          "type": "string",
-          "enum": ["default", "low", "medium", "high", "xhigh", "max", "none", "thinking"]
-        },
-        "templateRef": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^(?:builtin\\.quick-action\\.free-prompt|(?:builtin|custom)\\.agent-profile\\.[a-z](?:[a-z0-9]|-[a-z0-9])*)$"
-        },
-        "bindings": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "prompt"
-          ],
-          "properties": {
-            "prompt": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 32768
-            }
-          }
-        },
-        "attachments": {
-          "type": "array",
-          "maxItems": 8,
-          "items": {
-            "$ref": "#/$defs/quickActionImageAttachment"
-          }
-        },
-        "accountId": {"type": "string", "pattern": "^(default|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$"},
-        "jiraTaskIntake": {
-          "description": "Ask the Agent to propose a Jira issue for this work before starting it; once the user approves, TermLoop creates the issue and its Task and moves the Agent into the Task worktree.",
-          "type": "boolean"
-        }
-      }
-    },
-    "quickActionLaunchParams": {
-      "x-codegen": true,
-      "x-codegen-name": "QuickActionLaunchParams",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "projectId",
-        "cwd",
-        "agentId",
-        "model",
-        "permission",
-        "reasoning",
-        "templateRef",
-        "bindings",
-        "attachments",
-        "launchTicket"
-      ],
-      "properties": {
-        "projectId": {
-          "type": "string",
-          "minLength": 1
-        },
-        "cwd": {
-          "type": "string",
-          "minLength": 1
-        },
-        "agentId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 64,
-          "pattern": "^[a-z](?:[a-z0-9]|-[a-z0-9])*$"
-        },
-        "model": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 80
-        },
-        "permission": {
-          "type": "string",
-          "enum": [
-            "default",
-            "acceptEdits",
-            "plan",
-            "bypassPermissions"
-          ]
-        },
-        "reasoning": {
-          "type": "string",
-          "enum": ["default", "low", "medium", "high", "xhigh", "max", "none", "thinking"]
-        },
-        "templateRef": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^(?:builtin\\.quick-action\\.free-prompt|(?:builtin|custom)\\.agent-profile\\.[a-z](?:[a-z0-9]|-[a-z0-9])*)$"
-        },
-        "bindings": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "prompt"
-          ],
-          "properties": {
-            "prompt": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 32768
-            }
-          }
-        },
-        "attachments": {
-          "type": "array",
-          "maxItems": 8,
-          "items": {
-            "$ref": "#/$defs/quickActionImageAttachment"
-          }
-        },
-        "launchTicket": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{64}$"
-        },
-        "accountId": {"type": "string", "pattern": "^(default|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$"},
-        "jiraTaskIntake": {
-          "type": "boolean"
-        }
-      }
-    },
-    "quickActionImageAttachment": {
-      "x-codegen": true,
-      "x-codegen-name": "QuickActionImageAttachment",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "attachmentId",
-        "mediaType",
-        "byteLength",
-        "sha256",
-        "width",
-        "height"
-      ],
-      "properties": {
-        "attachmentId": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-        },
-        "mediaType": {
-          "const": "image/png"
-        },
-        "byteLength": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 10485760
-        },
-        "sha256": {
-          "type": "string",
-          "pattern": "^sha256:[0-9a-f]{64}$"
-        },
-        "width": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 16384
-        },
-        "height": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 16384
-        }
-      }
     },
     "quickActionPreviewResult": {
       "x-codegen": true,

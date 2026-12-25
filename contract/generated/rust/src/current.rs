@@ -26,154 +26,147 @@ static CONTRACT_PATTERN_2: std::sync::LazyLock<regex::Regex> = std::sync::LazyLo
     regex::Regex::new("^(?:[0-9a-f]{40}|[0-9a-f]{64})$").expect("generated contract pattern")
 });
 static CONTRACT_PATTERN_3: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-    regex::Regex::new("^(?:builtin\\.quick-action\\.free-prompt|(?:builtin|custom)\\.agent-profile\\.[a-z](?:[a-z0-9]|-[a-z0-9])*)$").expect("generated contract pattern")
-});
-static CONTRACT_PATTERN_4: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^(?:builtin|custom)\\.agent-profile\\.[a-z](?:[a-z0-9]|-[a-z0-9])*$")
         .expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_5: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_4: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^([0-9a-f]{40}|[0-9a-f]{64})$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_6: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_5: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^(default|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$")
         .expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_7: std::sync::LazyLock<regex::Regex> =
+static CONTRACT_PATTERN_6: std::sync::LazyLock<regex::Regex> =
     std::sync::LazyLock::new(|| regex::Regex::new("^[0-9]+$").expect("generated contract pattern"));
-static CONTRACT_PATTERN_8: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_7: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[0-9a-f]{16}$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_9: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_8: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[0-9a-f]{32}$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_10: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_9: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[0-9a-f]{40}([0-9a-f]{24})?$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_11: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_10: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[0-9a-f]{64}$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_12: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_11: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[0-9a-f]{7}$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_13: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_12: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
         .expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_14: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-    regex::Regex::new("^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
-        .expect("generated contract pattern")
-});
-static CONTRACT_PATTERN_15: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_13: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
         .expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_16: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_14: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
         .expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_17: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_15: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[1-9][0-9]{0,19}$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_18: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_16: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[A-Z2-9]{4}-[A-Z2-9]{4}$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_19: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_17: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[A-Z][A-Z0-9_]*$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_20: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_18: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[A-Z][A-Z0-9_]*-[1-9][0-9]*$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_21: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_19: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[A-Za-z0-9/_+-]{1,64}$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_22: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_20: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[A-Za-z0-9][A-Za-z0-9._:/-]*$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_23: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_21: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[A-Za-z0-9_-]+$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_24: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_22: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[A-Za-z0-9_-]{1,64}$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_25: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_23: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[A-Za-z0-9_-]{43}$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_26: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_24: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[A-Za-z0-9_-]{86}$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_27: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_25: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[A-Za-z][A-Za-z0-9_]{0,63}-[1-9][0-9]{0,19}$")
         .expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_28: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_26: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[A-Za-z_][A-Za-z0-9_]*$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_29: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_27: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[^-\\s][^\\s]*$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_30: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_28: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[^\\s\\x00-\\x1f\\x7f]+$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_31: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_29: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[a-z0-9-]{1,64}$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_32: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_30: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_33: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_31: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[a-z0-9](?:[a-z0-9_-]{0,78}[a-z0-9])?$")
         .expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_34: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_32: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[a-z](?:[a-z0-9]|-[a-z0-9])*$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_35: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_33: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^https://").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_36: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_34: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^https://(?:github\\.com|dev\\.azure\\.com)/")
         .expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_37: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_35: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?/browse/[A-Z](?:[A-Z0-9]{0,63})-[1-9][0-9]{0,19}$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_38: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_36: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?/browse/[A-Z][A-Z0-9]{0,62}[A-Z0-9]?-[1-9][0-9]{0,19}$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_39: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_37: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?/browse/[A-Z][A-Z0-9]{0,63}-[1-9][0-9]{0,19}$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_40: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_38: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?/browse/[A-Z][A-Z0-9]{0,63}-[1-9][0-9]{0,19}/?$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_41: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_39: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\\.atlassian\\.net$")
         .expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_42: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_40: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\\.atlassian\\.net/browse/[A-Za-z][A-Za-z0-9_]{0,63}-[1-9][0-9]{0,19}$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_43: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_41: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^https://dev\\.azure\\.com/[a-z0-9](?:[a-z0-9-]{0,47}[a-z0-9])?/[^/?#]+/_git/[^/?#]+/pullrequest/[1-9][0-9]*$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_44: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_42: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[1-9][0-9]*$")
         .expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_45: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_43: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^https?://").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_46: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_44: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^mcp__[A-Za-z0-9_-]+__[A-Za-z0-9_-]+$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_47: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_45: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^refs/heads/").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_48: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_46: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^refs/remotes/[^/]+/.+").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_49: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_47: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^sha256:[0-9a-f]{64}$").expect("generated contract pattern")
 });
 
@@ -184,90 +177,84 @@ fn contract_pattern_matches(pattern: &str, text: &str) -> bool {
             CONTRACT_PATTERN_1.is_match(text)
         }
         "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" => CONTRACT_PATTERN_2.is_match(text),
-        "^(?:builtin\\.quick-action\\.free-prompt|(?:builtin|custom)\\.agent-profile\\.[a-z](?:[a-z0-9]|-[a-z0-9])*)$" => {
+        "^(?:builtin|custom)\\.agent-profile\\.[a-z](?:[a-z0-9]|-[a-z0-9])*$" => {
             CONTRACT_PATTERN_3.is_match(text)
         }
-        "^(?:builtin|custom)\\.agent-profile\\.[a-z](?:[a-z0-9]|-[a-z0-9])*$" => {
-            CONTRACT_PATTERN_4.is_match(text)
-        }
-        "^([0-9a-f]{40}|[0-9a-f]{64})$" => CONTRACT_PATTERN_5.is_match(text),
+        "^([0-9a-f]{40}|[0-9a-f]{64})$" => CONTRACT_PATTERN_4.is_match(text),
         "^(default|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$" => {
-            CONTRACT_PATTERN_6.is_match(text)
+            CONTRACT_PATTERN_5.is_match(text)
         }
-        "^[0-9]+$" => CONTRACT_PATTERN_7.is_match(text),
-        "^[0-9a-f]{16}$" => CONTRACT_PATTERN_8.is_match(text),
-        "^[0-9a-f]{32}$" => CONTRACT_PATTERN_9.is_match(text),
-        "^[0-9a-f]{40}([0-9a-f]{24})?$" => CONTRACT_PATTERN_10.is_match(text),
-        "^[0-9a-f]{64}$" => CONTRACT_PATTERN_11.is_match(text),
-        "^[0-9a-f]{7}$" => CONTRACT_PATTERN_12.is_match(text),
-        "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$" => CONTRACT_PATTERN_13.is_match(text),
-        "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$" => {
-            CONTRACT_PATTERN_14.is_match(text)
-        }
+        "^[0-9]+$" => CONTRACT_PATTERN_6.is_match(text),
+        "^[0-9a-f]{16}$" => CONTRACT_PATTERN_7.is_match(text),
+        "^[0-9a-f]{32}$" => CONTRACT_PATTERN_8.is_match(text),
+        "^[0-9a-f]{40}([0-9a-f]{24})?$" => CONTRACT_PATTERN_9.is_match(text),
+        "^[0-9a-f]{64}$" => CONTRACT_PATTERN_10.is_match(text),
+        "^[0-9a-f]{7}$" => CONTRACT_PATTERN_11.is_match(text),
+        "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$" => CONTRACT_PATTERN_12.is_match(text),
         "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" => {
-            CONTRACT_PATTERN_15.is_match(text)
+            CONTRACT_PATTERN_13.is_match(text)
         }
         "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$" => {
-            CONTRACT_PATTERN_16.is_match(text)
+            CONTRACT_PATTERN_14.is_match(text)
         }
-        "^[1-9][0-9]{0,19}$" => CONTRACT_PATTERN_17.is_match(text),
-        "^[A-Z2-9]{4}-[A-Z2-9]{4}$" => CONTRACT_PATTERN_18.is_match(text),
-        "^[A-Z][A-Z0-9_]*$" => CONTRACT_PATTERN_19.is_match(text),
-        "^[A-Z][A-Z0-9_]*-[1-9][0-9]*$" => CONTRACT_PATTERN_20.is_match(text),
-        "^[A-Za-z0-9/_+-]{1,64}$" => CONTRACT_PATTERN_21.is_match(text),
-        "^[A-Za-z0-9][A-Za-z0-9._:/-]*$" => CONTRACT_PATTERN_22.is_match(text),
-        "^[A-Za-z0-9_-]+$" => CONTRACT_PATTERN_23.is_match(text),
-        "^[A-Za-z0-9_-]{1,64}$" => CONTRACT_PATTERN_24.is_match(text),
-        "^[A-Za-z0-9_-]{43}$" => CONTRACT_PATTERN_25.is_match(text),
-        "^[A-Za-z0-9_-]{86}$" => CONTRACT_PATTERN_26.is_match(text),
-        "^[A-Za-z][A-Za-z0-9_]{0,63}-[1-9][0-9]{0,19}$" => CONTRACT_PATTERN_27.is_match(text),
-        "^[A-Za-z_][A-Za-z0-9_]*$" => CONTRACT_PATTERN_28.is_match(text),
-        "^[^-\\s][^\\s]*$" => CONTRACT_PATTERN_29.is_match(text),
-        "^[^\\s\\x00-\\x1f\\x7f]+$" => CONTRACT_PATTERN_30.is_match(text),
-        "^[a-z0-9-]{1,64}$" => CONTRACT_PATTERN_31.is_match(text),
-        "^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$" => CONTRACT_PATTERN_32.is_match(text),
-        "^[a-z0-9](?:[a-z0-9_-]{0,78}[a-z0-9])?$" => CONTRACT_PATTERN_33.is_match(text),
-        "^[a-z](?:[a-z0-9]|-[a-z0-9])*$" => CONTRACT_PATTERN_34.is_match(text),
-        "^https://" => CONTRACT_PATTERN_35.is_match(text),
-        "^https://(?:github\\.com|dev\\.azure\\.com)/" => CONTRACT_PATTERN_36.is_match(text),
+        "^[1-9][0-9]{0,19}$" => CONTRACT_PATTERN_15.is_match(text),
+        "^[A-Z2-9]{4}-[A-Z2-9]{4}$" => CONTRACT_PATTERN_16.is_match(text),
+        "^[A-Z][A-Z0-9_]*$" => CONTRACT_PATTERN_17.is_match(text),
+        "^[A-Z][A-Z0-9_]*-[1-9][0-9]*$" => CONTRACT_PATTERN_18.is_match(text),
+        "^[A-Za-z0-9/_+-]{1,64}$" => CONTRACT_PATTERN_19.is_match(text),
+        "^[A-Za-z0-9][A-Za-z0-9._:/-]*$" => CONTRACT_PATTERN_20.is_match(text),
+        "^[A-Za-z0-9_-]+$" => CONTRACT_PATTERN_21.is_match(text),
+        "^[A-Za-z0-9_-]{1,64}$" => CONTRACT_PATTERN_22.is_match(text),
+        "^[A-Za-z0-9_-]{43}$" => CONTRACT_PATTERN_23.is_match(text),
+        "^[A-Za-z0-9_-]{86}$" => CONTRACT_PATTERN_24.is_match(text),
+        "^[A-Za-z][A-Za-z0-9_]{0,63}-[1-9][0-9]{0,19}$" => CONTRACT_PATTERN_25.is_match(text),
+        "^[A-Za-z_][A-Za-z0-9_]*$" => CONTRACT_PATTERN_26.is_match(text),
+        "^[^-\\s][^\\s]*$" => CONTRACT_PATTERN_27.is_match(text),
+        "^[^\\s\\x00-\\x1f\\x7f]+$" => CONTRACT_PATTERN_28.is_match(text),
+        "^[a-z0-9-]{1,64}$" => CONTRACT_PATTERN_29.is_match(text),
+        "^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$" => CONTRACT_PATTERN_30.is_match(text),
+        "^[a-z0-9](?:[a-z0-9_-]{0,78}[a-z0-9])?$" => CONTRACT_PATTERN_31.is_match(text),
+        "^[a-z](?:[a-z0-9]|-[a-z0-9])*$" => CONTRACT_PATTERN_32.is_match(text),
+        "^https://" => CONTRACT_PATTERN_33.is_match(text),
+        "^https://(?:github\\.com|dev\\.azure\\.com)/" => CONTRACT_PATTERN_34.is_match(text),
         "^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?/browse/[A-Z](?:[A-Z0-9]{0,63})-[1-9][0-9]{0,19}$" => {
-            CONTRACT_PATTERN_37.is_match(text)
+            CONTRACT_PATTERN_35.is_match(text)
         }
         "^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?/browse/[A-Z][A-Z0-9]{0,62}[A-Z0-9]?-[1-9][0-9]{0,19}$" => {
-            CONTRACT_PATTERN_38.is_match(text)
+            CONTRACT_PATTERN_36.is_match(text)
         }
         "^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?/browse/[A-Z][A-Z0-9]{0,63}-[1-9][0-9]{0,19}$" => {
-            CONTRACT_PATTERN_39.is_match(text)
+            CONTRACT_PATTERN_37.is_match(text)
         }
         "^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?/browse/[A-Z][A-Z0-9]{0,63}-[1-9][0-9]{0,19}/?$" => {
-            CONTRACT_PATTERN_40.is_match(text)
+            CONTRACT_PATTERN_38.is_match(text)
         }
         "^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\\.atlassian\\.net$" => {
-            CONTRACT_PATTERN_41.is_match(text)
+            CONTRACT_PATTERN_39.is_match(text)
         }
         "^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\\.atlassian\\.net/browse/[A-Za-z][A-Za-z0-9_]{0,63}-[1-9][0-9]{0,19}$" => {
-            CONTRACT_PATTERN_42.is_match(text)
+            CONTRACT_PATTERN_40.is_match(text)
         }
         "^https://dev\\.azure\\.com/[a-z0-9](?:[a-z0-9-]{0,47}[a-z0-9])?/[^/?#]+/_git/[^/?#]+/pullrequest/[1-9][0-9]*$" => {
-            CONTRACT_PATTERN_43.is_match(text)
+            CONTRACT_PATTERN_41.is_match(text)
         }
         "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[1-9][0-9]*$" => {
-            CONTRACT_PATTERN_44.is_match(text)
+            CONTRACT_PATTERN_42.is_match(text)
         }
-        "^https?://" => CONTRACT_PATTERN_45.is_match(text),
-        "^mcp__[A-Za-z0-9_-]+__[A-Za-z0-9_-]+$" => CONTRACT_PATTERN_46.is_match(text),
-        "^refs/heads/" => CONTRACT_PATTERN_47.is_match(text),
-        "^refs/remotes/[^/]+/.+" => CONTRACT_PATTERN_48.is_match(text),
-        "^sha256:[0-9a-f]{64}$" => CONTRACT_PATTERN_49.is_match(text),
+        "^https?://" => CONTRACT_PATTERN_43.is_match(text),
+        "^mcp__[A-Za-z0-9_-]+__[A-Za-z0-9_-]+$" => CONTRACT_PATTERN_44.is_match(text),
+        "^refs/heads/" => CONTRACT_PATTERN_45.is_match(text),
+        "^refs/remotes/[^/]+/.+" => CONTRACT_PATTERN_46.is_match(text),
+        "^sha256:[0-9a-f]{64}$" => CONTRACT_PATTERN_47.is_match(text),
         _ => false,
     }
 }
 
 pub const CONTRACT_IDENTITY: &str =
-    "sha256:876c27a9107d4ff356ac36accc9e04f9fe8d5a334fd64a096b1feeeae29e629b";
-pub const CONTRACT_MAJOR: u32 = 4;
+    "sha256:91a29bedc898967be2374047921fe9a254df38b2886f484648ab725544cb72c6";
+pub const CONTRACT_MAJOR: u32 = 5;
 pub const CONTRACT_REVISION: &str =
-    "sha256:87048b35a3b964f3e6ba163c02726db6fc56628fbb11ac82ba990a1c098ec760";
+    "sha256:a2b202b10f6e542009ad7e9cfd652010cdbf4c917ee2f216db8bb6770dd575c7";
 pub const ACCESS_PROTOCOL_IDENTITY: &str =
     "sha256:9dcd6794425b25e3f7740fda8a5e7607bcb5716962bcf5f234f4d0a8a8933beb";
 pub const METHODS: &[&str] = &[
@@ -275,10 +262,7 @@ pub const METHODS: &[&str] = &[
     "system.capabilities",
     "system.ping",
     "system.connectionIdentity",
-    "attachment.beginUpload",
     "system.shutdown",
-    "system.keepAwake.get",
-    "system.keepAwake.set",
     "access.status",
     "access.enable",
     "access.disable",
@@ -371,16 +355,7 @@ pub const METHODS: &[&str] = &[
     "session.launchAgent",
     "session.forkAgent",
     "session.repairProviderHistory",
-    "session.historyList",
     "session.conversationRead",
-    "session.historyPreview",
-    "session.previewHistoryResumeAgent",
-    "session.resumeHistoryAgent",
-    "session.requestAskTo",
-    "session.requestHandoverTo",
-    "session.pasteImage",
-    "quickAction.preview",
-    "quickAction.launch",
     "session.list",
     "session.listArchived",
     "session.listDeleted",
@@ -574,7 +549,6 @@ pub const READ_ONLY_METHODS: &[&str] = &[
     "system.capabilities",
     "system.ping",
     "system.connectionIdentity",
-    "system.keepAwake.get",
     "control.subscribe",
     "control.cancel",
     "mcp.toolSettingsGet",
@@ -798,8 +772,6 @@ pub enum ProjectionTopic {
     Playbook,
     #[serde(rename = "workflow")]
     Workflow,
-    #[serde(rename = "keepAwake")]
-    KeepAwake,
     #[serde(rename = "agentLibrary")]
     AgentLibrary,
 }
@@ -841,27 +813,6 @@ pub enum ErrorCode {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct EmptyParams {}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct AttachmentBeginUploadParams {
-    #[serde(rename = "mediaType")]
-    pub media_type: String,
-    #[serde(rename = "byteLength")]
-    pub byte_length: u64,
-    pub sha256: String,
-    pub width: u64,
-    pub height: u64,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct AttachmentBeginUploadResult {
-    #[serde(rename = "uploadTicket")]
-    pub upload_ticket: String,
-    #[serde(rename = "expiresAtEpochMs")]
-    pub expires_at_epoch_ms: u64,
-}
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub enum AccessScope {
@@ -6021,88 +5972,6 @@ pub struct SystemShutdownResult {
     pub accepted: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum KeepAwakeMode {
-    #[serde(rename = "off")]
-    Off,
-    #[serde(rename = "whileAgentsRun")]
-    WhileAgentsRun,
-    #[serde(rename = "always")]
-    Always,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum KeepAwakeState {
-    #[serde(rename = "active")]
-    Active,
-    #[serde(rename = "inactive")]
-    Inactive,
-    #[serde(rename = "unsupported")]
-    Unsupported,
-    #[serde(rename = "failed")]
-    Failed,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum KeepAwakeReason {
-    #[serde(rename = "modeOff")]
-    ModeOff,
-    #[serde(rename = "noRunningAgents")]
-    NoRunningAgents,
-    #[serde(rename = "timerExpired")]
-    TimerExpired,
-    #[serde(rename = "unsupportedPlatform")]
-    UnsupportedPlatform,
-    #[serde(rename = "platformError")]
-    PlatformError,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum KeepAwakeLimitation {
-    #[serde(rename = "lidClose")]
-    LidClose,
-    #[serde(rename = "userInitiatedSleep")]
-    UserInitiatedSleep,
-    #[serde(rename = "lowBattery")]
-    LowBattery,
-    #[serde(rename = "thermalEmergency")]
-    ThermalEmergency,
-    #[serde(rename = "lidClosedPowerOrDisplayChange")]
-    LidClosedPowerOrDisplayChange,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct KeepAwakeSetParams {
-    pub mode: KeepAwakeMode,
-    #[serde(rename = "keepDisplayAwake")]
-    pub keep_display_awake: bool,
-    #[serde(
-        rename = "durationSeconds",
-        deserialize_with = "deserialize_required_nullable"
-    )]
-    pub duration_seconds: Option<u64>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct KeepAwakeStatusResult {
-    pub mode: KeepAwakeMode,
-    #[serde(rename = "keepDisplayAwake")]
-    pub keep_display_awake: bool,
-    pub state: KeepAwakeState,
-    #[serde(rename = "eligibleAgentCount")]
-    pub eligible_agent_count: u32,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub reason: Option<KeepAwakeReason>,
-    #[serde(
-        rename = "expiresAtEpochMs",
-        deserialize_with = "deserialize_required_nullable"
-    )]
-    pub expires_at_epoch_ms: Option<u64>,
-    pub limitations: Vec<KeepAwakeLimitation>,
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ControlSubscribeParams {
@@ -6636,17 +6505,6 @@ pub struct SessionRepairProviderHistoryParams {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct SessionHistoryListParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub force: Option<bool>,
-    #[serde(rename = "fillCache", skip_serializing_if = "Option::is_none")]
-    pub fill_cache: Option<bool>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
 pub struct SessionConversationReadParams {
     #[serde(rename = "projectId")]
     pub project_id: String,
@@ -6674,15 +6532,6 @@ pub struct SessionConversationReadResult {
     pub incomplete: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionHistoryPreviewParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    #[serde(rename = "sessionId")]
-    pub session_id: String,
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub enum SessionHistoryPreviewStatus {
     #[serde(rename = "available")]
@@ -6692,202 +6541,11 @@ pub enum SessionHistoryPreviewStatus {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum SessionHistoryProvider {
-    #[serde(rename = "claude")]
-    Claude,
-    #[serde(rename = "codex")]
-    Codex,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum SessionHistoryProjectMatch {
-    #[serde(rename = "exact")]
-    Exact,
-    #[serde(rename = "related")]
-    Related,
-    #[serde(rename = "outside")]
-    Outside,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub enum SessionHistoryPreviewRole {
     #[serde(rename = "user")]
     User,
     #[serde(rename = "assistant")]
     Assistant,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionHistoryPreviewMessageDto {
-    pub role: SessionHistoryPreviewRole,
-    pub text: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionHistoryPreviewResult {
-    pub status: SessionHistoryPreviewStatus,
-    pub provider: SessionHistoryProvider,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub model: Option<String>,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub updated_at_epoch_ms: Option<u64>,
-    pub preview_messages: Vec<SessionHistoryPreviewMessageDto>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionHistoryEntryDto {
-    pub history_handle: String,
-    pub provider: SessionHistoryProvider,
-    pub title: String,
-    pub cwd: String,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub branch: Option<String>,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub model: Option<String>,
-    pub updated_at_epoch_ms: u64,
-    pub project_match: SessionHistoryProjectMatch,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub owner_project_name: Option<String>,
-    pub preview_messages: Vec<SessionHistoryPreviewMessageDto>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionHistoryIssueCountsDto {
-    pub discovery_unavailable: u64,
-    pub source_unreadable: u64,
-    pub source_unrecognized: u64,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionHistoryListResult {
-    pub entries: Vec<SessionHistoryEntryDto>,
-    pub issues: SessionHistoryIssueCountsDto,
-    pub scanned_at_epoch_ms: u64,
-    pub cache_filled: bool,
-    pub truncated: bool,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionPreviewHistoryResumeAgentParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    #[serde(rename = "historyHandle")]
-    pub history_handle: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub model: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub permission: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub reasoning: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionResumeHistoryAgentParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    #[serde(rename = "historyHandle")]
-    pub history_handle: String,
-    #[serde(rename = "launchTicket")]
-    pub launch_ticket: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionAgentAskToParams {
-    #[serde(rename = "sessionId")]
-    pub session_id: String,
-    #[serde(rename = "targetAgentId")]
-    pub target_agent_id: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionAgentHandoverToParams {
-    #[serde(rename = "sessionId")]
-    pub session_id: String,
-    #[serde(rename = "targetSessionId")]
-    pub target_session_id: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionImagePasteParams {
-    #[serde(rename = "sessionId")]
-    pub session_id: String,
-    pub attachments: Vec<QuickActionImageAttachment>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct AgentCoordinationDeliveryResult {
-    #[serde(rename = "sessionId")]
-    pub session_id: String,
-    pub status: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct QuickActionParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    pub cwd: String,
-    #[serde(rename = "agentId")]
-    pub agent_id: String,
-    pub model: String,
-    pub permission: String,
-    pub reasoning: String,
-    #[serde(rename = "templateRef")]
-    pub template_ref: String,
-    pub bindings: serde_json::Value,
-    pub attachments: Vec<QuickActionImageAttachment>,
-    #[serde(rename = "accountId", skip_serializing_if = "Option::is_none")]
-    pub account_id: Option<String>,
-    #[serde(rename = "jiraTaskIntake", skip_serializing_if = "Option::is_none")]
-    pub jira_task_intake: Option<bool>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct QuickActionLaunchParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    pub cwd: String,
-    #[serde(rename = "agentId")]
-    pub agent_id: String,
-    pub model: String,
-    pub permission: String,
-    pub reasoning: String,
-    #[serde(rename = "templateRef")]
-    pub template_ref: String,
-    pub bindings: serde_json::Value,
-    pub attachments: Vec<QuickActionImageAttachment>,
-    #[serde(rename = "launchTicket")]
-    pub launch_ticket: String,
-    #[serde(rename = "accountId", skip_serializing_if = "Option::is_none")]
-    pub account_id: Option<String>,
-    #[serde(rename = "jiraTaskIntake", skip_serializing_if = "Option::is_none")]
-    pub jira_task_intake: Option<bool>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct QuickActionImageAttachment {
-    #[serde(rename = "attachmentId")]
-    pub attachment_id: String,
-    #[serde(rename = "mediaType")]
-    pub media_type: String,
-    #[serde(rename = "byteLength")]
-    pub byte_length: u64,
-    pub sha256: String,
-    pub width: u64,
-    pub height: u64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -15495,10 +15153,6 @@ pub type SystemCapabilitiesParams = EmptyParams;
 pub type SystemPingParams = EmptyParams;
 pub type SystemConnectionIdentityParams = EmptyParams;
 pub type SystemShutdownParams = EmptyParams;
-pub type SystemKeepAwakeGetParams = EmptyParams;
-pub type SystemKeepAwakeGetResult = KeepAwakeStatusResult;
-pub type SystemKeepAwakeSetParams = KeepAwakeSetParams;
-pub type SystemKeepAwakeSetResult = KeepAwakeStatusResult;
 pub type AccessStatusParams = EmptyParams;
 pub type AccessStatusResult = AccessStatusDto;
 pub type AccessEnableResult = AccessStatusDto;
@@ -15589,16 +15243,6 @@ pub type SessionLaunchTerminalResult = SessionDto;
 pub type SessionPreviewAgentResult = AgentLaunchPreviewResult;
 pub type SessionLaunchAgentResult = SessionDto;
 pub type SessionForkAgentResult = SessionDto;
-pub type SessionPreviewHistoryResumeAgentResult = AgentLaunchPreviewResult;
-pub type SessionResumeHistoryAgentResult = SessionDto;
-pub type SessionRequestAskToParams = SessionAgentAskToParams;
-pub type SessionRequestAskToResult = AgentCoordinationDeliveryResult;
-pub type SessionRequestHandoverToParams = SessionAgentHandoverToParams;
-pub type SessionRequestHandoverToResult = AgentCoordinationDeliveryResult;
-pub type SessionPasteImageParams = SessionImagePasteParams;
-pub type SessionPasteImageResult = AgentCoordinationDeliveryResult;
-pub type QuickActionPreviewParams = QuickActionParams;
-pub type QuickActionLaunchResult = SessionDto;
 pub type SessionListParams = EmptyParams;
 pub type SessionListResult = Vec<SessionDto>;
 pub type SessionListArchivedParams = ProjectIdParams;
@@ -15784,10 +15428,7 @@ fn validate_method(value: &Value) -> bool {
             "system.capabilities",
             "system.ping",
             "system.connectionIdentity",
-            "attachment.beginUpload",
             "system.shutdown",
-            "system.keepAwake.get",
-            "system.keepAwake.set",
             "access.status",
             "access.enable",
             "access.disable",
@@ -15880,16 +15521,7 @@ fn validate_method(value: &Value) -> bool {
             "session.launchAgent",
             "session.forkAgent",
             "session.repairProviderHistory",
-            "session.historyList",
             "session.conversationRead",
-            "session.historyPreview",
-            "session.previewHistoryResumeAgent",
-            "session.resumeHistoryAgent",
-            "session.requestAskTo",
-            "session.requestHandoverTo",
-            "session.pasteImage",
-            "quickAction.preview",
-            "quickAction.launch",
             "session.list",
             "session.listArchived",
             "session.listDeleted",
@@ -16122,7 +15754,6 @@ fn validate_projection_topic(value: &Value) -> bool {
             "run",
             "playbook",
             "workflow",
-            "keepAwake",
             "agentLibrary",
         ]
         .contains(&text)
@@ -16172,78 +15803,6 @@ fn validate_error_code(value: &Value) -> bool {
 )]
 fn validate_empty_params(value: &Value) -> bool {
     value.as_object().is_some_and(|object| object.is_empty())
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_attachment_begin_upload_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("mediaType")
-            .is_some_and(|field| field == &serde_json::json!("image/png"))
-            && object.get("byteLength").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 1_u64))
-                        && (number.as_u64().is_some_and(|number| number <= 10485760_u64))
-                })
-            })
-            && object.get("sha256").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| contract_pattern_matches("^sha256:[0-9a-f]{64}$", text))
-            })
-            && object.get("width").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 1_u64))
-                        && (number.as_u64().is_some_and(|number| number <= 16384_u64))
-                })
-            })
-            && object.get("height").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 1_u64))
-                        && (number.as_u64().is_some_and(|number| number <= 16384_u64))
-                })
-            })
-            && object.keys().all(|key| {
-                ["mediaType", "byteLength", "sha256", "width", "height"].contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_attachment_begin_upload_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("uploadTicket").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| contract_pattern_matches("^[0-9a-f]{64}$", text))
-        }) && object.get("expiresAtEpochMs").is_some_and(|field| {
-            field.as_number().is_some_and(|number| {
-                (number.as_i64().is_some() || number.as_u64().is_some())
-                    && (number.as_u64().is_some_and(|number| number >= 0_u64))
-            })
-        }) && object
-            .keys()
-            .all(|key| ["uploadTicket", "expiresAtEpochMs"].contains(&key.as_str()))
-    })
 }
 
 #[allow(
@@ -29066,169 +28625,6 @@ fn validate_system_shutdown_result(value: &Value) -> bool {
     clippy::len_zero,
     clippy::redundant_closure
 )]
-fn validate_keep_awake_mode(value: &Value) -> bool {
-    value
-        .as_str()
-        .is_some_and(|text| ["off", "whileAgentsRun", "always"].contains(&text))
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_keep_awake_state(value: &Value) -> bool {
-    value
-        .as_str()
-        .is_some_and(|text| ["active", "inactive", "unsupported", "failed"].contains(&text))
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_keep_awake_reason(value: &Value) -> bool {
-    value.as_str().is_some_and(|text| {
-        [
-            "modeOff",
-            "noRunningAgents",
-            "timerExpired",
-            "unsupportedPlatform",
-            "platformError",
-        ]
-        .contains(&text)
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_keep_awake_limitation(value: &Value) -> bool {
-    value.as_str().is_some_and(|text| {
-        [
-            "lidClose",
-            "userInitiatedSleep",
-            "lowBattery",
-            "thermalEmergency",
-            "lidClosedPowerOrDisplayChange",
-        ]
-        .contains(&text)
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_keep_awake_set_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("mode")
-            .is_some_and(|field| validate_keep_awake_mode(field))
-            && object
-                .get("keepDisplayAwake")
-                .is_some_and(|field| field.is_boolean())
-            && object.get("durationSeconds").is_some_and(|field| {
-                (field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 60_u64))
-                        && (number.as_u64().is_some_and(|number| number <= 604800_u64))
-                }) || field.is_null())
-            })
-            && object
-                .keys()
-                .all(|key| ["mode", "keepDisplayAwake", "durationSeconds"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_keep_awake_status_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("mode")
-            .is_some_and(|field| validate_keep_awake_mode(field))
-            && object
-                .get("keepDisplayAwake")
-                .is_some_and(|field| field.is_boolean())
-            && object
-                .get("state")
-                .is_some_and(|field| validate_keep_awake_state(field))
-            && object.get("eligibleAgentCount").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                })
-            })
-            && object
-                .get("reason")
-                .is_some_and(|field| (validate_keep_awake_reason(field) || field.is_null()))
-            && object.get("expiresAtEpochMs").is_some_and(|field| {
-                (field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                }) || field.is_null())
-            })
-            && object.get("limitations").is_some_and(|field| {
-                field.as_array().is_some_and(|items| {
-                    items.len() <= 8
-                        && json_array_unique(items)
-                        && items
-                            .iter()
-                            .all(|item| validate_keep_awake_limitation(item))
-                })
-            })
-            && object.keys().all(|key| {
-                [
-                    "mode",
-                    "keepDisplayAwake",
-                    "state",
-                    "eligibleAgentCount",
-                    "reason",
-                    "expiresAtEpochMs",
-                    "limitations",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
 fn validate_control_subscribe_params(value: &Value) -> bool {
     value.as_object().is_some_and(|object| {
         object.get("topics").is_some_and(|field| {
@@ -30908,30 +30304,6 @@ fn validate_session_repair_provider_history_params(value: &Value) -> bool {
     clippy::len_zero,
     clippy::redundant_closure
 )]
-fn validate_session_history_list_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("projectId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("force").is_none_or(|field| field.is_boolean())
-            && object
-                .get("fillCache")
-                .is_none_or(|field| field.is_boolean())
-            && object
-                .keys()
-                .all(|key| ["projectId", "force", "fillCache"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
 fn validate_session_conversation_read_params(value: &Value) -> bool {
     value.as_object().is_some_and(|object| {
         object
@@ -31032,29 +30404,6 @@ fn validate_session_conversation_read_result(value: &Value) -> bool {
     clippy::len_zero,
     clippy::redundant_closure
 )]
-fn validate_session_history_preview_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("projectId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object
-                .get("sessionId")
-                .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object
-                .keys()
-                .all(|key| ["projectId", "sessionId"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
 fn validate_session_history_preview_status(value: &Value) -> bool {
     value
         .as_str()
@@ -31070,562 +30419,10 @@ fn validate_session_history_preview_status(value: &Value) -> bool {
     clippy::len_zero,
     clippy::redundant_closure
 )]
-fn validate_session_history_provider(value: &Value) -> bool {
-    value
-        .as_str()
-        .is_some_and(|text| ["claude", "codex"].contains(&text))
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_history_project_match(value: &Value) -> bool {
-    value
-        .as_str()
-        .is_some_and(|text| ["exact", "related", "outside"].contains(&text))
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
 fn validate_session_history_preview_role(value: &Value) -> bool {
     value
         .as_str()
         .is_some_and(|text| ["user", "assistant"].contains(&text))
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_history_preview_message_dto(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("role")
-            .is_some_and(|field| validate_session_history_preview_role(field))
-            && object.get("text").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 512)
-            })
-            && object
-                .keys()
-                .all(|key| ["role", "text"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_history_preview_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("status")
-            .is_some_and(|field| validate_session_history_preview_status(field))
-            && object
-                .get("provider")
-                .is_some_and(|field| validate_session_history_provider(field))
-            && object.get("model").is_some_and(|field| {
-                (field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 80)
-                    || field.is_null())
-            })
-            && object.get("updated_at_epoch_ms").is_some_and(|field| {
-                (field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                        && (number
-                            .as_u64()
-                            .is_some_and(|number| number <= 9007199254740991_u64))
-                }) || field.is_null())
-            })
-            && object.get("preview_messages").is_some_and(|field| {
-                field.as_array().is_some_and(|items| {
-                    items.len() <= 3
-                        && items
-                            .iter()
-                            .all(|item| validate_session_history_preview_message_dto(item))
-                })
-            })
-            && object.keys().all(|key| {
-                [
-                    "status",
-                    "provider",
-                    "model",
-                    "updated_at_epoch_ms",
-                    "preview_messages",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_history_entry_dto(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("history_handle").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| contract_pattern_matches("^[0-9a-f]{64}$", text))
-        }) && object
-            .get("provider")
-            .is_some_and(|field| validate_session_history_provider(field))
-            && object.get("title").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 128)
-            })
-            && object.get("cwd").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 4096)
-            })
-            && object.get("branch").is_some_and(|field| {
-                (field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 255)
-                    || field.is_null())
-            })
-            && object.get("model").is_some_and(|field| {
-                (field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 80)
-                    || field.is_null())
-            })
-            && object.get("updated_at_epoch_ms").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                        && (number
-                            .as_u64()
-                            .is_some_and(|number| number <= 9007199254740991_u64))
-                })
-            })
-            && object
-                .get("project_match")
-                .is_some_and(|field| validate_session_history_project_match(field))
-            && object.get("owner_project_name").is_some_and(|field| {
-                (field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 120)
-                    || field.is_null())
-            })
-            && object.get("preview_messages").is_some_and(|field| {
-                field.as_array().is_some_and(|items| {
-                    items.len() <= 3
-                        && items
-                            .iter()
-                            .all(|item| validate_session_history_preview_message_dto(item))
-                })
-            })
-            && object.keys().all(|key| {
-                [
-                    "history_handle",
-                    "provider",
-                    "title",
-                    "cwd",
-                    "branch",
-                    "model",
-                    "updated_at_epoch_ms",
-                    "project_match",
-                    "owner_project_name",
-                    "preview_messages",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_history_issue_counts_dto(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("discovery_unavailable").is_some_and(|field| {
-            field.as_number().is_some_and(|number| {
-                (number.as_i64().is_some() || number.as_u64().is_some())
-                    && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                    && (number.as_u64().is_some_and(|number| number <= 20000_u64))
-            })
-        }) && object.get("source_unreadable").is_some_and(|field| {
-            field.as_number().is_some_and(|number| {
-                (number.as_i64().is_some() || number.as_u64().is_some())
-                    && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                    && (number.as_u64().is_some_and(|number| number <= 20000_u64))
-            })
-        }) && object.get("source_unrecognized").is_some_and(|field| {
-            field.as_number().is_some_and(|number| {
-                (number.as_i64().is_some() || number.as_u64().is_some())
-                    && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                    && (number.as_u64().is_some_and(|number| number <= 20000_u64))
-            })
-        }) && object.keys().all(|key| {
-            [
-                "discovery_unavailable",
-                "source_unreadable",
-                "source_unrecognized",
-            ]
-            .contains(&key.as_str())
-        })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_history_list_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("entries").is_some_and(|field| {
-            field.as_array().is_some_and(|items| {
-                items.len() <= 100
-                    && items
-                        .iter()
-                        .all(|item| validate_session_history_entry_dto(item))
-            })
-        }) && object
-            .get("issues")
-            .is_some_and(|field| validate_session_history_issue_counts_dto(field))
-            && object.get("scanned_at_epoch_ms").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                        && (number
-                            .as_u64()
-                            .is_some_and(|number| number <= 9007199254740991_u64))
-                })
-            })
-            && object
-                .get("cache_filled")
-                .is_some_and(|field| field.is_boolean())
-            && object
-                .get("truncated")
-                .is_some_and(|field| field.is_boolean())
-            && object.keys().all(|key| {
-                [
-                    "entries",
-                    "issues",
-                    "scanned_at_epoch_ms",
-                    "cache_filled",
-                    "truncated",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_preview_history_resume_agent_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("projectId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("historyHandle").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| contract_pattern_matches("^[0-9a-f]{64}$", text))
-            })
-            && object.get("model").is_none_or(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 80)
-            })
-            && object.get("permission").is_none_or(|field| {
-                field.as_str().is_some_and(|text| {
-                    ["default", "acceptEdits", "plan", "bypassPermissions"].contains(&text)
-                })
-            })
-            && object.get("reasoning").is_none_or(|field| {
-                field.as_str().is_some_and(|text| {
-                    [
-                        "default", "low", "medium", "high", "xhigh", "max", "none", "thinking",
-                    ]
-                    .contains(&text)
-                })
-            })
-            && object.keys().all(|key| {
-                [
-                    "projectId",
-                    "historyHandle",
-                    "model",
-                    "permission",
-                    "reasoning",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_resume_history_agent_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("projectId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("historyHandle").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| contract_pattern_matches("^[0-9a-f]{64}$", text))
-            })
-            && object.get("launchTicket").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| contract_pattern_matches("^[0-9a-f]{64}$", text))
-            })
-            && object
-                .keys()
-                .all(|key| ["projectId", "historyHandle", "launchTicket"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_agent_ask_to_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("sessionId").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 36 && text.chars().count() <= 36)
-        }) && object.get("targetAgentId").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| ["claude", "codex"].contains(&text))
-        }) && object
-            .keys()
-            .all(|key| ["sessionId", "targetAgentId"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_agent_handover_to_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("sessionId").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 36 && text.chars().count() <= 36)
-        }) && object.get("targetSessionId").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 36 && text.chars().count() <= 36)
-        }) && object
-            .keys()
-            .all(|key| ["sessionId", "targetSessionId"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_image_paste_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("sessionId").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 36 && text.chars().count() <= 36)
-        }) && object.get("attachments").is_some_and(|field| {
-            field.as_array().is_some_and(|items| {
-                items.len() >= 1
-                    && items.len() <= 1
-                    && items
-                        .iter()
-                        .all(|item| validate_quick_action_image_attachment(item))
-            })
-        }) && object
-            .keys()
-            .all(|key| ["sessionId", "attachments"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_agent_coordination_delivery_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("sessionId").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 36 && text.chars().count() <= 36)
-        }) && object.get("status").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| ["delivered", "submitting"].contains(&text))
-        }) && object
-            .keys()
-            .all(|key| ["sessionId", "status"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_quick_action_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| object.get("projectId").is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1)) && object.get("cwd").is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1)) && object.get("agentId").is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64 && contract_pattern_matches("^[a-z](?:[a-z0-9]|-[a-z0-9])*$", text))) && object.get("model").is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 80)) && object.get("permission").is_some_and(|field| field.as_str().is_some_and(|text| ["default", "acceptEdits", "plan", "bypassPermissions"].contains(&text))) && object.get("reasoning").is_some_and(|field| field.as_str().is_some_and(|text| ["default", "low", "medium", "high", "xhigh", "max", "none", "thinking"].contains(&text))) && object.get("templateRef").is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 128 && contract_pattern_matches("^(?:builtin\\.quick-action\\.free-prompt|(?:builtin|custom)\\.agent-profile\\.[a-z](?:[a-z0-9]|-[a-z0-9])*)$", text))) && object.get("bindings").is_some_and(|field| field.as_object().is_some_and(|object| object.get("prompt").is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 32768)) && object.keys().all(|key| ["prompt"].contains(&key.as_str())))) && object.get("attachments").is_some_and(|field| field.as_array().is_some_and(|items| items.len() <= 8 && items.iter().all(|item| validate_quick_action_image_attachment(item)))) && object.get("accountId").is_none_or(|field| field.as_str().is_some_and(|text| contract_pattern_matches("^(default|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$", text))) && object.get("jiraTaskIntake").is_none_or(|field| field.is_boolean()) && object.keys().all(|key| ["projectId", "cwd", "agentId", "model", "permission", "reasoning", "templateRef", "bindings", "attachments", "accountId", "jiraTaskIntake"].contains(&key.as_str())))
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_quick_action_launch_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| object.get("projectId").is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1)) && object.get("cwd").is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1)) && object.get("agentId").is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64 && contract_pattern_matches("^[a-z](?:[a-z0-9]|-[a-z0-9])*$", text))) && object.get("model").is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 80)) && object.get("permission").is_some_and(|field| field.as_str().is_some_and(|text| ["default", "acceptEdits", "plan", "bypassPermissions"].contains(&text))) && object.get("reasoning").is_some_and(|field| field.as_str().is_some_and(|text| ["default", "low", "medium", "high", "xhigh", "max", "none", "thinking"].contains(&text))) && object.get("templateRef").is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 128 && contract_pattern_matches("^(?:builtin\\.quick-action\\.free-prompt|(?:builtin|custom)\\.agent-profile\\.[a-z](?:[a-z0-9]|-[a-z0-9])*)$", text))) && object.get("bindings").is_some_and(|field| field.as_object().is_some_and(|object| object.get("prompt").is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 32768)) && object.keys().all(|key| ["prompt"].contains(&key.as_str())))) && object.get("attachments").is_some_and(|field| field.as_array().is_some_and(|items| items.len() <= 8 && items.iter().all(|item| validate_quick_action_image_attachment(item)))) && object.get("launchTicket").is_some_and(|field| field.as_str().is_some_and(|text| contract_pattern_matches("^[0-9a-f]{64}$", text))) && object.get("accountId").is_none_or(|field| field.as_str().is_some_and(|text| contract_pattern_matches("^(default|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$", text))) && object.get("jiraTaskIntake").is_none_or(|field| field.is_boolean()) && object.keys().all(|key| ["projectId", "cwd", "agentId", "model", "permission", "reasoning", "templateRef", "bindings", "attachments", "launchTicket", "accountId", "jiraTaskIntake"].contains(&key.as_str())))
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_quick_action_image_attachment(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("attachmentId").is_some_and(|field| {
-            field.as_str().is_some_and(|text| {
-                contract_pattern_matches(
-                    "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-                    text,
-                )
-            })
-        }) && object
-            .get("mediaType")
-            .is_some_and(|field| field == &serde_json::json!("image/png"))
-            && object.get("byteLength").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 1_u64))
-                        && (number.as_u64().is_some_and(|number| number <= 10485760_u64))
-                })
-            })
-            && object.get("sha256").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| contract_pattern_matches("^sha256:[0-9a-f]{64}$", text))
-            })
-            && object.get("width").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 1_u64))
-                        && (number.as_u64().is_some_and(|number| number <= 16384_u64))
-                })
-            })
-            && object.get("height").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 1_u64))
-                        && (number.as_u64().is_some_and(|number| number <= 16384_u64))
-                })
-            })
-            && object.keys().all(|key| {
-                [
-                    "attachmentId",
-                    "mediaType",
-                    "byteLength",
-                    "sha256",
-                    "width",
-                    "height",
-                ]
-                .contains(&key.as_str())
-            })
-    })
 }
 
 #[allow(
@@ -56347,21 +55144,9 @@ pub fn validate_method_params(method: &str, params: &Value) -> bool {
             serde_json::from_value::<SystemConnectionIdentityParams>(params.clone()).is_ok()
                 && validate_empty_params(params)
         }
-        "attachment.beginUpload" => {
-            serde_json::from_value::<AttachmentBeginUploadParams>(params.clone()).is_ok()
-                && validate_attachment_begin_upload_params(params)
-        }
         "system.shutdown" => {
             serde_json::from_value::<SystemShutdownParams>(params.clone()).is_ok()
                 && validate_empty_params(params)
-        }
-        "system.keepAwake.get" => {
-            serde_json::from_value::<SystemKeepAwakeGetParams>(params.clone()).is_ok()
-                && validate_empty_params(params)
-        }
-        "system.keepAwake.set" => {
-            serde_json::from_value::<SystemKeepAwakeSetParams>(params.clone()).is_ok()
-                && validate_keep_awake_set_params(params)
         }
         "access.status" => {
             serde_json::from_value::<AccessStatusParams>(params.clone()).is_ok()
@@ -56733,45 +55518,9 @@ pub fn validate_method_params(method: &str, params: &Value) -> bool {
             serde_json::from_value::<SessionRepairProviderHistoryParams>(params.clone()).is_ok()
                 && validate_session_repair_provider_history_params(params)
         }
-        "session.historyList" => {
-            serde_json::from_value::<SessionHistoryListParams>(params.clone()).is_ok()
-                && validate_session_history_list_params(params)
-        }
         "session.conversationRead" => {
             serde_json::from_value::<SessionConversationReadParams>(params.clone()).is_ok()
                 && validate_session_conversation_read_params(params)
-        }
-        "session.historyPreview" => {
-            serde_json::from_value::<SessionHistoryPreviewParams>(params.clone()).is_ok()
-                && validate_session_history_preview_params(params)
-        }
-        "session.previewHistoryResumeAgent" => {
-            serde_json::from_value::<SessionPreviewHistoryResumeAgentParams>(params.clone()).is_ok()
-                && validate_session_preview_history_resume_agent_params(params)
-        }
-        "session.resumeHistoryAgent" => {
-            serde_json::from_value::<SessionResumeHistoryAgentParams>(params.clone()).is_ok()
-                && validate_session_resume_history_agent_params(params)
-        }
-        "session.requestAskTo" => {
-            serde_json::from_value::<SessionRequestAskToParams>(params.clone()).is_ok()
-                && validate_session_agent_ask_to_params(params)
-        }
-        "session.requestHandoverTo" => {
-            serde_json::from_value::<SessionRequestHandoverToParams>(params.clone()).is_ok()
-                && validate_session_agent_handover_to_params(params)
-        }
-        "session.pasteImage" => {
-            serde_json::from_value::<SessionPasteImageParams>(params.clone()).is_ok()
-                && validate_session_image_paste_params(params)
-        }
-        "quickAction.preview" => {
-            serde_json::from_value::<QuickActionPreviewParams>(params.clone()).is_ok()
-                && validate_quick_action_params(params)
-        }
-        "quickAction.launch" => {
-            serde_json::from_value::<QuickActionLaunchParams>(params.clone()).is_ok()
-                && validate_quick_action_launch_params(params)
         }
         "session.list" => {
             serde_json::from_value::<SessionListParams>(params.clone()).is_ok()
@@ -57550,21 +56299,9 @@ pub fn validate_method_result(method: &str, result: &Value) -> bool {
             serde_json::from_value::<SystemConnectionIdentityResult>(result.clone()).is_ok()
                 && validate_system_connection_identity_result(result)
         }
-        "attachment.beginUpload" => {
-            serde_json::from_value::<AttachmentBeginUploadResult>(result.clone()).is_ok()
-                && validate_attachment_begin_upload_result(result)
-        }
         "system.shutdown" => {
             serde_json::from_value::<SystemShutdownResult>(result.clone()).is_ok()
                 && validate_system_shutdown_result(result)
-        }
-        "system.keepAwake.get" => {
-            serde_json::from_value::<SystemKeepAwakeGetResult>(result.clone()).is_ok()
-                && validate_keep_awake_status_result(result)
-        }
-        "system.keepAwake.set" => {
-            serde_json::from_value::<SystemKeepAwakeSetResult>(result.clone()).is_ok()
-                && validate_keep_awake_status_result(result)
         }
         "access.status" => {
             serde_json::from_value::<AccessStatusResult>(result.clone()).is_ok()
@@ -57945,45 +56682,9 @@ pub fn validate_method_result(method: &str, result: &Value) -> bool {
             serde_json::from_value::<SessionRepairProviderHistoryResult>(result.clone()).is_ok()
                 && validate_session_repair_provider_history_result(result)
         }
-        "session.historyList" => {
-            serde_json::from_value::<SessionHistoryListResult>(result.clone()).is_ok()
-                && validate_session_history_list_result(result)
-        }
         "session.conversationRead" => {
             serde_json::from_value::<SessionConversationReadResult>(result.clone()).is_ok()
                 && validate_session_conversation_read_result(result)
-        }
-        "session.historyPreview" => {
-            serde_json::from_value::<SessionHistoryPreviewResult>(result.clone()).is_ok()
-                && validate_session_history_preview_result(result)
-        }
-        "session.previewHistoryResumeAgent" => {
-            serde_json::from_value::<SessionPreviewHistoryResumeAgentResult>(result.clone()).is_ok()
-                && validate_agent_launch_preview_result(result)
-        }
-        "session.resumeHistoryAgent" => {
-            serde_json::from_value::<SessionResumeHistoryAgentResult>(result.clone()).is_ok()
-                && validate_session_dto(result)
-        }
-        "session.requestAskTo" => {
-            serde_json::from_value::<SessionRequestAskToResult>(result.clone()).is_ok()
-                && validate_agent_coordination_delivery_result(result)
-        }
-        "session.requestHandoverTo" => {
-            serde_json::from_value::<SessionRequestHandoverToResult>(result.clone()).is_ok()
-                && validate_agent_coordination_delivery_result(result)
-        }
-        "session.pasteImage" => {
-            serde_json::from_value::<SessionPasteImageResult>(result.clone()).is_ok()
-                && validate_agent_coordination_delivery_result(result)
-        }
-        "quickAction.preview" => {
-            serde_json::from_value::<QuickActionPreviewResult>(result.clone()).is_ok()
-                && validate_quick_action_preview_result(result)
-        }
-        "quickAction.launch" => {
-            serde_json::from_value::<QuickActionLaunchResult>(result.clone()).is_ok()
-                && validate_session_dto(result)
         }
         "session.list" => {
             serde_json::from_value::<SessionListResult>(result.clone()).is_ok()

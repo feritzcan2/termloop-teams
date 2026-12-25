@@ -44,13 +44,13 @@ ctl() {
   local client="$HOME_DIR/program/termloopctl.mjs"
   [ -f "$client" ] || client="$TERMLOOP_DIR/clients/cli/dist/index.js"
   [ -f "$client" ] || client="$BUILD_DIR/release/termloopctl.mjs"
-  TERMLOOP_RUNTIME_FILE="$HOME_DIR/runtime/runtime.json" node "$client" "$@"
+  node "$client" "$@" --runtime "$HOME_DIR/runtime/runtime.json"
 }
 
 server_pid() {
   { pgrep -f '/termloop-server$' || true; } | while read -r pid; do
     # Another daemon of this Mac has other directories.
-    if ps -Eww -o command= -p "$pid" | grep -qF "TERMLOOP_STATE_DIR=$HOME_DIR/state"; then echo "$pid"; fi
+    if ps -Eww -o command= -p "$pid" | grep -qF -e "TERMLOOP_TEAMS_STATE_DIR=$HOME_DIR/state" -e "TERMLOOP_STATE_DIR=$HOME_DIR/state"; then echo "$pid"; fi
   done | head -1
 }
 
@@ -110,8 +110,8 @@ write_plist() {
     <key>PATH</key><string>$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
     <key>LANG</key><string>en_US.UTF-8</string>
     <key>SHELL</key><string>/bin/zsh</string>
-    <key>TERMLOOP_STATE_DIR</key><string>$HOME_DIR/state</string>
-    <key>TERMLOOP_RUNTIME_DIR</key><string>$HOME_DIR/runtime</string>
+    <key>TERMLOOP_TEAMS_STATE_DIR</key><string>$HOME_DIR/state</string>
+    <key>TERMLOOP_TEAMS_RUNTIME_DIR</key><string>$HOME_DIR/runtime</string>
   </dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>

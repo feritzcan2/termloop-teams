@@ -116,11 +116,11 @@ ENV HOME=/data/home \
     USER=termloop \
     SHELL=/bin/bash \
     LANG=C.UTF-8 \
-    TERMLOOP_STATE_DIR=/data/state \
-    TERMLOOP_RUNTIME_DIR=/data/runtime \
-    TERMLOOP_RUNTIME_FILE=/data/runtime/runtime.json \
-    TERMLOOP_WEB_ROOT=/opt/termloop/web \
-    TERMLOOP_ACCESS_PORT=43717
+    TERMLOOP_TEAMS_STATE_DIR=/data/state \
+    TERMLOOP_TEAMS_RUNTIME_DIR=/data/runtime \
+    TERMLOOP_TEAMS_RUNTIME_FILE=/data/runtime/runtime.json \
+    TERMLOOP_TEAMS_WEB_ROOT=/opt/termloop/web \
+    TERMLOOP_TEAMS_ACCESS_PORT=43717
 USER 10001:10001
 WORKDIR /data
 VOLUME /data

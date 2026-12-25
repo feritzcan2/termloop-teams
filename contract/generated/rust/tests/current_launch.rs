@@ -4,94 +4,6 @@ use termloop_contract::current::{
 };
 
 #[test]
-fn quick_action_surface_is_strict_and_full_control_only() {
-    use termloop_contract::current::{METHODS, READ_ONLY_METHODS, validate_method_result};
-    let params = serde_json::json!({
-        "projectId":"project-1", "cwd":"/tmp/project", "agentId":"codex", "model":"gpt-5.6-sol",
-        "permission":"plan", "reasoning":"high",
-        "templateRef":"builtin.quick-action.free-prompt", "bindings":{"prompt":"Review this diff"},
-        "attachments":[]
-    });
-    let digest = format!("sha256:{}", "0".repeat(64));
-    assert!(validate_method_params("quickAction.preview", &params));
-    let mut profile = params.clone();
-    profile["templateRef"] =
-        serde_json::json!("builtin.agent-profile.scattered-orchestration-finder");
-    assert!(validate_method_params("quickAction.preview", &profile));
-    profile["templateRef"] = serde_json::json!("builtin.agent-profile.Invalid");
-    assert!(!validate_method_params("quickAction.preview", &profile));
-    let mut gemini = params.clone();
-    gemini["agentId"] = serde_json::json!("gemini");
-    gemini["model"] = serde_json::json!("flash");
-    gemini["reasoning"] = serde_json::json!("default");
-    assert!(validate_method_params("quickAction.preview", &gemini));
-    let mut malformed_agent = gemini.clone();
-    malformed_agent["agentId"] = serde_json::json!("gemini--preview");
-    assert!(!validate_method_params(
-        "quickAction.preview",
-        &malformed_agent
-    ));
-    assert!(!validate_method_params(
-        "quickAction.preview",
-        &serde_json::json!({"prompt":"raw"})
-    ));
-    let mut preview = serde_json::json!({
-    "agent_id":"codex", "model":"gpt-5.6-sol", "permission":"plan", "reasoning":"high",
-    "template_ref":"builtin.quick-action.free-prompt",
-        "template_version":2, "delivery":"terminalInput", "delivered_preview":"Review this diff", "launch_ticket":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "manifest": {
-            "digest":digest,
-            "target":{"agent_id":"codex","executable":"codex","model":"gpt-5.6-sol","permission":"plan","reasoning":"high","cwd":"/tmp/project","conversation":"fresh"},
-            "provenance":{"template_ref":"builtin.quick-action.free-prompt","template_version":2,"authored_digest":digest,"delivered_digest":digest},
-            "content_parts":[{"id":"first-message","kind":"firstMessage","source":"template","scope":"launch","delivery":"terminalInput","content":"Review this diff","byte_length":16,"digest":digest}],
-            "transport":{"kind":"terminalInput","delivered_content":"Review this diff","byte_length":16,"digest":digest},
-            "arguments":[{
-                "position":1,
-                "display":"<redacted Quick Action image path>",
-                "visibility":"redacted",
-                "classification":"sensitivePath",
-                "purpose":"Quick Action image attachment"
-            }],"environment":[],"generated_files":[],"limitations":[]
-        }
-    });
-    assert!(validate_method_result("quickAction.preview", &preview));
-
-    let mut image_preview = preview.clone();
-    image_preview["delivery"] = "providerPromptArgument".into();
-    image_preview["manifest"]["transport"]["kind"] = "providerPromptArgument".into();
-    image_preview["manifest"]["content_parts"][0]["delivery"] = "providerPromptArgument".into();
-    assert!(validate_method_result(
-        "quickAction.preview",
-        &image_preview
-    ));
-    image_preview["delivery"] = "unknown".into();
-    assert!(!validate_method_result(
-        "quickAction.preview",
-        &image_preview
-    ));
-
-    preview["template_ref"] =
-        serde_json::json!("builtin.agent-profile.scattered-orchestration-finder");
-    preview["template_version"] = serde_json::json!(1);
-    preview["manifest"]["provenance"]["template_ref"] = preview["template_ref"].clone();
-    preview["manifest"]["provenance"]["template_version"] = serde_json::json!(1);
-    preview["manifest"]["arguments"][0]["display"] = "x".repeat(4_237).into();
-    assert!(validate_method_result("quickAction.preview", &preview));
-
-    preview["manifest"]["arguments"][0]["display"] = "x".repeat(524_288).into();
-    assert!(validate_method_result("quickAction.preview", &preview));
-
-    preview["manifest"]["arguments"][0]["display"] = "x".repeat(524_289).into();
-    assert!(!validate_method_result("quickAction.preview", &preview));
-    let mut launch_params = params.clone();
-    launch_params["launchTicket"] = serde_json::Value::String("a".repeat(64));
-    assert!(validate_method_params("quickAction.launch", &launch_params));
-    assert!(METHODS.contains(&"quickAction.launch"));
-    assert!(!READ_ONLY_METHODS.contains(&"quickAction.preview"));
-    assert!(!READ_ONLY_METHODS.contains(&"quickAction.launch"));
-}
-
-#[test]
 fn agent_profile_catalog_is_strict_and_read_only() {
     use termloop_contract::current::{
         AgentProfileListResult, COMPANION_METHODS, METHODS, READ_ONLY_METHODS,
@@ -127,59 +39,6 @@ fn agent_profile_catalog_is_strict_and_read_only() {
     assert!(METHODS.contains(&"agent.profileList"));
     assert!(READ_ONLY_METHODS.contains(&"agent.profileList"));
     assert!(!COMPANION_METHODS.contains(&"agent.profileList"));
-}
-
-#[test]
-fn session_image_paste_is_strict_and_full_control_only() {
-    use termloop_contract::current::{
-        COMPANION_METHODS, METHODS, READ_ONLY_METHODS, validate_method_result,
-    };
-
-    let session_id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-    let attachment = serde_json::json!({
-        "attachmentId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-        "mediaType": "image/png",
-        "byteLength": 128,
-        "sha256": format!("sha256:{}", "c".repeat(64)),
-        "width": 12,
-        "height": 8
-    });
-    let params = serde_json::json!({
-        "sessionId": session_id,
-        "attachments": [attachment]
-    });
-
-    assert!(validate_method_params("session.pasteImage", &params));
-    assert!(!validate_method_params(
-        "session.pasteImage",
-        &serde_json::json!({"sessionId": session_id, "attachments": []})
-    ));
-    assert!(!validate_method_params(
-        "session.pasteImage",
-        &serde_json::json!({
-            "sessionId": session_id,
-            "attachments": [attachment, attachment]
-        })
-    ));
-    assert!(!validate_method_params(
-        "session.pasteImage",
-        &serde_json::json!({
-            "sessionId": session_id,
-            "attachments": [attachment],
-            "provider": "codex"
-        })
-    ));
-    assert!(validate_method_result(
-        "session.pasteImage",
-        &serde_json::json!({"sessionId": session_id, "status": "delivered"})
-    ));
-    assert!(!validate_method_result(
-        "session.pasteImage",
-        &serde_json::json!({"sessionId": session_id, "status": "queued"})
-    ));
-    assert!(METHODS.contains(&"session.pasteImage"));
-    assert!(!READ_ONLY_METHODS.contains(&"session.pasteImage"));
-    assert!(!COMPANION_METHODS.contains(&"session.pasteImage"));
 }
 
 #[test]
@@ -316,7 +175,7 @@ fn task_launch_and_capability_surface_is_generated() {
 }
 
 #[test]
-fn project_agent_preview_accepts_a_complete_saved_quick_action_preset() {
+fn project_agent_preview_checks_the_saved_launch_selection() {
     assert!(validate_method_params(
         "session.previewAgent",
         &serde_json::json!({

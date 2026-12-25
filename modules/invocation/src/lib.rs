@@ -306,18 +306,6 @@ const AGENT_HANDOFF_TEMPLATE: PromptTemplate = PromptTemplate {
     authored_body: include_str!("../../../resources/prompts/builtin.agent.handoff.md"),
 };
 
-const AGENT_MENU_ASK_TO_TEMPLATE: PromptTemplate = PromptTemplate {
-    id: "builtin.agent.menu-ask-to",
-    version: 1,
-    authored_body: include_str!("../../../resources/prompts/builtin.agent.menu-ask-to.md"),
-};
-
-const AGENT_MENU_HANDOVER_TO_TEMPLATE: PromptTemplate = PromptTemplate {
-    id: "builtin.agent.menu-handover-to",
-    version: 1,
-    authored_body: include_str!("../../../resources/prompts/builtin.agent.menu-handover-to.md"),
-};
-
 const STEWARD_TASK_ASSIGNMENT_TEMPLATE: PromptTemplate = PromptTemplate {
     id: "builtin.steward.task-assignment",
     version: 4,
@@ -425,8 +413,6 @@ pub fn prompt_templates() -> &'static [PromptTemplate] {
         jira_task::JIRA_TASK_INTAKE_TEMPLATE,
         jira_task::JIRA_TASK_PROPOSAL_REVISE_TEMPLATE,
         jira_task::JIRA_TASK_PROPOSAL_CREATED_TEMPLATE,
-        AGENT_MENU_ASK_TO_TEMPLATE,
-        AGENT_MENU_HANDOVER_TO_TEMPLATE,
         STEWARD_TASK_ASSIGNMENT_TEMPLATE,
         AGENT_TASK_KICKOFF_TEMPLATE,
         AGENT_TASK_WORKFLOW_TEMPLATE,
@@ -1925,57 +1911,6 @@ pub fn agent_handoff_prompt(
             .into_iter()
             .map(|(name, value)| (name.to_owned(), value.to_owned()))
             .collect(),
-        delivered_prompt,
-    )
-}
-
-/// Composes the visible menu request that asks an existing interactive Agent
-/// to involve a tracked helper through its authenticated `ask_to` MCP tool.
-pub fn agent_menu_ask_to_prompt(
-    target_agent: &str,
-) -> Result<AskToTerminalPrompt, InvocationError> {
-    if !termloop_agents::supports_tracked_helpers(target_agent) {
-        return Err(InvocationError::InvalidPromptBinding);
-    }
-    let template = prompt_templates()
-        .iter()
-        .find(|template| template.id == "builtin.agent.menu-ask-to")
-        .ok_or(InvocationError::TemplateMissing)?;
-    assistant::validate_template_asset(template)?;
-    let delivered_prompt = bind_ordered(template.body(), &[("target_agent", target_agent)])?;
-    terminal_prompt(
-        template,
-        vec![("target_agent".into(), target_agent.into())],
-        delivered_prompt,
-    )
-}
-
-/// Composes the visible menu request that asks an existing interactive Agent
-/// to hand its current request to one exact running Session through MCP.
-pub fn agent_menu_handover_to_prompt(
-    target_session_id: &str,
-) -> Result<AskToTerminalPrompt, InvocationError> {
-    if target_session_id.len() != 36
-        || target_session_id
-            .chars()
-            .enumerate()
-            .any(|(index, character)| match index {
-                8 | 13 | 18 | 23 => character != '-',
-                _ => !character.is_ascii_hexdigit(),
-            })
-    {
-        return Err(InvocationError::InvalidPromptBinding);
-    }
-    let template = prompt_templates()
-        .iter()
-        .find(|template| template.id == "builtin.agent.menu-handover-to")
-        .ok_or(InvocationError::TemplateMissing)?;
-    assistant::validate_template_asset(template)?;
-    let delivered_prompt =
-        bind_ordered(template.body(), &[("target_session_id", target_session_id)])?;
-    terminal_prompt(
-        template,
-        vec![("target_session_id".into(), target_session_id.into())],
         delivered_prompt,
     )
 }

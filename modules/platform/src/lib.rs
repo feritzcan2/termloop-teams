@@ -11,7 +11,6 @@ mod env;
 mod fs;
 mod home;
 mod host_addresses;
-mod keep_awake;
 mod launch_target;
 mod managed_process;
 mod path;
@@ -76,10 +75,6 @@ pub use fs::{
 };
 pub use home::user_home_directory;
 pub use host_addresses::host_ipv4_addresses;
-pub use keep_awake::{
-    KeepAwakeError, KeepAwakeHold, KeepAwakeOverride, KeepAwakeRequest, keep_awake_overrides,
-    keep_awake_supported, release_stale_keep_awake,
-};
 pub use launch_target::{LaunchTargetKind, ResolvedLaunchTarget, resolve_launch_target};
 pub use managed_process::{
     DaemonInstanceLease, ManagedProcess, ManagedProcessRecovery, ProcessTreeSignal,

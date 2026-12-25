@@ -27,10 +27,10 @@ use std::path::{Path, PathBuf};
 use termloop_domain::{
     AgentConversationReadiness, AgentConversationReadinessRecord, CompanionMessage,
     ConfigurationVersion, ConfigurationVersionSelection, DeletedSessionRecord, DurableAgentPlan,
-    IssueLink, KeepAwakePreference, ManagedWorktreeProof, McpToolDescriptionOverride,
-    PlaybookConfiguration, PlaybookStepProgress, ProjectRecord, ProjectTaskAutomationConfiguration,
-    RunConfiguration, RunSetupMark, SavedAgentLaunchSelection, SessionArchiveOperation,
-    SessionRecord, SessionRelocationOperation, SessionRelocationReceipt, StewardConfiguration,
+    IssueLink, ManagedWorktreeProof, McpToolDescriptionOverride, PlaybookConfiguration,
+    PlaybookStepProgress, ProjectRecord, ProjectTaskAutomationConfiguration, RunConfiguration,
+    RunSetupMark, SavedAgentLaunchSelection, SessionArchiveOperation, SessionRecord,
+    SessionRelocationOperation, SessionRelocationReceipt, StewardConfiguration,
     StewardConversationRef, TaskArchiveOperation, TaskArchiveSuspension, TaskBranchBinding,
     TaskBranchSet, TaskRecord, TaskSourceConfiguration, TaskWorktreeBinding, TrackerConfiguration,
     WorkflowConfiguration, WorkflowExecution, WorktreeCleanupOperation, WorktreeCleanupReceipt,
@@ -243,8 +243,6 @@ struct CurrentState {
     #[serde(default = "termloop_domain::default_agent_accounts")]
     agent_accounts: Vec<termloop_domain::AgentAccount>,
     #[serde(default)]
-    keep_awake_preference: KeepAwakePreference,
-    #[serde(default)]
     agent_fork_preference: termloop_domain::AgentForkPreference,
     #[serde(default)]
     agent_restart_preference: termloop_domain::AgentRestartPreference,
@@ -332,7 +330,6 @@ impl Default for CurrentState {
             run_setup_marks: vec![],
             last_agent_launch_selection: None,
             agent_accounts: termloop_domain::default_agent_accounts(),
-            keep_awake_preference: KeepAwakePreference::default(),
             agent_fork_preference: termloop_domain::AgentForkPreference::default(),
             agent_restart_preference: termloop_domain::AgentRestartPreference::default(),
             agent_plans: vec![],
@@ -492,10 +489,6 @@ impl Store {
     pub fn mcp_tool_description_overrides(&self) -> &[McpToolDescriptionOverride] {
         &self.state.mcp_tool_description_overrides
     }
-    pub fn keep_awake_preference(&self) -> KeepAwakePreference {
-        self.state.keep_awake_preference
-    }
-
     pub fn agent_fork_preference(&self) -> termloop_domain::AgentForkPreference {
         self.state.agent_fork_preference
     }

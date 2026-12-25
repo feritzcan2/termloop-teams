@@ -239,40 +239,36 @@ fn workflow_steps_carry_explicit_nullable_launch_selections_and_agent_profiles()
 }
 
 #[test]
-fn quick_action_image_attachment_is_strict_and_bounded() {
-    let attachment = serde_json::json!({
-        "attachmentId": "123e4567-e89b-42d3-a456-426614174000",
-        "mediaType": "image/png",
-        "byteLength": 4096,
-        "sha256": format!("sha256:{}", "a".repeat(64)),
-        "width": 800,
-        "height": 600
-    });
-    let params = serde_json::json!({
-        "projectId": "project-1",
-        "cwd": "/tmp/project",
-        "agentId": "codex",
-        "model": "default",
-        "permission": "default",
-        "reasoning": "default",
-        "templateRef": "builtin.quick-action.free-prompt",
-        "bindings": { "prompt": "Inspect this image" },
-        "attachments": [attachment]
-    });
-    assert!(validate_method_params("quickAction.preview", &params));
-    let mut missing = params.clone();
-    missing.as_object_mut().unwrap().remove("attachments");
-    assert!(!validate_method_params("quickAction.preview", &missing));
-    let mut oversized = params.clone();
-    oversized["attachments"][0]["byteLength"] = serde_json::json!(10 * 1024 * 1024 + 1);
-    assert!(!validate_method_params("quickAction.preview", &oversized));
-    let repeated = params["attachments"][0].clone();
-    let mut eight = params.clone();
-    eight["attachments"] = serde_json::json!(vec![repeated.clone(); 8]);
-    assert!(validate_method_params("quickAction.preview", &eight));
-    let mut nine = params;
-    nine["attachments"] = serde_json::json!(vec![repeated; 9]);
-    assert!(!validate_method_params("quickAction.preview", &nine));
+fn desktop_actions_are_absent_from_teams_control() {
+    use termloop_contract::current::{METHODS, validate_method_params};
+    for method in [
+        "system.keepAwake.get",
+        "system.keepAwake.set",
+        "attachment.beginUpload",
+        "session.requestAskTo",
+        "session.requestHandoverTo",
+        "session.pasteImage",
+        "quickAction.preview",
+        "quickAction.launch",
+        "session.historyList",
+        "session.historyPreview",
+        "session.previewHistoryResumeAgent",
+        "session.resumeHistoryAgent",
+    ] {
+        assert!(!METHODS.contains(&method), "{method}");
+        assert!(
+            !validate_method_params(method, &serde_json::json!({})),
+            "{method}"
+        );
+    }
+    for method in [
+        "session.resumeAgent",
+        "session.conversationRead",
+        "companion.stewardWake",
+        "task.launchAgent",
+    ] {
+        assert!(METHODS.contains(&method), "{method}");
+    }
 }
 
 #[test]

@@ -320,37 +320,6 @@ pub(in crate::app::control) async fn preview_agent_session(
     state.core.lock().await.preview_agent_launch(params)
 }
 
-pub(in crate::app::control) async fn list_session_history(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    let outcome = state.core.lock().await.plan_session_history_list(params)?;
-    match outcome {
-        termloop_core::session_launch::SessionHistoryListPlanOutcome::Current(value) => Ok(value),
-        termloop_core::session_launch::SessionHistoryListPlanOutcome::Observe(plan) => {
-            let cancellation = Arc::new(AtomicBool::new(false));
-            let _cancel_on_drop = SessionHistoryScanCancellation(cancellation.clone());
-            let observed = tokio::task::spawn_blocking(move || plan.observe(&cancellation))
-                .await
-                .map_err(|error| {
-                    CoreError::Terminal(format!("agent history scan failed: {error}"))
-                })?;
-            state
-                .core
-                .lock()
-                .await
-                .complete_session_history_list(observed)
-        }
-    }
-}
-
-pub(in crate::app::control) async fn session_history_preview(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    state.core.lock().await.session_history_preview(params)
-}
-
 pub(in crate::app::control) async fn read_session_conversation(
     params: serde_json::Value,
     state: &AppState,
@@ -378,56 +347,6 @@ impl Drop for SessionHistoryScanCancellation {
     fn drop(&mut self) {
         self.0.store(true, Ordering::Release);
     }
-}
-
-pub(in crate::app::control) async fn preview_session_history_resume(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    let plan = state
-        .core
-        .lock()
-        .await
-        .plan_session_history_resume(&params)?;
-    let observed = tokio::task::spawn_blocking(move || plan.observe())
-        .await
-        .map_err(|error| CoreError::Terminal(format!("history resume check failed: {error}")))??;
-    state
-        .core
-        .lock()
-        .await
-        .complete_session_history_resume_preview(observed, &params)
-}
-
-pub(in crate::app::control) async fn preview_quick_action(
-    mut params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    state.attachments.hydrate_quick_action(&mut params).await?;
-    state.core.lock().await.preview_quick_action(params)
-}
-
-pub(in crate::app::control) async fn paste_agent_image(
-    mut params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    state.attachments.hydrate_quick_action(&mut params).await?;
-    state.core.lock().await.paste_agent_image(params)
-}
-
-pub(in crate::app::control) async fn launch_quick_action(
-    mut params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    state.attachments.hydrate_quick_action(&mut params).await?;
-    let plan = {
-        let mut core = state.core.lock().await;
-        core.take_quick_action_launch(params)?
-    };
-    // Preview cached the exact semantic payload. Runtime preparation may bind
-    // invocation's single-use Codex loopback placeholder, but cannot append or
-    // reinterpret provider arguments.
-    execute_agent_launch(state, plan).await
 }
 
 pub(in crate::app::control) async fn preview_agent_creator(

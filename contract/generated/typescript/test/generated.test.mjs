@@ -42,13 +42,7 @@ test("generated validator rejects cross-provider Git-host identities", () => {
   }
 });
 
-test("session image paste result is strict and full-control only", () => {
-  const sessionId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-  assert.equal(validateMethodResult("session.pasteImage", { sessionId, status: "delivered" }), true);
-  assert.equal(validateMethodResult("session.pasteImage", { sessionId, status: "queued" }), false);
-  assert.equal(validateMethodResult("session.pasteImage", { sessionId, status: "delivered", provider: "codex" }), false);
-  assert.ok(METHODS.includes("session.pasteImage"));
-  assert.ok(!READ_ONLY_METHODS.includes("session.pasteImage"));
+test("Steward delivery is restricted to the Companion wake loop", () => {
   assert.deepEqual(COMPANION_METHODS, ["system.version", "companion.wakeNext", "companion.stewardWake"]);
 });
 
@@ -56,7 +50,7 @@ test("generated current contract surface is stable", () => {
   assert.match(CONTRACT_IDENTITY, /^sha256:[0-9a-f]{64}$/);
   assert.match(ACCESS_PROTOCOL_IDENTITY, /^sha256:[0-9a-f]{64}$/);
   const contextBankMethods = METHODS.filter((method) => method.startsWith("contextBank."));
-  assert.deepEqual(METHODS.filter((method) => !method.startsWith("contextBank.")), ["system.version","system.capabilities","system.ping","system.connectionIdentity","attachment.beginUpload","system.shutdown","system.keepAwake.get","system.keepAwake.set","access.status","access.enable","access.disable","access.pairCreate","access.deviceList","access.deviceRevoke","access.browserSet","control.subscribe","control.cancel","mcp.toolSettingsGet","mcp.toolDescriptionUpdate","mcp.toolDescriptionReset","skill.catalogGet","skill.deploymentSet","skill.definitionGet","skill.definitionSave","skill.definitionCreate","skill.packageGet","skill.packageCreate","project.create","project.cloneGitHubRepository","project.list","project.taskAutomationGet","project.taskAutomationSet","project.runEnvironmentGet","project.runEnvironmentSet","project.runCacheWarm", "project.runEnvironmentDetect", "project.runEnvironmentSetUp", "project.runEnvironmentSetUpCancel","project.runEnvironmentRetry","project.agentDockerSet","project.worktreeSummary","project.worktreeChangeList","project.worktreeDiff","project.worktreePreImage","project.listLocalBranches","project.updateDetails","project.delete","task.create","task.list","task.inspectArchive","task.archive","task.abandonArchive","task.restore","task.archivedContext","task.worktreeChangeList","task.worktreeDiff","task.worktreePreImage","task.branchCommitSummaryList","task.branchCommitList","task.branchCommitChangeList","task.branchCommitDiff","task.branchCommitPreImage","task.bindBranch","task.provisionWorktree","task.inspectWorktreeRepair","task.inspectWorktreeCleanup","task.repairWorktree","task.cleanupWorktree","task.forgetStaleWorktree","task.discardStaleWorktree","task.dismissWorktreeRepair","task.dismissWorktreeProvisioning","task.rename","task.updateBrief","task.updateDeveloperNotes","task.close","task.finalizeClosedWorktreeRemoval","task.reopen","task.delete","task.deleteArchived","task.launchTerminal","task.previewAgent","task.launchAgent","project.previewWorkflow","project.launchWorkflow","task.previewWorkflow","task.launchWorkflow","task.startRun","task.restartRun","project.startRun","project.restartRun","session.launchTerminal","session.previewAgent","session.launchAgent","session.forkAgent","session.repairProviderHistory","session.historyList","session.conversationRead","session.historyPreview","session.previewHistoryResumeAgent","session.resumeHistoryAgent","session.requestAskTo","session.requestHandoverTo","session.pasteImage","quickAction.preview","quickAction.launch","session.list","session.listArchived","session.listDeleted","session.inspectArchive","session.archive","session.restoreArchived","session.deleteArchived","session.restoreDeleted","session.rename","session.terminate","session.previewResumeAgent","session.resumeAgent","session.switchAgentAccount","session.restartAgent","session.previewRelocateAgentToTask","session.relocateAgentToTask","session.previewRelocateAgentToProject","session.relocateAgentToProject","session.jiraTaskProposalApprove","session.jiraTaskProposalRespond","session.close","agent.capabilityList","agent.profileList","agent.statusList","agent.attentionAcknowledge","agent.pendingWakesMute","agent.observe","steward.configurationGet","steward.configurationSet","steward.configurationDelete","runConfiguration.list","runConfiguration.create","runConfiguration.update","runConfiguration.delete","workflow.configurationList","workflow.configurationCreate","workflow.configurationUpdate","workflow.configurationDelete","workflow.executionCancel","runConfiguration.improvePreview","runConfiguration.improveLaunch","assistantPrompt.improvePreview","assistantPrompt.improveLaunch","settings.improvePreview","settings.improveLaunch","configuration.versionList","configuration.versionRestore","run.runtimeList","routine.configurationList","routine.configurationCreate","routine.configurationUpdate","routine.contextUpdate","routine.configurationDelete","routine.runtimeList","routine.runNow","taskSource.list","taskSource.boardList","taskSource.boardListStored","taskSource.statusList","taskSource.statusListStored","taskSource.create","taskSource.update","taskSource.pullRequestCreate","taskSource.pullRequestUpdate","taskSource.credentialsSet","taskSource.delete","taskSource.refresh","taskSource.candidateList","taskSource.candidateImport","taskSource.candidateIgnore","taskSource.candidateUnignore","playbook.get","playbook.update","playbook.template","playbook.taskPositionSet","playbook.runtime","playbook.evaluationHistory","playbook.taskTimeline","companion.transcriptAppend","companion.proposalRespond","companion.suggestionAccept","companion.transcriptList","companion.transcriptClear","companion.wakeNext","companion.stewardWake","gitHost.pullRequestList","gitHost.pullRequestChangeList","githubApp.status","githubApp.begin","githubApp.complete","githubApp.remove","githubApp.repositories","githubToken.set","githubToken.discover","githubToken.choose","githubToken.choiceCancel","githubToken.check","githubToken.remove","packageRegistry.list","packageRegistry.give","packageRegistry.replace","packageRegistry.remove","slack.status","slack.connect","slack.disconnect","slack.channels","slack.people","slack.linkPut","slack.linkRemove","integration.statusList","integration.azureDevOpsTokenSet","gitHost.pullRequestDiff","gitHost.repositoryPullRequestList","gitHost.projectRepository","agent.libraryGet","agent.forkSettingsGet","agent.forkSettingsSet","agent.profileCreate","agent.profileUpdate","agent.profileDelete","agent.profileFavorite","playbookCheck.list","playbookCheck.save","playbookCheck.delete","teamAgent.list","teamAgent.create","teamAgent.update","teamAgent.delete","outsideTool.list","outsideTool.update","playbook.checkAgain","playbook.tryStep","playbook.tryAction","playbook.stepTrialSet","playbook.actionRunAgain","developer.list","developer.setEnabled","developer.contactSet","agentWork.start","agentWork.list","agentWork.cancel","serverHealth.get","agentRun.list","agentRun.get","playbookJob.list","workflowAssistant.get","workflowAssistant.send","workflowAssistant.findChangePath","workflowAssistant.cancel","workflowAssistant.apply","workflowAssistant.discard","workflowAssistant.clear","containerEngine.capacity","containerEngine.get","containerEngine.resize","containerEngine.resizeCancel","containerEngine.setLimits","containerAssistant.get","containerAssistant.send","containerAssistant.cancel","containerAssistant.apply","containerAssistant.discard","containerAssistant.clear","request.list","request.get","request.decide","request.cancel","request.retry","requestFlow.get","workflow.creatorPreview","workflow.creatorLaunch","workflow.creatorDraftGet","agent.creatorPreview","agent.creatorLaunch","agent.authStatusList","agent.install","agent.authStart","agent.authLogout","agent.authGet","agent.authCancel","agent.authSubmitCode","agent.accountCreate","agent.accountList","agent.accountRename","agent.accountSetDefault","agent.accountDelete","agent.accountUsageList"]);
+  assert.deepEqual(METHODS.filter((method) => !method.startsWith("contextBank.")), ["system.version","system.capabilities","system.ping","system.connectionIdentity","system.shutdown","access.status","access.enable","access.disable","access.pairCreate","access.deviceList","access.deviceRevoke","access.browserSet","control.subscribe","control.cancel","mcp.toolSettingsGet","mcp.toolDescriptionUpdate","mcp.toolDescriptionReset","skill.catalogGet","skill.deploymentSet","skill.definitionGet","skill.definitionSave","skill.definitionCreate","skill.packageGet","skill.packageCreate","project.create","project.cloneGitHubRepository","project.list","project.taskAutomationGet","project.taskAutomationSet","project.runEnvironmentGet","project.runEnvironmentSet","project.runCacheWarm", "project.runEnvironmentDetect", "project.runEnvironmentSetUp", "project.runEnvironmentSetUpCancel","project.runEnvironmentRetry","project.agentDockerSet","project.worktreeSummary","project.worktreeChangeList","project.worktreeDiff","project.worktreePreImage","project.listLocalBranches","project.updateDetails","project.delete","task.create","task.list","task.inspectArchive","task.archive","task.abandonArchive","task.restore","task.archivedContext","task.worktreeChangeList","task.worktreeDiff","task.worktreePreImage","task.branchCommitSummaryList","task.branchCommitList","task.branchCommitChangeList","task.branchCommitDiff","task.branchCommitPreImage","task.bindBranch","task.provisionWorktree","task.inspectWorktreeRepair","task.inspectWorktreeCleanup","task.repairWorktree","task.cleanupWorktree","task.forgetStaleWorktree","task.discardStaleWorktree","task.dismissWorktreeRepair","task.dismissWorktreeProvisioning","task.rename","task.updateBrief","task.updateDeveloperNotes","task.close","task.finalizeClosedWorktreeRemoval","task.reopen","task.delete","task.deleteArchived","task.launchTerminal","task.previewAgent","task.launchAgent","project.previewWorkflow","project.launchWorkflow","task.previewWorkflow","task.launchWorkflow","task.startRun","task.restartRun","project.startRun","project.restartRun","session.launchTerminal","session.previewAgent","session.launchAgent","session.forkAgent","session.repairProviderHistory","session.conversationRead","session.list","session.listArchived","session.listDeleted","session.inspectArchive","session.archive","session.restoreArchived","session.deleteArchived","session.restoreDeleted","session.rename","session.terminate","session.previewResumeAgent","session.resumeAgent","session.switchAgentAccount","session.restartAgent","session.previewRelocateAgentToTask","session.relocateAgentToTask","session.previewRelocateAgentToProject","session.relocateAgentToProject","session.jiraTaskProposalApprove","session.jiraTaskProposalRespond","session.close","agent.capabilityList","agent.profileList","agent.statusList","agent.attentionAcknowledge","agent.pendingWakesMute","agent.observe","steward.configurationGet","steward.configurationSet","steward.configurationDelete","runConfiguration.list","runConfiguration.create","runConfiguration.update","runConfiguration.delete","workflow.configurationList","workflow.configurationCreate","workflow.configurationUpdate","workflow.configurationDelete","workflow.executionCancel","runConfiguration.improvePreview","runConfiguration.improveLaunch","assistantPrompt.improvePreview","assistantPrompt.improveLaunch","settings.improvePreview","settings.improveLaunch","configuration.versionList","configuration.versionRestore","run.runtimeList","routine.configurationList","routine.configurationCreate","routine.configurationUpdate","routine.contextUpdate","routine.configurationDelete","routine.runtimeList","routine.runNow","taskSource.list","taskSource.boardList","taskSource.boardListStored","taskSource.statusList","taskSource.statusListStored","taskSource.create","taskSource.update","taskSource.pullRequestCreate","taskSource.pullRequestUpdate","taskSource.credentialsSet","taskSource.delete","taskSource.refresh","taskSource.candidateList","taskSource.candidateImport","taskSource.candidateIgnore","taskSource.candidateUnignore","playbook.get","playbook.update","playbook.template","playbook.taskPositionSet","playbook.runtime","playbook.evaluationHistory","playbook.taskTimeline","companion.transcriptAppend","companion.proposalRespond","companion.suggestionAccept","companion.transcriptList","companion.transcriptClear","companion.wakeNext","companion.stewardWake","gitHost.pullRequestList","gitHost.pullRequestChangeList","githubApp.status","githubApp.begin","githubApp.complete","githubApp.remove","githubApp.repositories","githubToken.set","githubToken.discover","githubToken.choose","githubToken.choiceCancel","githubToken.check","githubToken.remove","packageRegistry.list","packageRegistry.give","packageRegistry.replace","packageRegistry.remove","slack.status","slack.connect","slack.disconnect","slack.channels","slack.people","slack.linkPut","slack.linkRemove","integration.statusList","integration.azureDevOpsTokenSet","gitHost.pullRequestDiff","gitHost.repositoryPullRequestList","gitHost.projectRepository","agent.libraryGet","agent.forkSettingsGet","agent.forkSettingsSet","agent.profileCreate","agent.profileUpdate","agent.profileDelete","agent.profileFavorite","playbookCheck.list","playbookCheck.save","playbookCheck.delete","teamAgent.list","teamAgent.create","teamAgent.update","teamAgent.delete","outsideTool.list","outsideTool.update","playbook.checkAgain","playbook.tryStep","playbook.tryAction","playbook.stepTrialSet","playbook.actionRunAgain","developer.list","developer.setEnabled","developer.contactSet","agentWork.start","agentWork.list","agentWork.cancel","serverHealth.get","agentRun.list","agentRun.get","playbookJob.list","workflowAssistant.get","workflowAssistant.send","workflowAssistant.findChangePath","workflowAssistant.cancel","workflowAssistant.apply","workflowAssistant.discard","workflowAssistant.clear","containerEngine.capacity","containerEngine.get","containerEngine.resize","containerEngine.resizeCancel","containerEngine.setLimits","containerAssistant.get","containerAssistant.send","containerAssistant.cancel","containerAssistant.apply","containerAssistant.discard","containerAssistant.clear","request.list","request.get","request.decide","request.cancel","request.retry","requestFlow.get","workflow.creatorPreview","workflow.creatorLaunch","workflow.creatorDraftGet","agent.creatorPreview","agent.creatorLaunch","agent.authStatusList","agent.install","agent.authStart","agent.authLogout","agent.authGet","agent.authCancel","agent.authSubmitCode","agent.accountCreate","agent.accountList","agent.accountRename","agent.accountSetDefault","agent.accountDelete","agent.accountUsageList"]);
   assert.deepEqual(contextBankMethods, ["contextBank.catalogGet", "contextBank.fileGet", "contextBank.fileSave", "contextBank.siblingConflictResolve"]);
   assert.deepEqual(METHODS.slice(METHODS.indexOf("skill.packageCreate") + 1, METHODS.indexOf("project.create")), contextBankMethods);
   assert.deepEqual(EVENTS, ["projection.invalidated"]);
@@ -172,31 +166,7 @@ test("generated current contract surface is stable", () => {
   }
   assert.equal(validateMethodResult("system.shutdown", { accepted: true }), true);
   assert.equal(validateMethodResult("system.shutdown", { accepted: false }), false);
-  // Reading the keep-awake state is harmless, so it joins the read-only scope.
-  // Changing it alters the host's power behavior and stays Full-scope only.
-  assert.ok(READ_ONLY_METHODS.includes("system.keepAwake.get"));
-  assert.ok(!READ_ONLY_METHODS.includes("system.keepAwake.set"));
-  assert.ok(!COMPANION_METHODS.includes("system.keepAwake.get"));
-  assert.ok(!COMPANION_METHODS.includes("system.keepAwake.set"));
-  const keepAwakeStatus = {
-    mode: "whileAgentsRun",
-    keepDisplayAwake: false,
-    state: "active",
-    eligibleAgentCount: 1,
-    reason: null,
-    expiresAtEpochMs: null,
-    limitations: ["lidClose"],
-  };
-  assert.equal(validateMethodResult("system.keepAwake.get", keepAwakeStatus), true);
-  // `reason` is required-nullable: omitting it entirely is not the same as
-  // reporting "no reason", so the DTO must reject the missing field.
-  const { reason: _omitted, ...withoutReason } = keepAwakeStatus;
-  assert.equal(validateMethodResult("system.keepAwake.get", withoutReason), false);
-  assert.equal(
-    validateMethodResult("system.keepAwake.set", { ...keepAwakeStatus, state: "unsupported", reason: "unsupportedPlatform" }),
-    true,
-  );
-  assert.equal(validateMethodResult("system.keepAwake.set", { ...keepAwakeStatus, mode: "sometimes" }), false);
+
 });
 
 test("remote skill creation is bounded and full-control only", () => {
@@ -304,46 +274,6 @@ test("MCP tool settings projection is closed, bounded, and revisioned", () => {
     ...result,
     tools: [{ ...result.tools[0], effectiveDescription: "x".repeat(4097) }, ...result.tools.slice(1)],
   }), false);
-});
-
-test("Quick Action contract is strict, versioned, and full-control only", () => {
-  const digest = `sha256:${"0".repeat(64)}`;
-  const preview = {
-    agent_id: "codex", model: "gpt-5.6-sol", permission: "plan", reasoning: "high",
-    template_ref: "builtin.quick-action.free-prompt",
-    template_version: 2, delivery: "terminalInput", delivered_preview: "Review this diff",
-    launch_ticket: "a".repeat(64),
-    manifest: {
-      digest,
-      target: { agent_id: "codex", executable: "codex", model: "gpt-5.6-sol", permission: "plan", reasoning: "high", cwd: "/tmp/project", conversation: "fresh" },
-      provenance: { template_ref: "builtin.quick-action.free-prompt", template_version: 2, authored_digest: digest, delivered_digest: digest },
-      content_parts: [{ id: "first-message", kind: "firstMessage", source: "template", scope: "launch", delivery: "terminalInput", content: "Review this diff", byte_length: 16, digest }],
-      transport: { kind: "terminalInput", delivered_content: "Review this diff", byte_length: 16, digest },
-      arguments: [], environment: [], generated_files: [], limitations: [],
-    },
-  };
-  assert.equal(validateMethodResult("quickAction.preview", preview), true);
-  const imagePreview = structuredClone(preview);
-  imagePreview.delivery = "providerPromptArgument";
-  imagePreview.manifest.transport.kind = "providerPromptArgument";
-  imagePreview.manifest.content_parts[0].delivery = "providerPromptArgument";
-  assert.equal(validateMethodResult("quickAction.preview", imagePreview), true);
-  assert.equal(validateMethodResult("quickAction.preview", {
-    ...preview,
-    manifest: {
-      ...preview.manifest,
-      arguments: [{
-        position: 1,
-        display: "<redacted Quick Action image path>",
-        visibility: "redacted",
-        classification: "sensitivePath",
-        purpose: "Quick Action image attachment",
-      }],
-    },
-  }), true);
-  assert.equal(validateMethodResult("quickAction.preview", { ...preview, delivery: "initialArgument" }), false);
-  assert.ok(!READ_ONLY_METHODS.includes("quickAction.preview"));
-  assert.ok(!READ_ONLY_METHODS.includes("quickAction.launch"));
 });
 
 test("assistant prompt previews accept large Routine Builder content and remain bounded", () => {
@@ -650,22 +580,14 @@ test("skill packages retain binary resources and are full-control only", () => {
 });
 
 test("clients read newer servers tolerantly while strict mode keeps the exact schema", () => {
-  const keepAwakeStatus = {
-    mode: "whileAgentsRun",
-    keepDisplayAwake: false,
-    state: "active",
-    eligibleAgentCount: 1,
-    reason: null,
-    expiresAtEpochMs: null,
-    limitations: ["lidClose"],
-  };
-  const newer = { ...keepAwakeStatus, mode: "onSchedule", addedLater: { nested: true } };
-  assert.equal(validateMethodResultTolerant("system.keepAwake.get", newer), true);
-  assert.equal(validateMethodResult("system.keepAwake.get", newer), false);
-  // Tolerance never relaxes types or required fields.
-  const { state: _state, ...missingRequired } = keepAwakeStatus;
-  assert.equal(validateMethodResultTolerant("system.keepAwake.get", missingRequired), false);
-  assert.equal(validateMethodResultTolerant("system.keepAwake.get", { ...keepAwakeStatus, mode: 7 }), false);
+  const current = { origin: "local", scope: "full" };
+  const newer = { ...current, origin: "future", addedLater: { nested: true } };
+  const method = "system.connectionIdentity";
+  assert.equal(validateMethodResult(method, current), true);
+  assert.equal(validateMethodResultTolerant(method, newer), true);
+  assert.equal(validateMethodResult(method, newer), false);
+  assert.equal(validateMethodResultTolerant(method, { origin: "local" }), false);
+  assert.equal(validateMethodResultTolerant(method, { ...current, origin: 7 }), false);
 });
 
 test("the control identity is major-derived and the exact revision is separate", async () => {

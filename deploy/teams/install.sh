@@ -5,7 +5,7 @@
 set -euo pipefail
 umask 077
 
-fail() { printf '\ntermloop: %s\n' "$1" >&2; exit 1; }
+fail() { printf '\ntermloop-teams: %s\n' "$1" >&2; exit 1; }
 step() { printf '\n==> %s\n' "$1"; }
 
 port=
@@ -76,8 +76,8 @@ After=default.target docker.service
 
 [Service]
 ExecStart="$root/current/bin/termloop-server"
-Environment="TERMLOOP_STATE_DIR=$state"
-Environment="TERMLOOP_RUNTIME_DIR=$runtime"
+Environment="TERMLOOP_TEAMS_STATE_DIR=$state"
+Environment="TERMLOOP_TEAMS_RUNTIME_DIR=$runtime"
 Environment="PATH=$search_path"
 Environment="DOCKER_HOST=$docker_host"
 Restart=on-failure
@@ -92,7 +92,7 @@ UNIT
 cat > "$command_file" <<COMMAND
 #!/bin/sh
 # Manages the TermLoop Teams server of this user.
-export XDG_RUNTIME_DIR="\${XDG_RUNTIME_DIR:-/run/user/\$(id -u)}" TERMLOOP_RUNTIME_FILE="$runtime/runtime.json" PATH="$search_path"
+export XDG_RUNTIME_DIR="\${XDG_RUNTIME_DIR:-/run/user/\$(id -u)}" TERMLOOP_TEAMS_RUNTIME_FILE="$runtime/runtime.json" PATH="$search_path"
 exec "$root/current/bin/node" "$root/current/lib/termloopctl.mjs" "\$@"
 COMMAND
 chmod 700 "$command_file"

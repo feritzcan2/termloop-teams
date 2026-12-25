@@ -3323,47 +3323,6 @@ fn agent_handoff_is_visible_versioned_and_terminal_safe() {
 }
 
 #[test]
-fn agent_menu_coordination_requests_are_visible_versioned_and_terminal_safe() {
-    let ask = agent_menu_ask_to_prompt("codex").unwrap();
-    assert_eq!(ask.provenance().template_ref, "builtin.agent.menu-ask-to");
-    assert_eq!(ask.provenance().template_version, 1);
-    assert_eq!(
-        ask.bindings().collect::<Vec<_>>(),
-        [("target_agent", "codex")]
-    );
-    assert!(ask.delivered_prompt().contains("Agents → Ask to"));
-    assert!(ask.delivered_prompt().contains("ask codex for help"));
-    assert!(ask.delivered_prompt().contains("`ask_to`"));
-    assert_terminal_submission(ask.terminal_input_sequence(), ask.delivered_prompt());
-    assert!(matches!(
-        agent_menu_ask_to_prompt("other"),
-        Err(InvocationError::InvalidPromptBinding)
-    ));
-
-    let target = "123e4567-e89b-42d3-a456-426614174001";
-    let handover = agent_menu_handover_to_prompt(target).unwrap();
-    assert_eq!(
-        handover.provenance().template_ref,
-        "builtin.agent.menu-handover-to"
-    );
-    assert_eq!(handover.provenance().template_version, 1);
-    assert_eq!(
-        handover.bindings().collect::<Vec<_>>(),
-        [("target_session_id", target)]
-    );
-    assert!(handover.delivered_prompt().contains(target));
-    assert!(handover.delivered_prompt().contains("`send_to_agent`"));
-    assert_terminal_submission(
-        handover.terminal_input_sequence(),
-        handover.delivered_prompt(),
-    );
-    assert!(matches!(
-        agent_menu_handover_to_prompt("not-a-session"),
-        Err(InvocationError::InvalidPromptBinding)
-    ));
-}
-
-#[test]
 fn project_task_kickoff_is_visible_versioned_and_launch_bound() {
     let prompt = task_kickoff_prompt(
         "task-123",

@@ -206,24 +206,6 @@ impl McpAuthorizer {
         }
     }
 
-    pub(crate) fn role_for_session(
-        &self,
-        session_id: &str,
-        runtime_epoch: u64,
-    ) -> Result<AgentMcpRole, CoreError> {
-        let entries = self
-            .entries
-            .read()
-            .map_err(|_| CoreError::CapabilityDenied)?;
-        entries
-            .get(session_id)
-            .filter(|entry| {
-                entry.command_authorized && entry.principal.runtime_epoch == runtime_epoch
-            })
-            .map(|entry| entry.principal.role.clone())
-            .ok_or(CoreError::CapabilityDenied)
-    }
-
     fn bind_helper_request(
         &self,
         session_id: &str,

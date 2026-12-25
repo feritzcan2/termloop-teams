@@ -1582,39 +1582,6 @@ pub struct SavedAgentLaunchSelection {
     pub selection: AgentLaunchSelection,
 }
 
-/// How hard TermLoop should try to keep the host awake.
-///
-/// This is a preference, not an observation. Whether a hold is actually in
-/// effect additionally depends on the OS supporting one and, for
-/// `WhileAgentsRun`, on an agent actually running.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum KeepAwakeMode {
-    /// Never hold the host awake. The default: a machine that sleeps is the
-    /// behavior a user already agreed to with their OS settings.
-    #[default]
-    Off,
-    /// Hold only while at least one TermLoop-managed agent process is alive.
-    WhileAgentsRun,
-    /// Hold for as long as TermLoop is running, agents or not.
-    Always,
-}
-
-/// The durable keep-awake preference.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct KeepAwakePreference {
-    pub mode: KeepAwakeMode,
-    /// Whether the screen should stay lit too. Separate from the mode because
-    /// keeping a machine computing and keeping a panel on are different costs.
-    #[serde(default)]
-    pub keep_display_awake: bool,
-    /// Absolute wall-clock expiry for a temporary hold. The daemon supplies
-    /// the clock value; domain only carries the durable fact.
-    #[serde(default)]
-    pub expires_at_epoch_ms: Option<u64>,
-}
-
 /// The durable global preference for native Agent forks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase", default)]

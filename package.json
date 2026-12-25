@@ -24,8 +24,7 @@
     "test": "cargo test --workspace --locked && pnpm test:contract-tools && pnpm -r --if-present test && pnpm architecture:violation-fixtures && pnpm architecture:dag-fixtures"
   },
   "devDependencies": {
-    "typescript": "7.0.2",
-    "ws": "8.21.2"
+    "typescript": "7.0.2"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
