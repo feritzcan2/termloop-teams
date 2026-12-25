@@ -34,7 +34,7 @@ import {
 } from "@termloop/contract/current";
 import WebSocket from "ws";
 import { defaultRuntimeFile, readDiscovery } from "./platform/discovery.js";
-import { parseDaemonProduct, runDaemonService, type DaemonProduct, type DaemonServiceAction } from "./platform/daemon-service.js";
+import { runDaemonService, type DaemonServiceAction } from "./platform/daemon-service.js";
 import { isMainModule } from "./platform/main-module.js";
 import { readTextFile } from "./platform/read-file.js";
 import { AGENT_COMMANDS, AGENT_METHODS, isAgentCommand, parseAgentArgs, runAgent, type AgentCommand, type AgentParams } from "./agent-auth.js";
@@ -52,7 +52,7 @@ type CliBase = {
 export type CliOptions =
   | (CliBase & { command: TeamsCommand; params: TeamsParams })
   | (CliBase & { command: AgentCommand; params: AgentParams })
-  | (CliBase & { command: ServiceCommand; params: { serverBinary?: string; product?: DaemonProduct } })
+  | (CliBase & { command: ServiceCommand; params: { serverBinary?: string } })
   | (CliBase & { command: "version" | "capabilities" | "ping" | "access-status" | "access-disable" | "access-list" | "project-list" | "session-list"; params: EmptyParams })
   | (CliBase & { command: "access-enable"; params: AccessEnableParams })
   | (CliBase & { command: "access-pair"; params: AccessPairCreateParams })
@@ -112,9 +112,8 @@ export function parseArgs(argv: string[], env: NodeJS.ProcessEnv): CliOptions {
   if (command.startsWith("service-")) {
     const serverBinary = option("--server");
     if (command !== "service-install" && serverBinary) throw new Error("--server is valid only for service install");
-    if (command !== "service-install" && argv.includes("--product")) throw new Error("--product is valid only for service install");
-    const product = argv.includes("--product") ? parseDaemonProduct(option("--product") ?? "") : undefined;
-    return { ...base, command: command as ServiceCommand, params: { ...(serverBinary ? { serverBinary } : {}), ...(product ? { product } : {}) } };
+    if (argv.includes("--product")) throw new Error("Remove --product. This CLI only manages TermLoop Teams.");
+    return { ...base, command: command as ServiceCommand, params: serverBinary ? { serverBinary } : {} };
   }
   if (command === "access-enable") {
     const rawPort = option("--port");
@@ -268,7 +267,6 @@ export async function run(options: CliOptions): Promise<void> {
     const result = await runDaemonService(
       options.command.slice("service-".length) as DaemonServiceAction,
       options.params.serverBinary,
-      options.params.product,
     );
     console.log(options.json ? safeJson(result) : formatHumanOutput(options.command, result));
     return;
@@ -334,8 +332,7 @@ export function formatHumanOutput(command: CliOptions["command"], result: unknow
     ];
     if (port) {
       lines.push(`Loopback endpoint: ws://127.0.0.1:${port}`);
-      lines.push(`Tailscale: configure Serve to proxy http://127.0.0.1:${port}, then use its wss:// tailnet URL in the desktop profile.`);
-      lines.push(`SSH: use a desktop SSH profile for this host with remote access port ${port}; TermLoop supervises the strict loopback tunnel.`);
+      lines.push("Allow the exact dashboard origin with termloopctl access browser --allow-origin <origin>.");
     }
     if (typeof result.server_fingerprint === "string") lines.push(`Server fingerprint: ${result.server_fingerprint}`);
     if (isRecord(result.browser_access)) {
@@ -353,7 +350,7 @@ export function formatHumanOutput(command: CliOptions["command"], result: unknow
       `Server fingerprint: ${String(result.server_fingerprint ?? "unavailable")}`,
       `Expires at (epoch ms): ${String(result.expires_at_epoch_ms ?? "unavailable")}`,
       `Listener: ${String(result.access_url ?? "unavailable")}`,
-      "Verify the fingerprint in the desktop before the one-time code is sent.",
+      "Check the Teams dashboard address before entering this one-time code in the browser.",
     ].join("\n");
   }
   return safeJson(result, 2);

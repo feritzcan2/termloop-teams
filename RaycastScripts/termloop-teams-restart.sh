@@ -35,12 +35,16 @@ readonly PROGRAM="$HOME_DIR/program/termloop-server"
 readonly WEB="$HOME_DIR/web"
 readonly LOG="$HOME_DIR/daemon.log"
 readonly BUILD_DIR="$HOME/Library/Caches/termloop-agent-targets.noindex/pilot-build"
-readonly PROGRAMS=(termloop-server termloop-companion)
+readonly PROGRAMS=(termloop-server termloop-companion termloopctl.mjs)
 
 [ -d "$HOME_DIR/state" ] || { echo "No TermLoop Teams server on this Mac: $HOME_DIR"; exit 1; }
 
 ctl() {
-  TERMLOOP_RUNTIME_FILE="$HOME_DIR/runtime/runtime.json" node "$TERMLOOP_DIR/clients/cli/dist/index.js" "$@"
+  # Check active work with the running server's client, even during a protocol upgrade.
+  local client="$HOME_DIR/program/termloopctl.mjs"
+  [ -f "$client" ] || client="$TERMLOOP_DIR/clients/cli/dist/index.js"
+  [ -f "$client" ] || client="$BUILD_DIR/release/termloopctl.mjs"
+  TERMLOOP_RUNTIME_FILE="$HOME_DIR/runtime/runtime.json" node "$client" "$@"
 }
 
 server_pid() {
@@ -78,7 +82,7 @@ build() {
   echo "Building $(git log -1 --format='%h %s')"
   [ -z "$(git status --porcelain)" ] || echo "with changes that are not committed"
   pnpm install --frozen-lockfile --prefer-offline --silent
-  pnpm --silent --filter ./clients/cli build
+  pnpm --silent --filter ./clients/cli build:bundle --outfile="$BUILD_DIR/release/termloopctl.mjs"
   (cd clients/web && node build.mjs)
   CARGO_TARGET_DIR="$BUILD_DIR" nice cargo build --release --quiet -j 6 --locked -p termloop-server -p termloop-companion
 }
@@ -106,7 +110,6 @@ write_plist() {
     <key>PATH</key><string>$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
     <key>LANG</key><string>en_US.UTF-8</string>
     <key>SHELL</key><string>/bin/zsh</string>
-    <key>TERMLOOP_PRODUCT</key><string>teams</string>
     <key>TERMLOOP_STATE_DIR</key><string>$HOME_DIR/state</string>
     <key>TERMLOOP_RUNTIME_DIR</key><string>$HOME_DIR/runtime</string>
   </dict>
@@ -149,7 +152,7 @@ if [ "$version" = "latest" ]; then
   for name in "${PROGRAMS[@]}"; do
     staged="$HOME_DIR/program/$name.new"
     cp "$BUILD_DIR/release/$name" "$staged"
-    sign "$staged" "dev.termloop.teams.${name#termloop-}"
+    [ "$name" = termloopctl.mjs ] || sign "$staged" "dev.termloop.teams.${name#termloop-}"
   done
 fi
 stop_if_agents_work

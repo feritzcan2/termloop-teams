@@ -3,7 +3,7 @@
   "$id": "https://termloop.dev/schema/control.current.schema.json",
   "title": "TermLoop current control protocol",
   "type": "object",
-  "x-contract-major": 1,
+  "x-contract-major": 2,
   "x-capability-scopes": {
     "control.readOnly": [
       "system.version",
@@ -54,22 +54,6 @@
     ],
     "control.companion": [
       "system.version",
-      "system.capabilities",
-      "system.ping",
-      "control.subscribe",
-      "control.cancel",
-      "project.list",
-      "task.list",
-      "gitHost.pullRequestList",
-      "session.list",
-      "agent.statusList",
-      "agent.capabilityList",
-      "agent.profileList",
-      "steward.configurationGet",
-      "routine.configurationList",
-      "routine.runtimeList",
-      "companion.transcriptAppend",
-      "companion.transcriptList",
       "companion.wakeNext",
       "companion.stewardWake"
     ],
@@ -1095,14 +1079,6 @@
         "$ref": "#/$defs/sessionJiraTaskProposalRespondResult"
       }
     },
-    "session.restartAgentsForClientLaunch": {
-      "params": {
-        "$ref": "#/$defs/sessionRestartAgentsForClientLaunchParams"
-      },
-      "result": {
-        "$ref": "#/$defs/sessionRestartAgentsForClientLaunchResult"
-      }
-    },
     "session.close": {
       "params": {
         "$ref": "#/$defs/sessionCloseParams"
@@ -1559,22 +1535,6 @@
       },
       "result": {
         "$ref": "#/$defs/companionStewardWakeResult"
-      }
-    },
-    "voice.settingsGet": {
-      "params": {
-        "$ref": "#/$defs/emptyParams"
-      },
-      "result": {
-        "$ref": "#/$defs/voiceSettingsResult"
-      }
-    },
-    "voice.credentialsSet": {
-      "params": {
-        "$ref": "#/$defs/voiceCredentialsSetParams"
-      },
-      "result": {
-        "$ref": "#/$defs/voiceSettingsResult"
       }
     },
     "gitHost.pullRequestList": {
@@ -2957,7 +2917,6 @@
         "session.relocateAgentToProject",
         "session.jiraTaskProposalApprove",
         "session.jiraTaskProposalRespond",
-        "session.restartAgentsForClientLaunch",
         "session.close",
         "agent.capabilityList",
         "agent.profileList",
@@ -3023,8 +2982,6 @@
         "companion.transcriptClear",
         "companion.wakeNext",
         "companion.stewardWake",
-        "voice.settingsGet",
-        "voice.credentialsSet",
         "gitHost.pullRequestList",
         "gitHost.pullRequestChangeList",
         "githubApp.status",
@@ -11103,14 +11060,6 @@
           "minLength": 71,
           "maxLength": 71,
           "x-contract-identity": true
-        },
-        "serverMode": {
-          "type": "string",
-          "enum": [
-            "desktop",
-            "teams"
-          ],
-          "description": "What the daemon was started as: with TERMLOOP_PRODUCT=teams it runs TermLoop Teams, otherwise it is a Desktop daemon and answers no Teams method. Absent from daemons older than this field."
         }
       }
     },
@@ -14036,42 +13985,6 @@
             { "$ref": "#/$defs/inspectableLaunchManifest" },
             { "type": "null" }
           ]
-        }
-      }
-    },
-    "sessionRestartAgentsForClientLaunchParams": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionRestartAgentsForClientLaunchParams",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "clientLaunchId"
-      ],
-      "properties": {
-        "clientLaunchId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 64,
-          "pattern": "^[A-Za-z0-9_-]+$"
-        }
-      }
-    },
-    "sessionRestartAgentsForClientLaunchResult": {
-      "x-codegen": true,
-      "x-codegen-name": "SessionRestartAgentsForClientLaunchResult",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "alreadyAccepted",
-        "candidateCount"
-      ],
-      "properties": {
-        "alreadyAccepted": {
-          "type": "boolean"
-        },
-        "candidateCount": {
-          "type": "integer",
-          "minimum": 0
         }
       }
     },
@@ -17730,15 +17643,6 @@
         "decline"
       ]
     },
-    "companionMessageInputMode": {
-      "x-codegen": true,
-      "x-codegen-name": "CompanionMessageInputMode",
-      "type": "string",
-      "enum": [
-        "text",
-        "voice"
-      ]
-    },
     "companionMessageRefsDto": {
       "x-codegen": true,
       "x-codegen-name": "CompanionMessageRefsDto",
@@ -17868,9 +17772,6 @@
         "kind": {
           "$ref": "#/$defs/companionMessageKind"
         },
-        "inputMode": {
-          "$ref": "#/$defs/companionMessageInputMode"
-        },
         "refs": {
           "$ref": "#/$defs/companionMessageRefsDto"
         },
@@ -17942,62 +17843,12 @@
           "type": "string",
           "minLength": 1
         },
-        "inputMode": {
-          "$ref": "#/$defs/companionMessageInputMode"
-        },
         "content": {
           "type": "string",
           "minLength": 1,
           "maxLength": 49152,
           "pattern": "\\S",
           "x-utf8-max-bytes": 49152
-        }
-      }
-    },
-    "voiceSettingsResult": {
-      "x-codegen": true,
-      "x-codegen-name": "VoiceSettingsResult",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "configured",
-        "transcriptionKeywords"
-      ],
-      "properties": {
-        "configured": {
-          "type": "boolean"
-        },
-        "transcriptionKeywords": {
-          "type": "string",
-          "maxLength": 4096,
-          "x-utf8-max-bytes": 4096
-        }
-      }
-    },
-    "voiceCredentialsSetParams": {
-      "x-codegen": true,
-      "x-codegen-name": "VoiceCredentialsSetParams",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "apiKey",
-        "transcriptionKeywords"
-      ],
-      "properties": {
-        "apiKey": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "minLength": 20,
-          "maxLength": 512,
-          "pattern": "^sk-\\S+$",
-          "x-utf8-max-bytes": 512
-        },
-        "transcriptionKeywords": {
-          "type": "string",
-          "maxLength": 4096,
-          "x-utf8-max-bytes": 4096
         }
       }
     },

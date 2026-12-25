@@ -19,7 +19,6 @@ import type { TeamsProjectSnapshot, TeamsSnapshot, UnavailablePart } from "../..
     writes it can send are the separate `DASHBOARD_WRITE_METHODS`, and only on
     a connection the server reported as full scope. */
 export const DASHBOARD_METHODS = [
-  "system.version",
   "system.connectionIdentity",
   "project.list",
   "task.list",

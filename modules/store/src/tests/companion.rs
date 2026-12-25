@@ -1,11 +1,10 @@
 use super::*;
 use termloop_domain::{
-    CompanionMessage, CompanionMessageAuthor, CompanionMessageInputMode, CompanionMessageKind,
-    CompanionMessageRefs, PendingRoutineFinding, PlaybookConfiguration, PlaybookGateKind,
-    PlaybookMilestone, PlaybookStepProgress, PlaybookStepVerdict, ProcessDescriptor,
-    ResumeFailureReason, ResumeProvider, ResumeRef, RoutineActionHandling, RoutineTriggerMode,
-    SessionKind, SessionRecord, StewardAgentId, StewardConfiguration, TaskStatus,
-    TrackerConfiguration,
+    CompanionMessage, CompanionMessageAuthor, CompanionMessageKind, CompanionMessageRefs,
+    PendingRoutineFinding, PlaybookConfiguration, PlaybookGateKind, PlaybookMilestone,
+    PlaybookStepProgress, PlaybookStepVerdict, ProcessDescriptor, ResumeFailureReason,
+    ResumeProvider, ResumeRef, RoutineActionHandling, RoutineTriggerMode, SessionKind,
+    SessionRecord, StewardAgentId, StewardConfiguration, TaskStatus, TrackerConfiguration,
 };
 
 #[test]
@@ -47,7 +46,6 @@ fn message(project_id: &str, sequence: u64, content: &str) -> CompanionMessage {
         sequence,
         author: CompanionMessageAuthor::User,
         kind: CompanionMessageKind::Reply,
-        input_mode: CompanionMessageInputMode::Text,
         refs: None,
         action: None,
         content: content.into(),

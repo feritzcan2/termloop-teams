@@ -80,13 +80,6 @@ function readIdentity(connection: ControlConnection): Promise<ConnectionIdentity
   return answerOrNull(dashboardReads(connection).call("system.connectionIdentity", {}));
 }
 
-export const NOT_IN_TEAMS_MODE = "This server is not in Teams mode: its administrator has to start it with TERMLOOP_PRODUCT=teams.";
-
-/** A daemon too old to say what it is counts as a Teams server. */
-async function isDesktopServer(connection: ControlConnection): Promise<boolean> {
-  return (await answerOrNull(dashboardReads(connection).call("system.version", {})))?.serverMode === "desktop";
-}
-
 const NOT_SENT = "Nothing was changed.";
 
 /** What a failed decision means for the person who sent it. */
@@ -172,11 +165,7 @@ class DaemonSession {
       connection.onInvalidation((payload) => {
         if (this.#connection === connection && payload.topics.some((topic) => DASHBOARD_TOPICS.includes(topic))) this.#scheduleRefresh(this.options.refreshDebounceMs);
       });
-      isDesktopServer(connection).then(async (desktop) => {
-        if (this.#connection !== connection) return;
-        // Nothing of it is shown. It may be started as a Teams server any time.
-        if (desktop) { this.#lost(NOT_IN_TEAMS_MODE); return; }
-        const identity = await readIdentity(connection);
+      readIdentity(connection).then(async (identity) => {
         if (this.#connection !== connection) return;
         this.#identity = identity;
         this.#emit({ kind: "identity", identity: identity ? { kind: "reported", identity } : { kind: "unreported" } });

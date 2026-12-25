@@ -5826,9 +5826,9 @@ fn prepared_resume_target_is_revalidated_before_final_commit() {
 }
 
 #[test]
-fn client_launch_restart_reserves_then_reaps_the_exact_live_runtime() {
+fn running_agent_restart_reserves_then_reaps_the_exact_live_runtime() {
     let root = std::env::temp_dir().join(format!(
-        "termloop-core-client-launch-restart-{}-{}",
+        "termloop-core-running-agent-restart-{}-{}",
         std::process::id(),
         Uuid::new_v4()
     ));
@@ -5935,9 +5935,9 @@ fn client_launch_restart_reserves_then_reaps_the_exact_live_runtime() {
 }
 
 #[test]
-fn client_launch_restart_marks_only_a_working_codex_interrupted() {
+fn running_agent_restart_marks_only_a_working_codex_interrupted() {
     let root = std::env::temp_dir().join(format!(
-        "termloop-core-client-launch-interrupted-{}-{}",
+        "termloop-core-running-agent-interrupted-{}-{}",
         std::process::id(),
         Uuid::new_v4()
     ));
@@ -6292,152 +6292,6 @@ fn daemon_restart_handoff_interrupts_working_claude_and_codex() {
     drop(claude_plan);
     drop(codex_plan);
     drop(stale_plan);
-    let _ = std::fs::remove_dir_all(root);
-}
-
-#[test]
-fn client_launch_restart_snapshot_is_exact_fair_and_larger_than_one_wave() {
-    let root = std::env::temp_dir().join(format!(
-        "termloop-core-client-launch-waves-{}-{}",
-        std::process::id(),
-        Uuid::new_v4()
-    ));
-    std::fs::create_dir_all(&root).unwrap();
-    let cwd = termloop_platform::canonical_existing_directory(&root.display().to_string())
-        .unwrap()
-        .display()
-        .to_string();
-    let authority = termloop_store::issue_core_write_authority_for_composition();
-    let store = Store::open(root.join("state.json")).unwrap();
-    let terminal = TerminalService::default();
-    let mut runtime = CoreRuntime::new(store, authority, terminal.clone(), 2).unwrap();
-    for index in 0..69 {
-        let session_id = format!("live-agent-{index:02}");
-        runtime
-            .agent_conversation_activity
-            .insert(session_id.clone());
-        runtime
-            .store
-            .insert_session(
-                &runtime.write_authority,
-                SessionRecord {
-                    launch_selection: Default::default(),
-                    id: session_id.clone(),
-                    project_id: format!("project-{}", index % 3),
-                    name: None,
-                    kind: SessionKind::Agent,
-                    process: ProcessDescriptor {
-                        program: "claude".into(),
-                        args: vec![],
-                        cwd: cwd.clone(),
-                        agent_id: Some("claude".into()),
-                        template_ref: None,
-                        template_version: None,
-                    },
-                    lifecycle_state: "running".into(),
-                    runtime_epoch: 2,
-                    archived_at_epoch_ms: None,
-                    ask_to_source_session_id: None,
-                    fork_source_session_id: None,
-                    run_configuration_id: None,
-                    improver_target: None,
-                    ask_to_continuation: None,
-                    resume_ref: ResumeRef::for_provider(
-                        ResumeProvider::Claude,
-                        Uuid::new_v4().to_string(),
-                    ),
-                    resume_launch_guard: None,
-                    resume_failure: None,
-                    hidden_in_archive: false,
-                },
-            )
-            .unwrap();
-        runtime
-            .store
-            .mark_agent_conversation_resumable(&runtime.write_authority, &session_id)
-            .unwrap();
-        let (program, args) = termloop_platform::default_shell();
-        terminal
-            .spawn(PtySpawnSpec {
-                session_id,
-                runtime_epoch: 2,
-                program,
-                args,
-                cwd: cwd.clone(),
-                environment: termloop_platform::LaunchEnvironment::os_baseline(),
-                recent_output_replay: false,
-            })
-            .unwrap();
-    }
-    runtime
-        .store
-        .insert_session(
-            &runtime.write_authority,
-            SessionRecord {
-                launch_selection: Default::default(),
-                id: "inactive-agent".into(),
-                project_id: "project-0".into(),
-                name: None,
-                kind: SessionKind::Agent,
-                process: ProcessDescriptor {
-                    program: "claude".into(),
-                    args: vec![],
-                    cwd: cwd.clone(),
-                    agent_id: Some("claude".into()),
-                    template_ref: None,
-                    template_version: None,
-                },
-                lifecycle_state: "running".into(),
-                runtime_epoch: 2,
-                archived_at_epoch_ms: None,
-                ask_to_source_session_id: None,
-                fork_source_session_id: None,
-                run_configuration_id: None,
-                improver_target: None,
-                ask_to_continuation: None,
-                resume_ref: ResumeRef::for_provider(
-                    ResumeProvider::Claude,
-                    Uuid::new_v4().to_string(),
-                ),
-                resume_launch_guard: None,
-                resume_failure: None,
-                hidden_in_archive: false,
-            },
-        )
-        .unwrap();
-    let (program, args) = termloop_platform::default_shell();
-    terminal
-        .spawn(PtySpawnSpec {
-            session_id: "inactive-agent".into(),
-            runtime_epoch: 2,
-            program,
-            args,
-            cwd: cwd.clone(),
-            environment: termloop_platform::LaunchEnvironment::os_baseline(),
-            recent_output_replay: false,
-        })
-        .unwrap();
-
-    let snapshot = runtime.client_launch_restart_snapshot().unwrap();
-    assert_eq!(snapshot.len(), 69);
-    assert!(
-        snapshot
-            .iter()
-            .all(|candidate| candidate.session_id() != "inactive-agent")
-    );
-    assert_eq!(snapshot[0].project_id(), "project-0");
-    assert_eq!(snapshot[1].project_id(), "project-1");
-    assert_eq!(snapshot[2].project_id(), "project-2");
-    assert_eq!(
-        snapshot
-            .iter()
-            .map(AgentResumeCandidate::session_id)
-            .collect::<std::collections::HashSet<_>>()
-            .len(),
-        69
-    );
-
-    terminal.terminate_all().unwrap();
     let _ = std::fs::remove_dir_all(root);
 }
 

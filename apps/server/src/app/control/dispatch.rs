@@ -41,24 +41,16 @@ use super::handlers::{
     project_worktree_summary, provision_task_worktree, read_session_conversation,
     recreate_reopened_task_worktree, relocate_agent_session, repair_provider_history,
     repair_task_worktree, resolve_context_bank_sibling_conflict, resolve_stale_task_worktree,
-    restart_agent_session, restart_agents_for_client_launch, restore_deleted_session,
-    resume_agent_session, save_context_bank_file, save_skill_definition, session_history_preview,
-    set_skill_deployment, set_steward_configuration, switch_agent_session_account,
-    task_branch_commit_change_list, task_branch_commit_diff, task_branch_commit_list,
-    task_branch_commit_pre_image, task_branch_commit_summary_list, task_worktree_change_list,
-    task_worktree_diff, task_worktree_pre_image, terminate_session,
+    restart_agent_session, restore_deleted_session, resume_agent_session, save_context_bank_file,
+    save_skill_definition, session_history_preview, set_skill_deployment,
+    set_steward_configuration, switch_agent_session_account, task_branch_commit_change_list,
+    task_branch_commit_diff, task_branch_commit_list, task_branch_commit_pre_image,
+    task_branch_commit_summary_list, task_worktree_change_list, task_worktree_diff,
+    task_worktree_pre_image, terminate_session,
 };
 use super::{
     ClientScope, ConnectionOrigin, constant_time_equal, origin_allows_method, scope_allows_method,
 };
-
-pub(super) fn companion_transcript_author(scope: ClientScope) -> &'static str {
-    match scope {
-        ClientScope::Companion => "steward",
-        ClientScope::Full => "user",
-        ClientScope::ReadOnly | ClientScope::Hook => "",
-    }
-}
 
 /// Wire trigger mode to the domain value. A scheduled Routine keeps its own
 /// cadence; an on-demand one runs only when a pipeline step asks it to check
@@ -946,7 +938,7 @@ async fn dispatch_inner(
         let agent_fork_deadline = Instant::now() + Duration::from_secs(10);
         let result = match request.method.as_str() {
             "system.version" => Ok(
-                json!({ "product": "TermLoop", "version": env!("CARGO_PKG_VERSION"), "protocolVersion": CONTRACT_IDENTITY, "serverMode": "teams" }),
+                json!({ "product": "TermLoop Teams", "version": env!("CARGO_PKG_VERSION"), "protocolVersion": CONTRACT_IDENTITY }),
             ),
             "system.capabilities" => Ok(
                 json!({ "methods": protocol::METHODS, "events": protocol::EVENTS, "terminalDataPlane": "binary-websocket" }),
@@ -1640,25 +1632,13 @@ async fn dispatch_inner(
                     request.params,
                 )
                 .expect("validated Companion transcript append params");
-                let author = companion_transcript_author(scope.expect("authenticated scope"));
-                let input_mode = match params
-                    .input_mode
-                    .unwrap_or(protocol::CompanionMessageInputMode::Text)
-                {
-                    protocol::CompanionMessageInputMode::Text => "text",
-                    protocol::CompanionMessageInputMode::Voice => "voice",
-                };
                 let mut core = state.core.lock().await;
-                let result = core.append_companion_message_input(
+                let result = core.append_companion_message(
                     &params.project_id,
-                    termloop_core::companion_integrations::transcript::CompanionMessageAppendInput {
-                        author: author.into(),
-                        kind: "reply".into(),
-                        input_mode: input_mode.into(),
-                        refs: termloop_core::companion_integrations::transcript::CompanionMessageRefsInput::default(),
-                        action: None,
-                        content: params.content,
-                    },
+                    "user",
+                    "reply",
+                    termloop_core::companion_integrations::transcript::CompanionMessageRefsInput::default(),
+                    params.content,
                     current_epoch_ms(),
                 );
                 let state_revision = core.state_revision();
@@ -1679,10 +1659,6 @@ async fn dispatch_inner(
                     }
                 }
                 result
-            }
-            "voice.settingsGet" => super::super::voice::settings_get(request.params, state).await,
-            "voice.credentialsSet" => {
-                super::super::voice::credentials_set(request.params, state).await
             }
             "companion.proposalRespond" => {
                 let params = serde_json::from_value::<protocol::CompanionProposalRespondParams>(
@@ -1877,9 +1853,6 @@ async fn dispatch_inner(
             "session.restoreArchived" => restore_archived_session(request.params, state).await,
             "session.listDeleted" => list_deleted_sessions(request.params, state).await,
             "session.restoreDeleted" => restore_deleted_session(request.params, state).await,
-            "session.restartAgentsForClientLaunch" => {
-                restart_agents_for_client_launch(request.params, state).await
-            }
             "session.close" => close_session(request.params, state).await,
             "task.bindBranch" => bind_task_branch(request.params, state).await,
             "task.provisionWorktree" => provision_task_worktree(request.params, state).await,

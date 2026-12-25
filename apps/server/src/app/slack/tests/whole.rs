@@ -105,6 +105,14 @@ fn the_agent() {
     let mut response = String::new();
     let _ = stream.read_to_string(&mut response);
     std::fs::write(run.join("response"), response).unwrap();
+    let hold = run.join("../../hold-agent-exit");
+    for _ in 0..600 {
+        if !hold.exists() {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    panic!("test did not release agent");
 }
 
 pub(in crate::app) struct House {
@@ -476,6 +484,11 @@ async fn an_idea_becomes_an_approved_definition(crash: bool) {
     } else {
         slack.say("e2", "UOCTO", Some(&thread), "The last one");
     }
+    // Force the follow-up to arrive before the previous process exits.
+    let hold = house.directory.join("hold-agent-exit");
+    if crash {
+        std::fs::write(&hold, "").unwrap();
+    }
     let second = house
         .agent_answers(1, "request_define", definition("Export of a month"))
         .await;
@@ -495,6 +508,10 @@ async fn an_idea_becomes_an_approved_definition(crash: bool) {
     // Thanks are no change. Until the agent answered nothing can be approved,
     // and then the same definition stands.
     slack.say("e2b", "UOCTO", Some(&thread), "thanks!");
+    if crash {
+        house.state_is("waitingForAgent").await;
+        std::fs::remove_file(hold).unwrap();
+    }
     house.state_is("working").await;
     slack.press("p1b", "UDANA", &shown, "Approve");
     eventually("Dana is told", || slack.whispers("UDANA").len() == 1).await;

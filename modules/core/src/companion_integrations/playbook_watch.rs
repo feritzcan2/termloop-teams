@@ -629,7 +629,6 @@ impl CoreRuntime {
             super::transcript::CompanionMessageAppendInput {
                 author: "steward".into(),
                 kind: "proposal".into(),
-                input_mode: "text".into(),
                 refs: super::transcript::CompanionMessageRefsInput {
                     task_id: Some(task_id.to_owned()),
                     ..Default::default()

@@ -4,8 +4,6 @@
 //! HTTPS. Two things let a browser use it, both off until an administrator
 //! configures them:
 //!
-//! Only a Teams daemon has either; a Desktop daemon leaves the settings alone.
-//!
 //! - A web root. The listener then serves the Teams dashboard's fixed files
 //!   at its own origin, so the page needs no CORS. Only `/` and the bundle's
 //!   fixed file names are served, read through a confined directory handle

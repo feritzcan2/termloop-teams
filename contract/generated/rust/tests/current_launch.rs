@@ -126,7 +126,7 @@ fn agent_profile_catalog_is_strict_and_read_only() {
     assert!(!validate_method_result("agent.profileList", &extra));
     assert!(METHODS.contains(&"agent.profileList"));
     assert!(READ_ONLY_METHODS.contains(&"agent.profileList"));
-    assert!(COMPANION_METHODS.contains(&"agent.profileList"));
+    assert!(!COMPANION_METHODS.contains(&"agent.profileList"));
 }
 
 #[test]

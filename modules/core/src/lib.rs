@@ -191,7 +191,6 @@ pub use termloop_providers::{
     AzureDevOpsCredential, IntegrationProbe, IntegrationProbeCredential, IntegrationProbeState,
     probe_azure_devops_cli, probe_github_cli, valid_azure_devops_personal_access_token,
 };
-pub use termloop_providers::{OpenAiVoiceService as VoiceService, VoiceProviderError};
 pub use termloop_teams_containers::images::{EngineKind, EngineMachine};
 pub use termloop_teams_containers::proxy::AllowListState;
 pub use termloop_teams_containers::{

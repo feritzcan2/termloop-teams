@@ -403,7 +403,6 @@ impl CoreRuntime {
                 crate::companion_integrations::transcript::CompanionMessageAppendInput {
                     author: "steward".into(),
                     kind: kind.into(),
-                    input_mode: "text".into(),
                     refs,
                     action,
                     content,
@@ -420,7 +419,6 @@ impl CoreRuntime {
                 crate::companion_integrations::transcript::CompanionMessageAppendInput {
                     author: "steward".into(),
                     kind: kind.into(),
-                    input_mode: "text".into(),
                     refs,
                     action,
                     content,

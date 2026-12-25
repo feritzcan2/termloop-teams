@@ -14,8 +14,8 @@ fn companion_transcript_contract_is_bounded_and_capability_scoped() {
     ] {
         assert!(METHODS.contains(&method));
     }
-    assert!(COMPANION_METHODS.contains(&"companion.transcriptAppend"));
-    assert!(COMPANION_METHODS.contains(&"companion.transcriptList"));
+    assert!(!COMPANION_METHODS.contains(&"companion.transcriptAppend"));
+    assert!(!COMPANION_METHODS.contains(&"companion.transcriptList"));
     assert!(!COMPANION_METHODS.contains(&"companion.proposalRespond"));
     assert!(!COMPANION_METHODS.contains(&"companion.suggestionAccept"));
     assert!(!COMPANION_METHODS.contains(&"companion.transcriptClear"));

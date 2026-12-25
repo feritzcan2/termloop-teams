@@ -1,12 +1,7 @@
 //! Keeps the terminal grids clients report across daemon restarts.
 //!
-//! Terminal opens each new PTY at the grid a client last rendered that Session
-//! at, but it holds that memory in process. The Sessions most likely to be
-//! opened cold are exactly the ones restarted for a client launch, which the
-//! desktop requests as soon as its control subscription connects — before any
-//! pane can mount and report a size. Reloading the previous daemon's grids at
-//! startup is what lets those restarts open at a real surface geometry instead
-//! of the 24x80 fallback.
+//! An agent can resume before a client reconnects. Seed its PTY with the
+//! last reported grid so the initial output uses the right dimensions.
 
 use std::path::Path;
 use std::sync::Arc;

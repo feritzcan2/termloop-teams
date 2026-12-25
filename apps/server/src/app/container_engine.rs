@@ -1,5 +1,5 @@
 //! Looks at what a Teams server's containers use, keeps it, and tells whether
-//! the engine is big enough. A Desktop daemon does none of it.
+//! the engine is big enough.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -76,10 +76,7 @@ async fn runtime_state(
         return ContainerRuntimeState::ProgramMissing;
     };
     let resize = state.engine_resize.clone();
-    let asked = blocking(move || match resize {
-        Some(resize) => resize.runtime_state(&containers),
-        None => containers.availability(),
-    });
+    let asked = blocking(move || resize.runtime_state(&containers));
     asked
         .await
         .unwrap_or(ContainerRuntimeState::EngineNotAnswering)
@@ -172,9 +169,7 @@ pub(super) async fn read(
         Some(span) => {
             let mut report = engine.report(&view, span, current_epoch_ms());
             report["limits"] = limits;
-            if let Some(resize) = resize {
-                report["resize"] = resize.value();
-            }
+            report["resize"] = resize.value();
             report
         }
         None => engine.capacity(&view, current_epoch_ms()),
@@ -249,8 +244,7 @@ pub(super) async fn answer_agent(
         (facts, core.run_containers(), core.run_limits_value())
     };
     facts.view.runtime = Some(runtime_state(containers, state).await);
-    let resize = state.engine_resize.as_ref();
-    facts.resize = resize.map_or(Value::Null, |resize| resize.value());
+    facts.resize = state.engine_resize.value();
     facts.limits = limits;
     let engine = state.container_engine.clone();
     let health = state.server_health.clone();

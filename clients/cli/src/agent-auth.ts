@@ -7,7 +7,7 @@ import type {
 import { plain, type ControlCaller } from "./teams.js";
 
 /// Install, sign in, and sign out the daemon user's agent CLIs from a shell,
-/// through the same daemon operations the desktop's Agent Connections use.
+/// through the Teams server.
 export type AgentCommand = "agent-status" | "agent-install" | "agent-login" | "agent-logout";
 
 export const AGENT_COMMANDS: AgentCommand[] = ["agent-status", "agent-install", "agent-login", "agent-logout"];

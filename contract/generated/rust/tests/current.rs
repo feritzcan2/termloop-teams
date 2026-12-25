@@ -378,11 +378,11 @@ fn contract_identity_and_capability_registry_are_generated() {
     assert!(!READ_ONLY_METHODS.contains(&"project.updateDetails"));
     assert!(!READ_ONLY_METHODS.contains(&"project.delete"));
     assert!(!READ_ONLY_METHODS.contains(&"task.create"));
-    assert!(COMPANION_METHODS.contains(&"companion.transcriptAppend"));
-    assert!(COMPANION_METHODS.contains(&"companion.transcriptList"));
+    assert!(!COMPANION_METHODS.contains(&"companion.transcriptAppend"));
+    assert!(!COMPANION_METHODS.contains(&"companion.transcriptList"));
     assert!(!COMPANION_METHODS.contains(&"companion.transcriptClear"));
     assert!(READ_ONLY_METHODS.contains(&"steward.configurationGet"));
-    assert!(COMPANION_METHODS.contains(&"steward.configurationGet"));
+    assert!(!COMPANION_METHODS.contains(&"steward.configurationGet"));
     assert!(!COMPANION_METHODS.contains(&"steward.configurationSet"));
     assert!(METHODS.contains(&"task.bindBranch"));
     assert!(!READ_ONLY_METHODS.contains(&"task.bindBranch"));

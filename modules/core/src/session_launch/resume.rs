@@ -2,14 +2,12 @@ use super::lifecycle::resume_failure_retryable;
 use super::{AgentResumePreviewTicket, CodexRuntime};
 use crate::{
     AgentObservationTransport, AgentRuntimeSignal, CoreError, CoreRuntime, required_string,
-    store_error, terminal_error,
+    store_error,
 };
 use serde_json::Value;
 use std::path::Path;
 use std::sync::mpsc::Sender;
-use termloop_domain::{
-    AgentConversationReadiness, AgentLaunchSelection, ResumeFailureReason, ResumeRef, SessionKind,
-};
+use termloop_domain::{AgentLaunchSelection, ResumeFailureReason, ResumeRef, SessionKind};
 use termloop_terminal::TerminalService;
 use uuid::Uuid;
 
@@ -912,11 +910,11 @@ impl CoreRuntime {
     fn plan_agent_resume_internal(
         &mut self,
         params: Value,
-        client_restart_observed_at_epoch_ms: Option<u64>,
+        running_restart_observed_at_epoch_ms: Option<u64>,
     ) -> Result<crate::AgentResumePlanOutcome, CoreError> {
         self.plan_agent_resume_internal_with_restart_facts(
             params,
-            client_restart_observed_at_epoch_ms,
+            running_restart_observed_at_epoch_ms,
             None,
             /*explicit_user_resume*/ false,
         )
@@ -938,11 +936,11 @@ impl CoreRuntime {
     fn plan_agent_resume_internal_with_restart_facts(
         &mut self,
         params: Value,
-        client_restart_observed_at_epoch_ms: Option<u64>,
+        running_restart_observed_at_epoch_ms: Option<u64>,
         daemon_restart_observed_at_epoch_ms: Option<u64>,
         explicit_user_resume: bool,
     ) -> Result<crate::AgentResumePlanOutcome, CoreError> {
-        let restart_running = client_restart_observed_at_epoch_ms.is_some();
+        let restart_running = running_restart_observed_at_epoch_ms.is_some();
         let session_id = required_string(&params, "sessionId")?;
         let session = self
             .store
@@ -1075,7 +1073,7 @@ impl CoreRuntime {
         // proof no longer refuses resume. Reservation refusal and directory
         // identity above remain the fail-closed spawn gates.
         let restart_observation = if agent_id == "codex"
-            && let Some(observed_at_epoch_ms) = client_restart_observed_at_epoch_ms
+            && let Some(observed_at_epoch_ms) = running_restart_observed_at_epoch_ms
             && let Some(previous) = self
                 .agent_observations
                 .get(&session_id)
@@ -1274,57 +1272,6 @@ impl CoreRuntime {
             if valid {
                 self.daemon_restart_handoffs
                     .insert(handoff.session_id.clone(), handoff);
-            }
-        }
-    }
-
-    pub fn client_launch_restart_snapshot(&self) -> Result<Vec<AgentResumeCandidate>, CoreError> {
-        let mut by_project =
-            std::collections::BTreeMap::<String, std::collections::VecDeque<String>>::new();
-        for session in self.store.sessions().iter().filter(|session| {
-            session.kind == SessionKind::Agent
-                && session.lifecycle_state == "running"
-                && session.resume_ref.as_ref().is_some_and(ResumeRef::validate)
-                && matches!(
-                    self.store.agent_conversation_readiness(&session.id),
-                    Some(
-                        AgentConversationReadiness::LegacyUnknown
-                            | AgentConversationReadiness::Resumable
-                    )
-                )
-        }) {
-            if self
-                .terminal
-                .contains_session(&session.id)
-                .map_err(terminal_error)?
-            {
-                by_project
-                    .entry(session.project_id.clone())
-                    .or_default()
-                    .push_back(session.id.clone());
-            }
-        }
-        let mut result = Vec::new();
-        loop {
-            let mut admitted = false;
-            for (project_id, sessions) in &mut by_project {
-                if let Some(session_id) = sessions.pop_front() {
-                    let session = self
-                        .store
-                        .sessions()
-                        .iter()
-                        .find(|session| session.id == session_id)
-                        .expect("restart snapshot session remains present");
-                    result.push(AgentResumeCandidate {
-                        session_id,
-                        project_id: project_id.clone(),
-                        lane: self.resume_lane_for_session(session),
-                    });
-                    admitted = true;
-                }
-            }
-            if !admitted {
-                return Ok(result);
             }
         }
     }

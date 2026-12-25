@@ -76,7 +76,6 @@ After=default.target docker.service
 
 [Service]
 ExecStart="$root/current/bin/termloop-server"
-Environment="TERMLOOP_PRODUCT=teams"
 Environment="TERMLOOP_STATE_DIR=$state"
 Environment="TERMLOOP_RUNTIME_DIR=$runtime"
 Environment="PATH=$search_path"

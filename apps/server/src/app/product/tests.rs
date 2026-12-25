@@ -30,7 +30,7 @@ async fn default_start_resumes_an_interrupted_teams_request() {
         return;
     };
     let version = house.call("system.version", json!({})).await;
-    assert_eq!(version["serverMode"], "teams");
+    assert_eq!(version["product"], "TermLoop Teams");
     let web = house.directory.join("web");
     std::fs::create_dir_all(&web).unwrap();
     std::fs::write(web.join("index.html"), "the dashboard").unwrap();
@@ -75,7 +75,7 @@ async fn refuses_other_products_before_opening_state_and_defaults_to_teams() {
     house.product = None;
     house.start().await;
     let version = house.call("system.version", json!({})).await;
-    assert_eq!(version["serverMode"], "teams");
+    assert_eq!(version["product"], "TermLoop Teams");
     let capabilities = house.call("system.capabilities", json!({})).await;
     assert_eq!(capabilities["methods"], json!(METHODS));
     assert_eq!(house.slack_connections(), 0);

@@ -1092,7 +1092,7 @@ async fn run_agent_resume_session(
             None,
         );
     }
-    let client_restart_observed_at_epoch_ms =
+    let running_restart_observed_at_epoch_ms =
         restart_running.then(termloop_platform::current_epoch_ms);
     let (outcome, plan_changed_state, latest_observation_sequence) = {
         let mut core = state.core.lock().await;
@@ -1100,7 +1100,7 @@ async fn run_agent_resume_session(
         let outcome = if restart_running {
             core.plan_running_agent_restart(
                 params,
-                client_restart_observed_at_epoch_ms
+                running_restart_observed_at_epoch_ms
                     .expect("running restart has an observation timestamp"),
             )?
         } else if trigger == "daemonStartup" {
@@ -2168,38 +2168,6 @@ pub(in crate::app::control) async fn restore_deleted_session(
     result
 }
 
-pub(in crate::app::control) async fn restart_agents_for_client_launch(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    let client_launch_id = params
-        .get("clientLaunchId")
-        .and_then(serde_json::Value::as_str)
-        .ok_or_else(|| CoreError::InvalidParams("clientLaunchId".into()))?
-        .to_owned();
-    let candidates = state.core.lock().await.client_launch_restart_snapshot()?;
-    let (already_accepted, candidate_count) = state
-        .client_launch_restarts
-        .lock()
-        .map_err(|_| CoreError::Store("client launch registry was poisoned".into()))?
-        .accept(client_launch_id, candidates.len());
-    if !already_accepted {
-        let state = state.clone();
-        tokio::spawn(run_client_launch_restarts(state, candidates));
-    }
-    Ok(json!({
-        "alreadyAccepted": already_accepted,
-        "candidateCount": candidate_count,
-    }))
-}
-
-async fn run_client_launch_restarts(
-    state: AppState,
-    candidates: Vec<termloop_core::AgentResumeCandidate>,
-) {
-    run_automatic_resume_lanes(state, candidates, true, "clientLaunch").await;
-}
-
 /// Agents used before the daemon recorded activity get their last one from
 /// provider history. Once filled in, later starts find nothing left to read.
 pub(in crate::app) async fn backfill_agent_activity(state: AppState) {
@@ -2238,15 +2206,6 @@ pub(in crate::app) async fn reconcile_agent_resumes_after_start(state: AppState)
             return;
         }
     };
-    run_automatic_resume_lanes(state, candidates, false, "daemonStartup").await;
-}
-
-async fn run_automatic_resume_lanes(
-    state: AppState,
-    candidates: Vec<termloop_core::AgentResumeCandidate>,
-    restart_running: bool,
-    trigger: &'static str,
-) {
     let mut lanes = tokio::task::JoinSet::new();
     for lane in [
         termloop_core::AgentResumeLane::Ordinary,
@@ -2261,13 +2220,7 @@ async fn run_automatic_resume_lanes(
             continue;
         }
         let state = state.clone();
-        lanes.spawn(run_automatic_resume_lane(
-            state,
-            lane,
-            candidates,
-            restart_running,
-            trigger,
-        ));
+        lanes.spawn(run_automatic_resume_lane(state, lane, candidates));
     }
     while lanes.join_next().await.is_some() {}
 }
@@ -2276,8 +2229,6 @@ async fn run_automatic_resume_lane(
     state: AppState,
     lane: termloop_core::AgentResumeLane,
     mut candidates: VecDeque<termloop_core::AgentResumeCandidate>,
-    restart_running: bool,
-    trigger: &'static str,
 ) {
     let max_active = match lane {
         termloop_core::AgentResumeLane::Ordinary => MAX_ACTIVE_AGENT_RESUMES,
@@ -2314,48 +2265,23 @@ async fn run_automatic_resume_lane(
             } else {
                 attempt_deadline
             };
-            let Some(permit) = permit else {
-                if restart_running && !*state.resume_shutdown.borrow() {
-                    candidates.push_back(candidate);
-                    tokio::time::sleep(Duration::from_millis(250)).await;
-                    break;
-                }
-                if !*state.resume_shutdown.borrow() {
-                    let state = state.clone();
-                    attempts.spawn(async move {
-                        run_automatic_resume_attempt(
-                            candidate.session_id().to_owned(),
-                            &state,
-                            None,
-                            restart_running,
-                            trigger,
-                            attempt_deadline,
-                        )
-                        .await;
-                    });
-                }
-                continue;
-            };
+            if *state.resume_shutdown.borrow() {
+                return;
+            }
             let state = state.clone();
             attempts.spawn(async move {
                 run_automatic_resume_attempt(
                     candidate.session_id().to_owned(),
                     &state,
-                    Some(permit),
-                    restart_running,
-                    trigger,
+                    permit,
                     attempt_deadline,
                 )
                 .await;
             });
         }
-        if attempts.is_empty() {
-            if candidates.is_empty() {
-                return;
-            }
-            continue;
+        if attempts.join_next().await.is_none() {
+            return;
         }
-        let _ = attempts.join_next().await;
     }
 }
 
@@ -2371,8 +2297,6 @@ async fn run_automatic_resume_attempt(
     session_id: String,
     state: &AppState,
     permit: Option<FairResumePermit>,
-    restart_running: bool,
-    trigger: &'static str,
     attempt_deadline: Instant,
 ) {
     let operation = Arc::<str>::from(format!("session.resumeAgent:{session_id}"));
@@ -2380,14 +2304,7 @@ async fn run_automatic_resume_attempt(
         "resume",
         "internal",
         operation,
-        run_automatic_resume_attempt_inner(
-            session_id,
-            state,
-            permit,
-            restart_running,
-            trigger,
-            attempt_deadline,
-        ),
+        run_automatic_resume_attempt_inner(session_id, state, permit, attempt_deadline),
     )
     .await;
 }
@@ -2396,24 +2313,22 @@ async fn run_automatic_resume_attempt_inner(
     session_id: String,
     state: &AppState,
     permit: Option<FairResumePermit>,
-    restart_running: bool,
-    trigger: &'static str,
     attempt_deadline: Instant,
 ) {
     let result = run_agent_resume_session(
         json!({ "sessionId": &session_id }),
         state,
         permit,
-        restart_running,
         false,
-        trigger,
+        false,
+        "daemonStartup",
         attempt_deadline,
     )
     .await;
     if *state.resume_shutdown.borrow() {
         return;
     }
-    if !should_retry_daemon_startup_timeout(trigger, &result) {
+    if !should_retry_daemon_startup_timeout(&result) {
         fresh_start_failed_persistent_assistant(&session_id, state).await;
         return;
     }
@@ -2477,25 +2392,21 @@ async fn fresh_start_failed_persistent_assistant(session_id: &str, state: &AppSt
     }
 }
 
-fn should_retry_daemon_startup_timeout(
-    trigger: &str,
-    result: &Result<serde_json::Value, CoreError>,
-) -> bool {
-    trigger == "daemonStartup"
-        && result.as_ref().ok().is_some_and(|projection| {
-            projection
-                .get("lifecycle_state")
+fn should_retry_daemon_startup_timeout(result: &Result<serde_json::Value, CoreError>) -> bool {
+    result.as_ref().ok().is_some_and(|projection| {
+        projection
+            .get("lifecycle_state")
+            .and_then(serde_json::Value::as_str)
+            == Some("resumeFailed")
+            && projection
+                .get("resume_failure_reason")
                 .and_then(serde_json::Value::as_str)
-                == Some("resumeFailed")
-                && projection
-                    .get("resume_failure_reason")
-                    .and_then(serde_json::Value::as_str)
-                    == Some("startupTimedOut")
-                && projection
-                    .get("retryable")
-                    .and_then(serde_json::Value::as_bool)
-                    == Some(true)
-        })
+                == Some("startupTimedOut")
+            && projection
+                .get("retryable")
+                .and_then(serde_json::Value::as_bool)
+                == Some(true)
+    })
 }
 
 #[cfg(test)]
@@ -2662,26 +2573,12 @@ mod tests {
             "resume_failure_reason": "startupTimedOut",
             "retryable": true,
         }));
-        assert!(should_retry_daemon_startup_timeout(
-            "daemonStartup",
-            &timed_out
-        ));
-        assert!(!should_retry_daemon_startup_timeout(
-            "daemonStartupRetry",
-            &timed_out
-        ));
-        assert!(!should_retry_daemon_startup_timeout(
-            "manualRetry",
-            &timed_out
-        ));
-        assert!(!should_retry_daemon_startup_timeout(
-            "daemonStartup",
-            &Ok(json!({
-                "lifecycle_state": "resumeFailed",
-                "resume_failure_reason": "resumeRejected",
-                "retryable": true,
-            })),
-        ));
+        assert!(should_retry_daemon_startup_timeout(&timed_out));
+        assert!(!should_retry_daemon_startup_timeout(&Ok(json!({
+            "lifecycle_state": "resumeFailed",
+            "resume_failure_reason": "resumeRejected",
+            "retryable": true,
+        })),));
     }
 
     #[test]

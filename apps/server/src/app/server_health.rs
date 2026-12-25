@@ -1,5 +1,5 @@
 //! Looks at what a Teams server uses and leaves behind, for the dashboard's
-//! Health page. A Desktop daemon looks at nothing and writes nothing.
+//! Health page.
 
 use std::sync::Arc;
 use std::time::Duration;

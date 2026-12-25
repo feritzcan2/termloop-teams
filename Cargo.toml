@@ -54,7 +54,7 @@ similar = "=2.7.0"
 memchr = "2.8.3"
 rcgen = { version = "0.14.5", default-features = false, features = ["aws_lc_rs", "pem"] }
 regex = "1.12.2"
-reqwest = { version = "0.13.4", default-features = false, features = ["blocking", "json", "multipart", "rustls"] }
+reqwest = { version = "0.13.4", default-features = false, features = ["blocking", "json", "rustls"] }
 thiserror = "2.0.17"
 tokio = { version = "1.48.0", features = ["full"] }
 tokio-rustls = { version = "0.26.4", default-features = false, features = ["aws_lc_rs", "tls12"] }

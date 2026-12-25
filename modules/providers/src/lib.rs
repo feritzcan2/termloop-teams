@@ -13,7 +13,6 @@ mod jira;
 mod jira_browse;
 mod jira_write;
 mod merged_pull_requests;
-mod openai_voice;
 mod pull_request_action_comment;
 mod pull_request_changes;
 mod pull_request_commit_author;
@@ -48,7 +47,6 @@ pub use github_app::{
     NewPullRequest, OpenedPullRequest, stored_tokens_from_private_document,
     stored_tokens_to_private_document,
 };
-pub use openai_voice::{OpenAiVoiceService, VoiceProviderError};
 
 pub use integration_status::{
     AZURE_DEVOPS_PAT_ENVIRONMENT, AzureDevOpsCredential, IntegrationProbe,

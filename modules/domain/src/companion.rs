@@ -61,20 +61,6 @@ impl CompanionMessageKind {
     }
 }
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum CompanionMessageInputMode {
-    #[default]
-    Text,
-    Voice,
-}
-
-impl CompanionMessageInputMode {
-    pub fn is_text(&self) -> bool {
-        *self == Self::Text
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CompanionMessageRefs {
@@ -621,8 +607,6 @@ pub struct CompanionMessage {
     pub author: CompanionMessageAuthor,
     #[serde(default, skip_serializing_if = "CompanionMessageKind::is_reply")]
     pub kind: CompanionMessageKind,
-    #[serde(default, skip_serializing_if = "CompanionMessageInputMode::is_text")]
-    pub input_mode: CompanionMessageInputMode,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub refs: Option<CompanionMessageRefs>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -681,7 +665,6 @@ mod tests {
             sequence: 1,
             author: CompanionMessageAuthor::Steward,
             kind: CompanionMessageKind::Proposal,
-            input_mode: CompanionMessageInputMode::Text,
             refs: None,
             action: Some(action.clone()),
             content: "Close it?".into(),
@@ -742,7 +725,6 @@ mod tests {
             sequence: 1,
             author: CompanionMessageAuthor::User,
             kind: CompanionMessageKind::Reply,
-            input_mode: CompanionMessageInputMode::Text,
             refs: None,
             action: None,
             content: "ş".into(),
@@ -761,7 +743,6 @@ mod tests {
             sequence: 1,
             author: CompanionMessageAuthor::Steward,
             kind: CompanionMessageKind::Suggestion,
-            input_mode: CompanionMessageInputMode::Text,
             refs: None,
             action: None,
             content: " ".into(),

@@ -11,10 +11,8 @@ import { controlErrorMessage, formatHumanOutput, methodFor, parseArgs } from "..
 import { defaultRuntimeFile } from "../dist/platform/discovery.js";
 import {
   daemonServicePaths,
-  definedProduct,
   launchAgentDefinition,
   systemdUserDefinition,
-  windowsInstallScript,
 } from "../dist/platform/daemon-service.js";
 
 test("parses generated command without reading filesystem", () => {
@@ -70,11 +68,7 @@ test("parses local daemon service commands without control credentials", () => {
   assert.equal(parseArgs(["service", "uninstall"], {}).command, "service-uninstall");
   assert.throws(() => parseArgs(["service", "start", "--server", "/tmp/server"], {}), /only for service install/);
   assert.throws(() => methodFor(installed.command), /local service command/);
-  assert.deepEqual(parseArgs(["service", "install", "--product", "teams"], {}).params, { product: "teams" });
-  assert.throws(() => parseArgs(["service", "install", "--product", "desktop"], {}), /must be teams/);
-  assert.throws(() => parseArgs(["service", "install", "--product", "Teams"], {}), /must be teams, not 'Teams'/);
-  assert.throws(() => parseArgs(["service", "install", "--product"], {}), /must be teams/);
-  assert.throws(() => parseArgs(["service", "start", "--product", "teams"], {}), /only for service install/);
+  assert.throws(() => parseArgs(["service", "install", "--product", "desktop"], {}), /only manages TermLoop Teams/);
 });
 
 test("renders transport guidance only in human access output", () => {
@@ -85,8 +79,8 @@ test("renders transport guidance only in human access output", () => {
     server_fingerprint: `sha256:${"a".repeat(64)}`,
     error: null,
   });
-  assert.match(output, /Tailscale.*Serve.*wss:\/\//);
-  assert.match(output, /SSH.*43717/);
+  assert.match(output, /termloopctl access browser --allow-origin/);
+  assert.doesNotMatch(output, /desktop/i);
   assert.doesNotMatch(output, /token|secret/i);
 
   const pairing = formatHumanOutput("access-pair", {
@@ -95,10 +89,10 @@ test("renders transport guidance only in human access output", () => {
     expires_at_epoch_ms: 123,
     access_url: "ws://127.0.0.1:43717",
   });
-  assert.match(pairing, /Verify the fingerprint/);
+  assert.match(pairing, /Check the Teams dashboard address/);
 });
 
-test("renders user-scoped service definitions for all release platforms", () => {
+test("uses Teams service paths and renders launchd and systemd definitions", () => {
   assert.deepEqual(
     daemonServicePaths("darwin", "/Users/demo", {}),
     {
@@ -115,39 +109,26 @@ test("renders user-scoped service definitions for all release platforms", () => 
     { logDirectory: "D:\\Local\\termloop-teams\\logs" },
   );
 
-  const launchd = launchAgentDefinition("/Applications/A&B/termloop-server", "/tmp/TermLoop Logs", "/opt/bin:/usr/bin", "teams");
+  const launchd = launchAgentDefinition("/Applications/A&B/termloop-server", "/tmp/TermLoop Logs", "/opt/bin:/usr/bin");
   assert.match(launchd, /A&amp;B/);
   assert.match(launchd, /SuccessfulExit/);
   assert.doesNotMatch(launchd, /<key>KeepAlive<\/key><true\/>/);
 
-  const systemd = systemdUserDefinition("/opt/Term Loop/%server", "/opt/bin:/usr/bin", "teams");
+  const systemd = systemdUserDefinition("/opt/Term Loop/%server", "/opt/bin:/usr/bin");
   assert.match(systemd, /ExecStart="\/opt\/Term Loop\/%%server"/);
   assert.match(systemd, /Restart=on-failure/);
-
-  const windows = windowsInstallScript("C:\\TermLoop\\O'Brien\\termloop-server.exe");
-  assert.match(windows, /LogonType Interactive/);
-  assert.match(windows, /O''Brien/);
-  assert.doesNotMatch(windows, /New-Service|sc\.exe/i);
 });
 
-test("a service definition carries the product and gives it back to the next install", () => {
-  const definitions = (product) => [
-    launchAgentDefinition("/opt/termloop-server", "/tmp/logs", "/usr/bin", product),
-    systemdUserDefinition("/opt/termloop-server", "/usr/bin", product),
-  ];
-  assert.equal(definedProduct("[Service]"), "teams");
-  const [launchd, systemd] = definitions("teams");
-  assert.match(launchd, /<key>TERMLOOP_PRODUCT<\/key><string>teams<\/string><\/dict>/);
-  assert.match(systemd, /^Environment="PATH=\/usr\/bin"\nEnvironment="TERMLOOP_PRODUCT=teams"\nRestart=/m);
-  assert.equal(definedProduct(launchd), "teams");
-  assert.equal(definedProduct(systemd), "teams");
-  // Set by hand, as the documentation said before there was an option.
-  assert.equal(definedProduct("[Service]\nEnvironment=TERMLOOP_PRODUCT=teams\n"), "teams");
-  assert.equal(definedProduct("[Service]\n#Environment=TERMLOOP_PRODUCT=teams\n"), "teams");
+test("Windows install reports the unsupported platform before looking for a server", async () => {
+  await assert.rejects(promisify(execFile)(process.execPath, [
+    "--import", 'data:text/javascript,Object.defineProperty(process,"platform",{value:"win32"})',
+    fileURLToPath(new URL("../dist/index.js", import.meta.url)),
+    "service", "install", "--server", "missing-server",
+  ]), /service installation requires Linux or macOS/);
 });
 
 for (const platform of ["darwin", "linux"]) {
-  test(`installing the service again keeps its product on ${platform}`, { skip: process.platform === "win32" }, async (context) => {
+  test(`installing the Teams service twice writes the same definition on ${platform}`, { skip: process.platform === "win32" }, async (context) => {
     const home = await mkdtemp(path.join(os.tmpdir(), "termloop-service-"));
     context.after(() => rm(home, { recursive: true, force: true }));
     const commands = path.join(home, "commands");
@@ -158,31 +139,21 @@ for (const platform of ["darwin", "linux"]) {
       await writeFile(path.join(commands, name), `#!/bin/sh\necho "$*" >> "${log}"\n`, { mode: 0o755 });
     }
     const { configuration } = daemonServicePaths(platform, home, {});
-    const install = async (...options) => {
+    const install = async () => {
       await writeFile(log, "");
       const { stdout } = await promisify(execFile)(process.execPath, [
         "--import", `data:text/javascript,Object.defineProperty(process,"platform",{value:"${platform}"})`,
         fileURLToPath(new URL("../dist/index.js", import.meta.url)),
-        "service", "install", "--server", path.join(commands, "termloop-server"), "--json", ...options,
+        "service", "install", "--server", path.join(commands, "termloop-server"), "--json",
       ], { env: { HOME: home, PATH: commands } });
-      return {
-        product: JSON.parse(stdout).product,
-        defined: definedProduct(await readFile(configuration, "utf8")),
-        restarted: /^--user restart /m.test(await readFile(log, "utf8")),
-      };
+      assert.equal(JSON.parse(stdout).installed, true);
+      return readFile(configuration, "utf8");
     };
-    // launchd always starts the daemon again; systemd only when it has to.
-    const restarted = platform === "linux";
-    assert.deepEqual(await install(), { product: "teams", defined: "teams", restarted: false });
-    assert.deepEqual(await install("--product", "teams"), { product: "teams", defined: "teams", restarted: false });
-    assert.deepEqual(await install(), { product: "teams", defined: "teams", restarted: false });
-
-    // A mistyped setting is not taken over, and an explicit product repairs it.
-    const mistyped = (await readFile(configuration, "utf8")).replace(/(TERMLOOP_PRODUCT(?:=|<\/key><string>))teams/, "$1team");
-    await writeFile(configuration, mistyped);
-    await assert.rejects(install(), /must be teams, not 'team'/);
-    assert.equal(await readFile(configuration, "utf8"), mistyped);
-    assert.deepEqual(await install("--product", "teams"), { product: "teams", defined: "teams", restarted });
+    const first = await install();
+    assert.match(first, /termloop-server/);
+    assert.doesNotMatch(first, /TERMLOOP_PRODUCT/);
+    assert.equal(await install(), first);
+    assert.doesNotMatch(await readFile(log, "utf8"), /^--user restart /m);
   });
 }
 

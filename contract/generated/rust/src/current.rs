@@ -179,9 +179,6 @@ static CONTRACT_PATTERN_49: std::sync::LazyLock<regex::Regex> = std::sync::LazyL
 static CONTRACT_PATTERN_50: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^sha256:[0-9a-f]{64}$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_51: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-    regex::Regex::new("^sk-\\S+$").expect("generated contract pattern")
-});
 
 fn contract_pattern_matches(pattern: &str, text: &str) -> bool {
     match pattern {
@@ -266,16 +263,15 @@ fn contract_pattern_matches(pattern: &str, text: &str) -> bool {
         "^refs/heads/" => CONTRACT_PATTERN_48.is_match(text),
         "^refs/remotes/[^/]+/.+" => CONTRACT_PATTERN_49.is_match(text),
         "^sha256:[0-9a-f]{64}$" => CONTRACT_PATTERN_50.is_match(text),
-        "^sk-\\S+$" => CONTRACT_PATTERN_51.is_match(text),
         _ => false,
     }
 }
 
 pub const CONTRACT_IDENTITY: &str =
-    "sha256:7eb20305e42354ec6af6cb6883f3c015de028823f2eb84e3d754895fb4d9c5d9";
-pub const CONTRACT_MAJOR: u32 = 1;
+    "sha256:632a16264276984268bbb8284ed04a97c885d2f5354c12b3267c8d6a7887eb8b";
+pub const CONTRACT_MAJOR: u32 = 2;
 pub const CONTRACT_REVISION: &str =
-    "sha256:792ad4ab40f1ffec53dae6ebe8c92e14312aa6ae88b9cdb5b0187256912cdc0c";
+    "sha256:de11ef0086c3d4f00a6cebf27dec2c3fae1b450704ef4fe05ee75cd44edb0616";
 pub const ACCESS_PROTOCOL_IDENTITY: &str =
     "sha256:9dcd6794425b25e3f7740fda8a5e7607bcb5716962bcf5f234f4d0a8a8933beb";
 pub const METHODS: &[&str] = &[
@@ -411,7 +407,6 @@ pub const METHODS: &[&str] = &[
     "session.relocateAgentToProject",
     "session.jiraTaskProposalApprove",
     "session.jiraTaskProposalRespond",
-    "session.restartAgentsForClientLaunch",
     "session.close",
     "agent.capabilityList",
     "agent.profileList",
@@ -477,8 +472,6 @@ pub const METHODS: &[&str] = &[
     "companion.transcriptClear",
     "companion.wakeNext",
     "companion.stewardWake",
-    "voice.settingsGet",
-    "voice.credentialsSet",
     "gitHost.pullRequestList",
     "gitHost.pullRequestChangeList",
     "githubApp.status",
@@ -640,22 +633,6 @@ pub const READ_ONLY_METHODS: &[&str] = &[
 ];
 pub const COMPANION_METHODS: &[&str] = &[
     "system.version",
-    "system.capabilities",
-    "system.ping",
-    "control.subscribe",
-    "control.cancel",
-    "project.list",
-    "task.list",
-    "gitHost.pullRequestList",
-    "session.list",
-    "agent.statusList",
-    "agent.capabilityList",
-    "agent.profileList",
-    "steward.configurationGet",
-    "routine.configurationList",
-    "routine.runtimeList",
-    "companion.transcriptAppend",
-    "companion.transcriptList",
     "companion.wakeNext",
     "companion.stewardWake",
 ];
@@ -6249,8 +6226,6 @@ pub struct SystemVersionResult {
     pub version: String,
     #[serde(rename = "protocolVersion")]
     pub protocol_version: String,
-    #[serde(rename = "serverMode", skip_serializing_if = "Option::is_none")]
-    pub server_mode: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -7502,22 +7477,6 @@ pub struct SessionRelocationPreviewDto {
     pub expires_in_ms: u32,
     #[serde(deserialize_with = "deserialize_required_nullable")]
     pub manifest: Option<InspectableLaunchManifest>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionRestartAgentsForClientLaunchParams {
-    #[serde(rename = "clientLaunchId")]
-    pub client_launch_id: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionRestartAgentsForClientLaunchResult {
-    #[serde(rename = "alreadyAccepted")]
-    pub already_accepted: bool,
-    #[serde(rename = "candidateCount")]
-    pub candidate_count: u64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -9015,14 +8974,6 @@ pub enum CompanionMessageKind {
     Decline,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum CompanionMessageInputMode {
-    #[serde(rename = "text")]
-    Text,
-    #[serde(rename = "voice")]
-    Voice,
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct CompanionMessageRefsDto {
@@ -9085,8 +9036,6 @@ pub struct CompanionMessageDto {
     pub sequence: u64,
     pub author: CompanionMessageAuthor,
     pub kind: CompanionMessageKind,
-    #[serde(rename = "inputMode", skip_serializing_if = "Option::is_none")]
-    pub input_mode: Option<CompanionMessageInputMode>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub refs: Option<CompanionMessageRefsDto>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -9118,26 +9067,7 @@ pub struct CompanionTranscriptUsageDto {
 pub struct CompanionTranscriptAppendParams {
     #[serde(rename = "projectId")]
     pub project_id: String,
-    #[serde(rename = "inputMode", skip_serializing_if = "Option::is_none")]
-    pub input_mode: Option<CompanionMessageInputMode>,
     pub content: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct VoiceSettingsResult {
-    pub configured: bool,
-    #[serde(rename = "transcriptionKeywords")]
-    pub transcription_keywords: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct VoiceCredentialsSetParams {
-    #[serde(rename = "apiKey", deserialize_with = "deserialize_required_nullable")]
-    pub api_key: Option<String>,
-    #[serde(rename = "transcriptionKeywords")]
-    pub transcription_keywords: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -15965,9 +15895,6 @@ pub type TaskSourceCandidateUnignoreResult = TaskSourceCandidateMutationResult;
 pub type PlaybookEvaluationHistoryParams = PlaybookRuntimeParams;
 pub type CompanionProposalRespondResult = CompanionTranscriptAppendResult;
 pub type CompanionSuggestionAcceptResult = CompanionTranscriptAppendResult;
-pub type VoiceSettingsGetParams = EmptyParams;
-pub type VoiceSettingsGetResult = VoiceSettingsResult;
-pub type VoiceCredentialsSetResult = VoiceSettingsResult;
 pub type GitHostPullRequestListResult = Vec<GitHostTaskProjectionDto>;
 pub type GithubAppStatusParams = EmptyParams;
 pub type GithubAppStatusResult = GitHubAppStatusResult;
@@ -16789,7 +16716,6 @@ fn validate_method(value: &Value) -> bool {
             "session.relocateAgentToProject",
             "session.jiraTaskProposalApprove",
             "session.jiraTaskProposalRespond",
-            "session.restartAgentsForClientLaunch",
             "session.close",
             "agent.capabilityList",
             "agent.profileList",
@@ -16855,8 +16781,6 @@ fn validate_method(value: &Value) -> bool {
             "companion.transcriptClear",
             "companion.wakeNext",
             "companion.stewardWake",
-            "voice.settingsGet",
-            "voice.credentialsSet",
             "gitHost.pullRequestList",
             "gitHost.pullRequestChangeList",
             "githubApp.status",
@@ -29990,14 +29914,9 @@ fn validate_system_version_result(value: &Value) -> bool {
             && object
                 .get("protocolVersion")
                 .is_some_and(|field| field == &serde_json::json!(CONTRACT_IDENTITY))
-            && object.get("serverMode").is_none_or(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| ["desktop", "teams"].contains(&text))
-            })
-            && object.keys().all(|key| {
-                ["product", "version", "protocolVersion", "serverMode"].contains(&key.as_str())
-            })
+            && object
+                .keys()
+                .all(|key| ["product", "version", "protocolVersion"].contains(&key.as_str()))
     })
 }
 
@@ -33865,55 +33784,6 @@ fn validate_session_relocation_preview_dto(value: &Value) -> bool {
     clippy::len_zero,
     clippy::redundant_closure
 )]
-fn validate_session_restart_agents_for_client_launch_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("clientLaunchId").is_some_and(|field| {
-            field.as_str().is_some_and(|text| {
-                text.chars().count() >= 1
-                    && text.chars().count() <= 64
-                    && contract_pattern_matches("^[A-Za-z0-9_-]+$", text)
-            })
-        }) && object
-            .keys()
-            .all(|key| ["clientLaunchId"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_restart_agents_for_client_launch_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("alreadyAccepted")
-            .is_some_and(|field| field.is_boolean())
-            && object.get("candidateCount").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                })
-            })
-            && object
-                .keys()
-                .all(|key| ["alreadyAccepted", "candidateCount"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
 fn validate_session_restore_params(value: &Value) -> bool {
     value.as_object().is_some_and(|object| {
         object
@@ -37542,21 +37412,6 @@ fn validate_companion_message_kind(value: &Value) -> bool {
     clippy::len_zero,
     clippy::redundant_closure
 )]
-fn validate_companion_message_input_mode(value: &Value) -> bool {
-    value
-        .as_str()
-        .is_some_and(|text| ["text", "voice"].contains(&text))
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
 fn validate_companion_message_refs_dto(value: &Value) -> bool {
     value.as_object().is_some_and(|object| {
         object.get("taskId").is_none_or(|field| {
@@ -37700,9 +37555,6 @@ fn validate_companion_message_dto(value: &Value) -> bool {
                 .get("kind")
                 .is_some_and(|field| validate_companion_message_kind(field))
             && object
-                .get("inputMode")
-                .is_none_or(|field| validate_companion_message_input_mode(field))
-            && object
                 .get("refs")
                 .is_none_or(|field| validate_companion_message_refs_dto(field))
             && object
@@ -37729,7 +37581,6 @@ fn validate_companion_message_dto(value: &Value) -> bool {
                     "sequence",
                     "author",
                     "kind",
-                    "inputMode",
                     "refs",
                     "action",
                     "content",
@@ -37804,9 +37655,6 @@ fn validate_companion_transcript_append_params(value: &Value) -> bool {
         object
             .get("projectId")
             .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object
-                .get("inputMode")
-                .is_none_or(|field| validate_companion_message_input_mode(field))
             && object.get("content").is_some_and(|field| {
                 field.as_str().is_some_and(|text| {
                     text.chars().count() >= 1
@@ -37817,60 +37665,7 @@ fn validate_companion_transcript_append_params(value: &Value) -> bool {
             })
             && object
                 .keys()
-                .all(|key| ["projectId", "inputMode", "content"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_voice_settings_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("configured")
-            .is_some_and(|field| field.is_boolean())
-            && object.get("transcriptionKeywords").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() <= 4096 && text.len() <= 4096)
-            })
-            && object
-                .keys()
-                .all(|key| ["configured", "transcriptionKeywords"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_voice_credentials_set_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("apiKey").is_some_and(|field| {
-            (field.as_str().is_some_and(|text| {
-                text.chars().count() >= 20
-                    && text.chars().count() <= 512
-                    && text.len() <= 512
-                    && contract_pattern_matches("^sk-\\S+$", text)
-            }) || field.is_null())
-        }) && object.get("transcriptionKeywords").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() <= 4096 && text.len() <= 4096)
-        }) && object
-            .keys()
-            .all(|key| ["apiKey", "transcriptionKeywords"].contains(&key.as_str()))
+                .all(|key| ["projectId", "content"].contains(&key.as_str()))
     })
 }
 
@@ -57997,11 +57792,6 @@ pub fn validate_method_params(method: &str, params: &Value) -> bool {
             serde_json::from_value::<SessionJiraTaskProposalRespondParams>(params.clone()).is_ok()
                 && validate_session_jira_task_proposal_respond_params(params)
         }
-        "session.restartAgentsForClientLaunch" => {
-            serde_json::from_value::<SessionRestartAgentsForClientLaunchParams>(params.clone())
-                .is_ok()
-                && validate_session_restart_agents_for_client_launch_params(params)
-        }
         "session.close" => {
             serde_json::from_value::<SessionCloseParams>(params.clone()).is_ok()
                 && validate_session_close_params(params)
@@ -58261,14 +58051,6 @@ pub fn validate_method_params(method: &str, params: &Value) -> bool {
         "companion.stewardWake" => {
             serde_json::from_value::<CompanionStewardWakeParams>(params.clone()).is_ok()
                 && validate_companion_steward_wake_params(params)
-        }
-        "voice.settingsGet" => {
-            serde_json::from_value::<VoiceSettingsGetParams>(params.clone()).is_ok()
-                && validate_empty_params(params)
-        }
-        "voice.credentialsSet" => {
-            serde_json::from_value::<VoiceCredentialsSetParams>(params.clone()).is_ok()
-                && validate_voice_credentials_set_params(params)
         }
         "gitHost.pullRequestList" => {
             serde_json::from_value::<GitHostPullRequestListParams>(params.clone()).is_ok()
@@ -59284,11 +59066,6 @@ pub fn validate_method_result(method: &str, result: &Value) -> bool {
             serde_json::from_value::<SessionJiraTaskProposalRespondResult>(result.clone()).is_ok()
                 && validate_session_jira_task_proposal_respond_result(result)
         }
-        "session.restartAgentsForClientLaunch" => {
-            serde_json::from_value::<SessionRestartAgentsForClientLaunchResult>(result.clone())
-                .is_ok()
-                && validate_session_restart_agents_for_client_launch_result(result)
-        }
         "session.close" => {
             serde_json::from_value::<SessionCloseResult>(result.clone()).is_ok()
                 && validate_session_close_result(result)
@@ -59554,14 +59331,6 @@ pub fn validate_method_result(method: &str, result: &Value) -> bool {
         "companion.stewardWake" => {
             serde_json::from_value::<CompanionStewardWakeResult>(result.clone()).is_ok()
                 && validate_companion_steward_wake_result(result)
-        }
-        "voice.settingsGet" => {
-            serde_json::from_value::<VoiceSettingsGetResult>(result.clone()).is_ok()
-                && validate_voice_settings_result(result)
-        }
-        "voice.credentialsSet" => {
-            serde_json::from_value::<VoiceCredentialsSetResult>(result.clone()).is_ok()
-                && validate_voice_settings_result(result)
         }
         "gitHost.pullRequestList" => {
             serde_json::from_value::<GitHostPullRequestListResult>(result.clone()).is_ok()

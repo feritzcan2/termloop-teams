@@ -67,7 +67,6 @@ mod task_automation;
 mod terminal_grids;
 mod terminal_plane;
 mod tracker_runtime;
-mod voice;
 mod workflow_assistant;
 
 use control::{backfill_agent_activity, control_upgrade, reconcile_agent_resumes_after_start};
@@ -132,11 +131,8 @@ struct AppState {
     outside_tools: outside_action::LastReading,
     server_health: Arc<termloop_core::ServerHealth>,
     container_engine: Arc<termloop_core::ContainerEngineWatch>,
-    /// Present exactly on a Teams server.
-    engine_resize: Option<Arc<termloop_core::EngineResize>>,
+    engine_resize: Arc<termloop_core::EngineResize>,
     secure_credentials: Arc<dyn termloop_platform::SecureCredentialStore>,
-    voice: termloop_core::VoiceService,
-    voice_settings: voice::VoiceSettingsStore,
     task_source_credential_states:
         Arc<StdMutex<HashMap<String, control::TaskSourceCredentialPresence>>>,
     task_source_refresh_observer: Arc<dyn termloop_core::TaskSourceJiraObserver>,
@@ -173,7 +169,6 @@ struct AppState {
     resume_shutdown: tokio::sync::watch::Receiver<bool>,
     provider_process_directory: Arc<PathBuf>,
     pty_process_directory: Arc<PathBuf>,
-    client_launch_restarts: Arc<StdMutex<ClientLaunchRestartRegistry>>,
     companion_wakes: companion_supervisor::CompanionWakeQueue,
     steward_presence: steward_presence::StewardPresenceState,
     /// The single process-wide keep-awake hold. Owned by the daemon because
@@ -211,11 +206,6 @@ async fn wait_for_daemon_shutdown(shutdown_requests: Arc<tokio::sync::Notify>) {
         _ = termloop_platform::wait_for_daemon_shutdown_signal() => {}
         _ = shutdown_requests.notified() => {}
     }
-}
-
-#[derive(Default)]
-struct ClientLaunchRestartRegistry {
-    accepted: Option<(String, usize)>,
 }
 
 fn generated_mcp_tool_catalog()
@@ -322,16 +312,6 @@ impl Drop for StewardLaunchPermit {
         if let Ok(mut projects) = self.gate.projects.lock() {
             projects.remove(&self.project_id);
         }
-    }
-}
-
-impl ClientLaunchRestartRegistry {
-    fn accept(&mut self, client_launch_id: String, candidate_count: usize) -> (bool, usize) {
-        if let Some((_, previous_count)) = &self.accepted {
-            return (true, *previous_count);
-        }
-        self.accepted = Some((client_launch_id, candidate_count));
-        (false, candidate_count)
     }
 }
 
@@ -454,8 +434,7 @@ pub(crate) async fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     let terminal = TerminalService::with_process_registry(pty_process_directory.clone());
     let state_directory = termloop_platform::state_directory()?;
-    // Before any Session is restarted for this client launch, so those PTYs
-    // open at the geometry their surface last had instead of the fallback.
+    // Restore the last reported dimensions before recovering agent sessions.
     terminal.seed_terminal_grids(terminal_grids::load(&state_directory));
     let access_plane =
         access_plane::AccessPlane::open(&state_directory).map_err(std::io::Error::other)?;
@@ -581,11 +560,7 @@ pub(crate) async fn run() -> Result<(), Box<dyn std::error::Error>> {
         claude_mcp_config_path: claude_mcp_config_path.display().to_string(),
     });
     let container_engine = Arc::new(termloop_core::ContainerEngineWatch::new(&state_directory));
-    let engine_resize = Some(configure_teams(
-        &mut core,
-        &container_engine,
-        &state_directory,
-    ));
+    let engine_resize = configure_teams(&mut core, &container_engine, &state_directory);
     let azure_devops_credential = core.azure_devops_credential();
     let agent_runtime_signals = core
         .take_agent_runtime_signals()
@@ -629,8 +604,6 @@ pub(crate) async fn run() -> Result<(), Box<dyn std::error::Error>> {
             Ok(Err(_)) | Err(_) => Arc::new(termloop_core::UnavailableTaskSourceRefreshObserver),
         };
     let secure_credentials = secure_credentials(&state_directory);
-    let voice = termloop_core::VoiceService::new(secure_credentials.clone());
-    let voice_settings = voice::VoiceSettingsStore::open(&state_directory);
     let state = AppState {
         access_plane,
         attachments,
@@ -655,8 +628,6 @@ pub(crate) async fn run() -> Result<(), Box<dyn std::error::Error>> {
         container_engine,
         engine_resize,
         secure_credentials,
-        voice,
-        voice_settings,
         task_source_credential_states: Arc::new(StdMutex::new(HashMap::new())),
         task_source_refresh_observer,
         azure_devops_credential,
@@ -696,7 +667,6 @@ pub(crate) async fn run() -> Result<(), Box<dyn std::error::Error>> {
         resume_shutdown,
         provider_process_directory: Arc::new(provider_process_directory.clone()),
         pty_process_directory: Arc::new(pty_process_directory.clone()),
-        client_launch_restarts: Arc::new(StdMutex::new(ClientLaunchRestartRegistry::default())),
         companion_wakes: companion_supervisor::CompanionWakeQueue::default(),
         steward_presence: steward_presence::StewardPresenceState::default(),
         keep_awake: keep_awake::KeepAwakeSupervisor::default(),
@@ -761,15 +731,6 @@ pub(crate) async fn run() -> Result<(), Box<dyn std::error::Error>> {
         )
         .route("/terminal", get(terminal_upgrade))
         .route("/attachments", post(attachments::attachment_upload))
-        .route(
-            "/voice/transcriptions",
-            post(voice::transcription_post)
-                .layer(DefaultBodyLimit::max(voice::MAX_TRANSCRIPTION_BODY_BYTES)),
-        )
-        .route(
-            "/voice/speech",
-            post(voice::speech_post).layer(DefaultBodyLimit::max(voice::MAX_SPEECH_BODY_BYTES)),
-        )
         .route("/mcp", get(mcp_get).post(mcp_post).delete(mcp_delete))
         .with_state(state.clone());
     let discovery_path = discovery::write(
@@ -1133,6 +1094,11 @@ async fn reconcile_terminal_exits(state: AppState) {
             for session_id in &reconciled.exited_session_ids {
                 capabilities.revoke_session(session_id);
             }
+        }
+        // A follow-up can be queued while its previous agent is still leaving.
+        // Recheck after the exit commits, even if the message wake ran first.
+        if !reconciled.exited_session_ids.is_empty() {
+            state.tracker_runtime_wake.notify_one();
         }
         if !reconciled.retired_runtimes.is_empty() {
             tokio::task::spawn_blocking(move || drop(reconciled.retired_runtimes));
@@ -1553,15 +1519,6 @@ mod tests {
             !wait_for_terminal_exit_reconcile(&mut shutdown, &mut lifecycle, &mut fallback).await
         );
         assert_eq!(lifecycle.try_recv().unwrap().session_id, "shutdown-session");
-    }
-
-    #[test]
-    fn client_launch_restart_registry_accepts_only_one_wave_per_daemon_epoch() {
-        let mut registry = ClientLaunchRestartRegistry::default();
-        assert_eq!(registry.accept("launch-a".into(), 3), (false, 3));
-        assert_eq!(registry.accept("launch-a".into(), 99), (true, 3));
-        assert_eq!(registry.accept("launch-b".into(), 7), (true, 3));
-        assert_eq!(registry.accepted, Some(("launch-a".into(), 3)));
     }
 
     #[test]

@@ -9,7 +9,7 @@ fn steward_configuration_is_typed_and_capability_scoped() {
     assert!(METHODS.contains(&"steward.configurationSet"));
     assert!(METHODS.contains(&"steward.configurationDelete"));
     assert!(READ_ONLY_METHODS.contains(&"steward.configurationGet"));
-    assert!(COMPANION_METHODS.contains(&"steward.configurationGet"));
+    assert!(!COMPANION_METHODS.contains(&"steward.configurationGet"));
     assert!(!READ_ONLY_METHODS.contains(&"steward.configurationSet"));
     assert!(!COMPANION_METHODS.contains(&"steward.configurationSet"));
     assert!(!READ_ONLY_METHODS.contains(&"steward.configurationDelete"));

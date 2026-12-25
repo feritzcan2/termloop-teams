@@ -24,7 +24,7 @@ fn routine_configuration_surface_is_strict_and_scoped() {
         assert!(METHODS.contains(&method));
     }
     assert!(READ_ONLY_METHODS.contains(&"routine.configurationList"));
-    assert!(COMPANION_METHODS.contains(&"routine.configurationList"));
+    assert!(!COMPANION_METHODS.contains(&"routine.configurationList"));
     assert!(!READ_ONLY_METHODS.contains(&"routine.configurationCreate"));
     assert!(!COMPANION_METHODS.contains(&"routine.configurationUpdate"));
     assert!(validate_method_params(
@@ -90,7 +90,7 @@ fn routine_configuration_result_is_current_field_bounded_and_not_count_limited()
 #[test]
 fn routine_reports_are_natural_language_bounded_and_not_client_attributed() {
     assert!(READ_ONLY_METHODS.contains(&"routine.runtimeList"));
-    assert!(COMPANION_METHODS.contains(&"routine.runtimeList"));
+    assert!(!COMPANION_METHODS.contains(&"routine.runtimeList"));
     assert!(!METHODS.contains(&"steward.report"));
     assert!(!validate_mcp_tool_params(
         "steward_complete_assignment",

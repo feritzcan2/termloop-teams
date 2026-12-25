@@ -13,7 +13,6 @@ export const allowedRust = new Map(Object.entries({
   "termloop-terminal": ["termloop-platform", "termloop-terminal-wire"],
   "termloop-observability": ["termloop-gitio", "termloop-platform"],
   "termloop-llm": ["termloop-platform"],
-  // Only for TermLoop Teams. The core shared with the desktop still uses them.
   "termloop-teams-containers": ["termloop-domain", "termloop-gitio", "termloop-invocation", "termloop-observability", "termloop-platform", "termloop-teams-registry"],
   "termloop-teams-registry": ["termloop-gitio", "termloop-platform"],
   "termloop-teams-slack": ["termloop-platform"],

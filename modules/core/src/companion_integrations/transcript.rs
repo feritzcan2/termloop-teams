@@ -5,8 +5,8 @@ use serde_json::{Value, json};
 use termloop_domain::{
     COMPANION_TRANSCRIPT_HARD_BYTES, COMPANION_TRANSCRIPT_HARD_MESSAGES,
     COMPANION_TRANSCRIPT_SOFT_BYTES, COMPANION_TRANSCRIPT_SOFT_MESSAGES, CompanionMessage,
-    CompanionMessageAuthor, CompanionMessageInputMode, CompanionMessageKind, CompanionMessageRefs,
-    CompanionProposedAction, CompanionProposedActionKind,
+    CompanionMessageAuthor, CompanionMessageKind, CompanionMessageRefs, CompanionProposedAction,
+    CompanionProposedActionKind,
 };
 
 const MAX_TRANSCRIPT_PAGE: usize = 100;
@@ -24,7 +24,6 @@ pub struct CompanionMessageRefsInput {
 pub struct CompanionMessageAppendInput {
     pub author: String,
     pub kind: String,
-    pub input_mode: String,
     pub refs: CompanionMessageRefsInput,
     pub action: Option<CompanionProposedActionInput>,
     pub content: String,
@@ -200,7 +199,6 @@ impl CoreRuntime {
             CompanionMessageAppendInput {
                 author: author.into(),
                 kind: kind.into(),
-                input_mode: "text".into(),
                 refs,
                 action: None,
                 content,
@@ -233,7 +231,6 @@ impl CoreRuntime {
         let CompanionMessageAppendInput {
             author,
             kind,
-            input_mode,
             refs,
             action,
             content,
@@ -258,11 +255,6 @@ impl CoreRuntime {
             "approval" => CompanionMessageKind::Approval,
             "decline" => CompanionMessageKind::Decline,
             _ => return Err(CoreError::InvalidParams("kind".into())),
-        };
-        let input_mode = match input_mode.as_str() {
-            "text" => CompanionMessageInputMode::Text,
-            "voice" => CompanionMessageInputMode::Voice,
-            _ => return Err(CoreError::InvalidParams("inputMode".into())),
         };
         let action = action
             .map(CompanionProposedActionInput::into_domain)
@@ -301,7 +293,6 @@ impl CoreRuntime {
             sequence,
             author,
             kind,
-            input_mode,
             refs,
             action,
             content,
@@ -521,7 +512,6 @@ mod tests {
                 CompanionMessageAppendInput {
                     author: "user".into(),
                     kind: "reply".into(),
-                    input_mode: "voice".into(),
                     refs: CompanionMessageRefsInput::default(),
                     action: None,
                     content: "first".into(),
@@ -549,16 +539,6 @@ mod tests {
         assert_eq!(page["nextBeforeSequence"], 2);
         assert!(page["usage"]["usedBytes"].as_u64().unwrap() > 11);
         assert_eq!(page["usage"]["usedMessages"], 2);
-        assert_eq!(
-            runtime
-                .list_companion_transcript(json!({
-                    "projectId": project_id,
-                    "limit": 2
-                }))
-                .unwrap()["messages"][1]["inputMode"],
-            "voice"
-        );
-
         assert!(matches!(
             runtime.clear_companion_transcript(json!({
                 "projectId": project_id,
@@ -692,7 +672,6 @@ mod tests {
         CompanionMessageAppendInput {
             author: "steward".into(),
             kind: kind.into(),
-            input_mode: "text".into(),
             refs: CompanionMessageRefsInput::default(),
             action,
             content: "Close it?".into(),

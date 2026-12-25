@@ -25,12 +25,10 @@ pub(super) async fn look(state: &AppState, containers: Arc<ContainerRuntime>) {
     let range = blocking(move || {
         let machine = containers.machine();
         containers.note_machine(machine);
-        resize.map(|resize| {
-            resize.look(&containers, machine);
-            resize.range()
-        })
+        resize.look(&containers, machine);
+        resize.range()
     });
-    if let Some(range) = range.await.flatten() {
+    if let Some(range) = range.await {
         state.core.lock().await.note_engine_resize(range);
     }
 }
@@ -42,10 +40,7 @@ pub(super) async fn change(
     actor: PlaybookDecisionActor,
     state: &AppState,
 ) -> Result<Value, CoreError> {
-    let resize = state
-        .engine_resize
-        .clone()
-        .ok_or(CoreError::MethodNotFound)?;
+    let resize = state.engine_resize.clone();
     let changed = if method == "containerEngine.resizeCancel" {
         let params = serde_json::from_value::<ContainerEngineResizeCancelParams>(params)
             .expect("validated container engine cancel params");
@@ -122,7 +117,8 @@ async fn note_and_start(
     state: &AppState,
 ) -> Result<(), ResizeRefusal> {
     let containers = state.core.lock().await.run_containers();
-    let (Some(resize), Some(containers)) = (state.engine_resize.clone(), containers) else {
+    let resize = state.engine_resize.clone();
+    let Some(containers) = containers else {
         return Err(ResizeRefusal::NotPossible);
     };
     let (asking, asked) = (resize.clone(), containers.clone());
@@ -188,9 +184,10 @@ async fn let_go(
 
 /// Ends what an earlier server was in the middle of.
 pub(super) fn recover(state: &AppState) {
-    let Some(resize) = state.engine_resize.clone().filter(|it| it.is_working()) else {
+    let resize = state.engine_resize.clone();
+    if !resize.is_working() {
         return;
-    };
+    }
     let state = state.clone();
     tokio::spawn(async move {
         let containers = state.core.lock().await.run_containers();

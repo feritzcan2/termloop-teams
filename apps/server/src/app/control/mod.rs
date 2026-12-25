@@ -655,7 +655,6 @@ fn cancellation_safe_method(method: &str) -> bool {
             | "playbook.taskTimeline"
             | "companion.transcriptList"
             | "companion.wakeNext"
-            | "voice.settingsGet"
             | "task.branchCommitSummaryList"
             | "workspace.directoryList"
             | "workspace.fileRead"
@@ -676,9 +675,7 @@ pub(in crate::app) fn origin_allows_method(origin: ConnectionOrigin, method: &st
     match origin {
         ConnectionOrigin::LocalEpoch => true,
         ConnectionOrigin::RemoteDevice => {
-            method != "system.shutdown"
-                && method != "session.restartAgentsForClientLaunch"
-                && !method.starts_with("access.")
+            method != "system.shutdown" && !method.starts_with("access.")
         }
     }
 }
@@ -1023,7 +1020,14 @@ mod tests {
         assert!(!constant_time_equal(b"short", b"longer"));
         assert!(read_only_method("project.list"));
         assert!(read_only_method("control.cancel"));
-        assert!(companion_method("control.cancel"));
+        assert_eq!(
+            protocol::COMPANION_METHODS,
+            &[
+                "system.version",
+                "companion.wakeNext",
+                "companion.stewardWake"
+            ]
+        );
         assert!(cancellation_safe_method("project.list"));
         assert!(cancellation_safe_method("companion.wakeNext"));
         assert!(cancellation_safe_method("task.branchCommitSummaryList"));
@@ -1063,16 +1067,13 @@ mod tests {
                             "task.branchCommitSummaryList",
                             "playbook.evaluationHistory",
                             "playbook.taskTimeline",
-                            // Credential presence is safe to cancel, but voice
-                            // configuration remains local Full-scope metadata.
-                            "voice.settingsGet",
                         ]
                         .contains(method)
                 })
         );
         assert!(read_only_method("task.list"));
-        assert!(companion_method("companion.transcriptAppend"));
-        assert!(companion_method("companion.transcriptList"));
+        assert!(!companion_method("companion.transcriptAppend"));
+        assert!(!companion_method("companion.transcriptList"));
         assert!(!companion_method("companion.proposalRespond"));
         assert!(!companion_method("companion.suggestionAccept"));
         assert!(scope_allows_method(
@@ -1400,10 +1401,6 @@ mod tests {
             assert!(!scope_allows_method(ClientScope::Hook, method));
             assert!(!cancellation_safe_method(method));
         }
-        assert_eq!(
-            dispatch::companion_transcript_author(ClientScope::Full),
-            "user"
-        );
         assert!(!protocol::METHODS.contains(&"steward.report"));
         assert!(!protocol::METHODS.contains(&"steward.taskCreateConfirmationGet"));
         assert!(!protocol::METHODS.contains(&"steward.taskCreateResolve"));
@@ -1434,17 +1431,12 @@ mod tests {
             "system.shutdown"
         ));
         assert!(!scope_allows_method(ClientScope::Hook, "system.shutdown"));
-        assert_eq!(
-            dispatch::companion_transcript_author(ClientScope::Companion),
-            "steward"
-        );
     }
 
     #[test]
     fn remote_device_origin_cannot_manage_daemon_or_access_plane_lifecycle() {
         for method in [
             "system.shutdown",
-            "session.restartAgentsForClientLaunch",
             "access.deviceList",
             "access.deviceRevoke",
         ] {
