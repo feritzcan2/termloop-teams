@@ -10,25 +10,17 @@
 
 use serde_json::{Value, json};
 use termloop_domain::{
-    DaemonProduct, PlaybookConfiguration, PlaybookDecisionActor, PlaybookHandDecision,
-    PlaybookManualMove, PlaybookStepProgress,
+    PlaybookConfiguration, PlaybookDecisionActor, PlaybookHandDecision, PlaybookManualMove,
+    PlaybookStepProgress,
 };
 
 use crate::CoreError;
 
 /// The decision as recorded: its reason trimmed, an empty reason absent, a
 /// remote decision without one refused, and every field within bounds.
-///
-/// Who decided and why is a record for a team. A Desktop daemon has one person
-/// on all its connections: it asks their phone for no reason and records every
-/// move alike, so its state stays one an older Desktop can open.
 pub(super) fn admitted(
-    product: DaemonProduct,
     mut decision: PlaybookHandDecision,
 ) -> Result<PlaybookHandDecision, CoreError> {
-    if !product.is_teams() {
-        return Ok(PlaybookHandDecision::local());
-    }
     decision.reason = decision
         .reason
         .map(|reason| reason.trim().to_owned())
@@ -105,8 +97,8 @@ fn actor_projection(actor: &PlaybookDecisionActor) -> Value {
 mod tests {
     use serde_json::json;
     use termloop_domain::{
-        DaemonProduct, PlaybookDecisionActor, PlaybookHandDecision, PlaybookPosition,
-        PlaybookStepEvaluator, PlaybookStepVerdict,
+        PlaybookDecisionActor, PlaybookHandDecision, PlaybookPosition, PlaybookStepEvaluator,
+        PlaybookStepVerdict,
     };
 
     use super::super::tests::{
@@ -287,43 +279,6 @@ mod tests {
                 .iter()
                 .all(|answer| answer.task_id != "task-1")
         );
-        std::fs::remove_dir_all(root).ok();
-    }
-
-    #[test]
-    fn a_desktop_daemon_takes_a_phones_move_as_its_own() {
-        let (teams, root, project_id) = super::super::tests::pipeline_runtime();
-        drop(teams);
-        let mut desktop = CoreRuntime::open_for(
-            DaemonProduct::Desktop,
-            root.join("state.json"),
-            termloop_terminal::TerminalService::default(),
-            1,
-        )
-        .unwrap();
-        for (task_id, reason) in [("task-1", None), ("task-2", Some("Shipped by hand."))] {
-            let revision = desktop.state_revision();
-            desktop
-                .set_task_playbook_position_by(
-                    &project_id,
-                    task_id,
-                    1,
-                    1,
-                    revision,
-                    device(reason),
-                    NOW,
-                )
-                .unwrap();
-            assert_eq!(
-                desktop.task_playbook_position(task_id).unwrap().0,
-                PlaybookPosition::At(1)
-            );
-            let row = progress_row(&desktop, &project_id, task_id, 0);
-            assert_eq!(row["decidedBy"], json!({"kind": "local"}));
-            assert!(row.get("decisionReason").is_none());
-        }
-        // An older Desktop still opens this state.
-        assert!(!desktop.holds_teams_data());
         std::fs::remove_dir_all(root).ok();
     }
 

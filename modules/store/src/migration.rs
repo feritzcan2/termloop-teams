@@ -3,7 +3,7 @@ use termloop_domain::{
     ResumeProvider, SessionKind, SessionRelocationTarget, TaskStatus,
 };
 
-use super::schema_version::{self, CURRENT_SCHEMA_VERSION, TEAMS_SCHEMA_VERSION};
+use super::CURRENT_SCHEMA_VERSION;
 use super::validation::validate_current_state;
 use super::{CurrentState, StoreError};
 
@@ -588,7 +588,7 @@ fn decode_and_migrate_schema(bytes: &[u8]) -> Result<(CurrentState, bool), Store
             validate_current_state(&state)?;
             Ok((state, true))
         }
-        CURRENT_SCHEMA_VERSION | TEAMS_SCHEMA_VERSION => {
+        67 | CURRENT_SCHEMA_VERSION => {
             let mut state: CurrentState =
                 serde_json::from_value(value).map_err(|error| StoreError::Io(error.to_string()))?;
             let released_targets = release_deleted_task_archive_targets(&mut state);
@@ -600,9 +600,9 @@ fn decode_and_migrate_schema(bytes: &[u8]) -> Result<(CurrentState, bool), Store
                 | released_receipts
                 | closed_archived
                 | removed_inactive_configuration_versions;
+            let renumbered = state.schema_version != CURRENT_SCHEMA_VERSION;
+            state.schema_version = CURRENT_SCHEMA_VERSION;
             validate_current_state(&state)?;
-            // Teams data in a 67 file is one write of an older daemon from lost.
-            let renumbered = state.schema_version != schema_version::to_write(&state);
             Ok((state, sanitized || renumbered))
         }
         unsupported => Err(StoreError::UnsupportedSchema(unsupported)),

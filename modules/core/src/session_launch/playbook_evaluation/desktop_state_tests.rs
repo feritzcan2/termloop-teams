@@ -12,18 +12,15 @@ use crate::companion_integrations::playbook_runtime::StewardStepVerdict;
 use crate::companion_integrations::tracker_runtime::AgentStepReportStatus;
 use serde_json::json;
 use std::path::{Path, PathBuf};
-use termloop_domain::{
-    DaemonProduct, PlaybookStepVerdict, PlaybookWaitingOn, PlaybookWaitingOnKind,
-};
+use termloop_domain::{PlaybookStepVerdict, PlaybookWaitingOn, PlaybookWaitingOnKind};
 use termloop_store::{Store, issue_core_write_authority_for_composition};
 
 const NOW: u64 = 1_000_000;
 const HOUR: u64 = 60 * 60 * 1_000;
 const TOKEN: &str = "implementer-token";
 
-fn open(product: DaemonProduct, root: &Path, runtime_epoch: u64) -> CoreRuntime {
-    let mut runtime = CoreRuntime::new_for(
-        product,
+fn open(root: &Path, runtime_epoch: u64) -> CoreRuntime {
+    let mut runtime = CoreRuntime::new(
         Store::open(root.join("state.json")).unwrap(),
         issue_core_write_authority_for_composition(),
         termloop_terminal::TerminalService::default(),
@@ -41,7 +38,6 @@ fn open(product: DaemonProduct, root: &Path, runtime_epoch: u64) -> CoreRuntime 
 }
 
 struct Walk {
-    product: DaemonProduct,
     runtime: CoreRuntime,
     root: PathBuf,
     project_id: String,
@@ -50,11 +46,10 @@ struct Walk {
 }
 
 impl Walk {
-    fn start(product: DaemonProduct, root: PathBuf) -> Self {
-        let runtime = open(product, &root, 1);
+    fn start(root: PathBuf) -> Self {
+        let runtime = open(&root, 1);
         let project_id = runtime.store.tasks()[0].project_id.clone();
         Self {
-            product,
             runtime,
             root,
             project_id,
@@ -365,7 +360,6 @@ impl Walk {
 
     fn restart(self, runtime_epoch: u64) -> Self {
         let Self {
-            product,
             runtime,
             root,
             project_id,
@@ -374,8 +368,7 @@ impl Walk {
         } = self;
         drop(runtime);
         Self {
-            product,
-            runtime: open(product, &root, runtime_epoch),
+            runtime: open(&root, runtime_epoch),
             root,
             project_id,
             log,
@@ -384,8 +377,8 @@ impl Walk {
     }
 }
 
-fn walk(product: DaemonProduct, root: PathBuf) -> (Vec<Value>, Value) {
-    let mut walk = Walk::start(product, root);
+fn walk(root: PathBuf) -> (Vec<Value>, Value) {
+    let mut walk = Walk::start(root);
     let playbook = walk
         .runtime
         .handle("playbook.get", json!({ "projectId": walk.project_id }));
@@ -524,8 +517,8 @@ fn walk(product: DaemonProduct, root: PathBuf) -> (Vec<Value>, Value) {
 
 /// Evaluators: a fork of the Task's Agent that answers, one that exits, and
 /// the fresh one that stands in for an Agent that cannot be forked.
-fn walk_evaluators(product: DaemonProduct, root: PathBuf) -> (Vec<Value>, Value) {
-    let mut walk = Walk::start(product, root);
+fn walk_evaluators(root: PathBuf) -> (Vec<Value>, Value) {
+    let mut walk = Walk::start(root);
     walk.run_session("agent", |_| {});
     let answered = walk.evaluator();
     let check_id = format!("check-{}", walk.checks);
@@ -630,13 +623,10 @@ fn fresh_root(state: &str) -> PathBuf {
 }
 
 /// Everything both walks saw over `state`, one line each.
-fn behaviour(product: DaemonProduct, state: &str) -> String {
+fn behaviour(state: &str) -> String {
     let mut lines = Vec::new();
     for (name, walk) in [
-        (
-            "steps",
-            walk as fn(DaemonProduct, PathBuf) -> (Vec<Value>, Value),
-        ),
+        ("steps", walk as fn(PathBuf) -> (Vec<Value>, Value)),
         ("evaluators", walk_evaluators),
     ] {
         let root = fresh_root(state);
@@ -644,7 +634,7 @@ fn behaviour(product: DaemonProduct, state: &str) -> String {
             root: root.to_string_lossy().into_owned(),
             ..Plain::default()
         };
-        let (log, state) = walk(product, root.clone());
+        let (log, state) = walk(root.clone());
         for entry in log
             .into_iter()
             .chain([json!({ "what": "state", "value": state })])
@@ -694,19 +684,9 @@ fn differences(path: &str, old: &Value, new: &Value, found: &mut Vec<String>) {
 }
 
 #[test]
-fn the_old_state_file_behaves_as_it_did_on_a_desktop_daemon() {
-    behaves_as_recorded(DaemonProduct::Desktop);
-}
-
-/// Nothing in that file is of Teams, so a Teams daemon walks it alike.
-#[test]
 fn the_old_state_file_behaves_as_it_did_on_a_teams_daemon() {
-    behaves_as_recorded(DaemonProduct::Teams);
-}
-
-fn behaves_as_recorded(product: DaemonProduct) {
     let old = include_str!("desktop_state_tests/old_behaviour.jsonl");
-    let new = behaviour(product, include_str!("desktop_state_tests/old_state.json"));
+    let new = behaviour(include_str!("desktop_state_tests/old_state.json"));
     let mut found = Vec::new();
     for (index, (old, new)) in old.lines().zip(new.lines()).enumerate() {
         let (old, new) = [old, new]

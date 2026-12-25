@@ -2208,9 +2208,6 @@ async fn dispatch_inner(
             Err(termloop_core::CoreError::MethodNotFound) => {
                 response_error(request.id, ErrorCode::MethodNotFound, "method not found")
             }
-            Err(error @ termloop_core::CoreError::NeedsTeams) => {
-                response_error(request.id, ErrorCode::MethodNotFound, &error.to_string())
-            }
             Err(termloop_core::CoreError::InvalidParams(message)) => {
                 response_error(request.id, ErrorCode::InvalidMessage, &message)
             }

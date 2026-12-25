@@ -1,7 +1,6 @@
 use super::playbook::{answer, project_with_pipeline};
 use super::playbook_evaluation::evaluation;
 use super::*;
-use crate::schema_version::{TEAMS_SCHEMA_VERSION, to_write};
 use termloop_domain::{
     IssueLinkProvider, IssueLinkSyncAuthority, McpToolDescription, McpToolName,
     PlaybookAnsweredFor, PlaybookDecisionActor, PlaybookDeterministicCheck,
@@ -93,7 +92,7 @@ fn with_reason() -> PlaybookHandDecision {
 
 /// What a Desktop user has: a Playbook, a Jira source with an imported Task,
 /// a check, and a step passed by hand.
-fn desktop(label: &str) -> (PathBuf, Store) {
+fn sample_store(label: &str) -> (PathBuf, Store) {
     let (path, mut store, _) = project_with_pipeline(label);
     let state = &mut store.state;
     state
@@ -112,13 +111,18 @@ fn desktop(label: &str) -> (PathBuf, Store) {
 }
 
 #[test]
-fn state_without_teams_data_stays_readable_for_an_older_daemon() {
-    let (path, store) = desktop("schema-desktop");
+fn a_project_without_teams_features_also_uses_schema_68() {
+    let (path, store) = sample_store("schema-desktop");
     assert!(!store.state.configuration_versions.is_empty());
-    assert_eq!(written(&path)["schema_version"], CURRENT_SCHEMA_VERSION);
+    assert_eq!(written(&path)["schema_version"], 68);
     let bytes = fs::read(&path).unwrap();
     drop(store);
     // Opening it writes nothing.
+    Store::open(&path).unwrap();
+    assert_eq!(fs::read(&path).unwrap(), bytes);
+    let mut previous = written(&path);
+    previous["schema_version"] = json!(67);
+    fs::write(&path, serde_json::to_vec(&previous).unwrap()).unwrap();
     Store::open(&path).unwrap();
     assert_eq!(fs::read(&path).unwrap(), bytes);
     fs::remove_file(path).unwrap();
@@ -272,13 +276,13 @@ const TEAMS_CHANGES: &[(&str, Change)] = &[
 #[test]
 fn teams_data_is_written_where_an_older_daemon_refuses_it_and_loads_from_both_versions() {
     for (name, change) in TEAMS_CHANGES {
-        let (path, mut store) = desktop("schema-teams");
+        let (path, mut store) = sample_store("schema-teams");
         let before = store.state.clone();
         change(&mut store.state);
         assert_eq!(validation::invalid_state_rule(&store.state), None, "{name}");
         store.persist().unwrap();
         let teams = written(&path);
-        assert_eq!(teams["schema_version"], TEAMS_SCHEMA_VERSION, "{name}");
+        assert_eq!(teams["schema_version"], CURRENT_SCHEMA_VERSION, "{name}");
         drop(store);
 
         let reopened = Store::open(&path).unwrap();
@@ -288,12 +292,12 @@ fn teams_data_is_written_where_an_older_daemon_refuses_it_and_loads_from_both_ve
 
         // Written by a build from before there was a 68.
         let mut unmarked = teams.clone();
-        unmarked["schema_version"] = json!(CURRENT_SCHEMA_VERSION);
+        unmarked["schema_version"] = json!(67);
         fs::write(&path, serde_json::to_vec(&unmarked).unwrap()).unwrap();
         let mut store = Store::open(&path).unwrap();
         assert_eq!(written(&path), teams, "{name}");
 
-        // With the last of it gone the older version is right again.
+        // Removing Teams records must never downgrade the schema.
         store.state = before;
         store.persist().unwrap();
         assert_eq!(
@@ -307,7 +311,7 @@ fn teams_data_is_written_where_an_older_daemon_refuses_it_and_loads_from_both_ve
 
 #[test]
 fn an_older_schema_with_teams_data_is_migrated_to_the_teams_version() {
-    let (path, mut store) = desktop("schema-older");
+    let (path, mut store) = sample_store("schema-older");
     store.state.outside_tools.allowed = vec!["mcp__tracker__read".into()];
     store.persist().unwrap();
     let teams = written(&path);
@@ -321,10 +325,10 @@ fn an_older_schema_with_teams_data_is_migrated_to_the_teams_version() {
 
 #[test]
 fn a_later_schema_is_refused_and_left_alone() {
-    let (path, store) = desktop("schema-later");
+    let (path, store) = sample_store("schema-later");
     drop(store);
     let mut later = written(&path);
-    later["schema_version"] = json!(TEAMS_SCHEMA_VERSION + 1);
+    later["schema_version"] = json!(CURRENT_SCHEMA_VERSION + 1);
     let bytes = serde_json::to_vec(&later).unwrap();
     fs::write(&path, &bytes).unwrap();
     assert!(matches!(
@@ -333,24 +337,4 @@ fn a_later_schema_is_refused_and_left_alone() {
     ));
     assert_eq!(fs::read(&path).unwrap(), bytes);
     fs::remove_file(path).unwrap();
-}
-
-/// 43 tools existed before Teams. A new one that a daemon from then would
-/// refuse in a saved description belongs in `tool_is_new`.
-#[test]
-fn every_new_tool_is_decided_on() {
-    let known = McpToolName::ALL
-        .into_iter()
-        .filter(|tool| {
-            let state = CurrentState {
-                mcp_tool_description_overrides: vec![McpToolDescriptionOverride {
-                    tool: *tool,
-                    description: McpToolDescription::new("Text".into()).unwrap(),
-                }],
-                ..CurrentState::default()
-            };
-            to_write(&state) == CURRENT_SCHEMA_VERSION
-        })
-        .count();
-    assert_eq!(known, 43);
 }

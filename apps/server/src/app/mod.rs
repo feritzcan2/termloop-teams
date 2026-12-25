@@ -412,7 +412,7 @@ pub(crate) async fn run() -> Result<(), Box<dyn std::error::Error>> {
     if std::env::args().nth(1).as_deref() == Some("hook") {
         return crate::hook::run_hook_client().await;
     }
-    product::from_environment()?;
+    product::validate_environment()?;
     let runtime_directory = termloop_platform::runtime_directory()?;
     let _daemon_instance_lease =
         termloop_platform::acquire_daemon_instance_lease(&runtime_directory)?;

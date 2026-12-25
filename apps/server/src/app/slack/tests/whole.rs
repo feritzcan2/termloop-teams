@@ -221,7 +221,7 @@ impl House {
             .stdout(Stdio::null())
             .stderr(log.unwrap());
         if let Some(product) = self.product {
-            daemon.env(termloop_core::DAEMON_PRODUCT_VARIABLE, product);
+            daemon.env("TERMLOOP_PRODUCT", product);
         }
         daemon.spawn().unwrap()
     }

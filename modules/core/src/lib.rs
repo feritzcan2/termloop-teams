@@ -12,9 +12,9 @@ pub mod mcp_settings;
 mod outside_services;
 mod outside_tools;
 pub mod package_registries;
-mod product;
 pub mod project;
 mod project_run_environment;
+mod restart;
 mod run_configuration;
 mod server_health;
 mod settings_improvement;
@@ -177,7 +177,6 @@ pub use termloop_domain::{AutoCompactionSettings, PlaybookEvaluatorSettings};
 pub use termloop_domain::{
     CONTAINER_ASSISTANT_CONVERSATION_ID, PlaybookDecisionActor, PlaybookHandDecision,
 };
-pub use termloop_domain::{DAEMON_PRODUCT_VARIABLE, DaemonProduct};
 pub use termloop_domain::{ImproverSessionTarget, ImproverSessionTargetKind};
 /// Re-exported so the daemon composition root can map the keep-awake
 /// preference onto its generated contract shape without depending on `domain`.
@@ -286,7 +285,6 @@ pub struct AgentDaemonRestartHandoff {
 }
 
 pub struct CoreRuntime {
-    product: DaemonProduct,
     pub(crate) store: Store,
     pub(crate) write_authority: CoreWriteAuthority,
     pub(crate) terminal: TerminalService,
@@ -788,25 +786,13 @@ fn same_generated_terminal_submission(
 }
 
 impl CoreRuntime {
-    /// A runtime with everything of TermLoop Teams, as tests use it. The
-    /// daemon names its product: `open_for`.
     pub fn open(
         state_path: impl Into<std::path::PathBuf>,
         terminal: TerminalService,
         runtime_epoch: u64,
     ) -> Result<Self, CoreError> {
-        Self::open_for(DaemonProduct::Teams, state_path, terminal, runtime_epoch)
-    }
-
-    pub fn open_for(
-        product: DaemonProduct,
-        state_path: impl Into<std::path::PathBuf>,
-        terminal: TerminalService,
-        runtime_epoch: u64,
-    ) -> Result<Self, CoreError> {
         let store = Store::open(state_path).map_err(store_error)?;
-        Self::new_for(
-            product,
+        Self::new(
             store,
             termloop_store::issue_core_write_authority_for_composition(),
             terminal,
@@ -816,22 +802,6 @@ impl CoreRuntime {
 
     /// Like `open`, for a Store that is open already.
     pub fn new(
-        store: Store,
-        write_authority: CoreWriteAuthority,
-        terminal: TerminalService,
-        runtime_epoch: u64,
-    ) -> Result<Self, CoreError> {
-        Self::new_for(
-            DaemonProduct::Teams,
-            store,
-            write_authority,
-            terminal,
-            runtime_epoch,
-        )
-    }
-
-    fn new_for(
-        product: DaemonProduct,
         mut store: Store,
         write_authority: CoreWriteAuthority,
         terminal: TerminalService,
@@ -851,13 +821,12 @@ impl CoreRuntime {
                 termloop_platform::current_epoch_ms(),
             )
             .map_err(store_error)?;
-        product::prepare_store(product, &mut store, &write_authority)?;
+        restart::prepare_store(&mut store, &write_authority)?;
         let provider_cache = store.open_provider_cache().map_err(store_error)?;
         let (agent_runtime_sender, agent_runtime_signals) = std::sync::mpsc::channel();
         let (ask_to_requests, ask_to_by_source, ask_to_conversations) =
             session_launch::ask_to::restore_ask_to_maps(store.sessions())?;
         let mut runtime = Self {
-            product,
             store,
             write_authority,
             terminal,

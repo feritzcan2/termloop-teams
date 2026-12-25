@@ -862,8 +862,6 @@ pub enum ImproverTarget<'a> {
     /// these legacy bindings remain validated for launch compatibility.
     Playbook {
         project_name: &'a str,
-        /// Whether the daemon runs what only TermLoop Teams has.
-        teams: bool,
     },
 }
 
@@ -1036,16 +1034,9 @@ impl ImproverTarget<'_> {
                     ],
                 )
             }
-            Self::Playbook {
-                project_name,
-                teams,
-            } => {
+            Self::Playbook { project_name } => {
                 bounded_binding(project_name, 200)?;
-                let teams_settings = if teams {
-                    PLAYBOOK_BUILDER_TEAMS_TEMPLATE.body().trim()
-                } else {
-                    ""
-                };
+                let teams_settings = PLAYBOOK_BUILDER_TEAMS_TEMPLATE.body().trim();
                 bind_ordered(
                     template.body(),
                     &[

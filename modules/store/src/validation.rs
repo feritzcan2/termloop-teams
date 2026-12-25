@@ -39,7 +39,7 @@ type StateRule = (&'static str, fn(&CurrentState) -> bool);
 /// its records instead of surfacing only as a failed write.
 const STATE_RULES: &[StateRule] = &[
     ("schema version", |state| {
-        !super::schema_version::is_current(state.schema_version)
+        state.schema_version != super::CURRENT_SCHEMA_VERSION
     }),
     ("agent accounts", |state| {
         !termloop_domain::valid_agent_accounts(&state.agent_accounts)
