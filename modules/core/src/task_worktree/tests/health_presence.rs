@@ -253,24 +253,6 @@ fn exact_worktree_branch_evidence_becomes_durable_and_drives_commit_review() {
         secondary["branch_id"]
     );
 
-    let branch_id = secondary["branch_id"].as_str().unwrap();
-    let plan = fixture
-        .runtime
-        .plan_task_branch_commit_list(json!({
-            "taskId": task_id,
-            "branchId": branch_id,
-        }))
-        .unwrap();
-    let commits = fixture
-        .runtime
-        .complete_task_branch_commit_list(plan.observe())
-        .unwrap();
-    assert_eq!(commits["branch_name"], "agent/secondary");
-    assert_eq!(commits["base_ref"], "refs/heads/feature/cleanup");
-    assert_eq!(commits["base_evidence"], "branchCreationReflog");
-    assert_eq!(commits["commits"].as_array().unwrap().len(), 1);
-    assert_eq!(commits["commits"][0]["branch_name"], "agent/secondary");
-
     // The Playbook commit gate counts the continuation branch against the
     // Task's own base, after the still-empty Task branch.
     let states = fixture

@@ -38,7 +38,6 @@ pub(super) enum CommitImpact {
     SessionAgent,
     AgentStatus,
     SessionWorkflow,
-    SessionRun,
     SessionTermination,
     AgentLibrary,
     Companion,
@@ -46,7 +45,6 @@ pub(super) enum CommitImpact {
     Routine,
     TaskSource,
     TaskSourceImport,
-    Run,
     Playbook,
     Workflow,
 }
@@ -72,7 +70,6 @@ impl CommitImpact {
             }
             Self::AgentStatus => vec![ProjectionTopic::AgentStatus],
             Self::SessionWorkflow => vec![ProjectionTopic::Session, ProjectionTopic::Workflow],
-            Self::SessionRun => vec![ProjectionTopic::Session, ProjectionTopic::Run],
             Self::SessionTermination => vec![
                 ProjectionTopic::Session,
                 ProjectionTopic::Steward,
@@ -86,7 +83,6 @@ impl CommitImpact {
             Self::TaskSourceImport => {
                 vec![ProjectionTopic::TaskSource, ProjectionTopic::Task]
             }
-            Self::Run => vec![ProjectionTopic::Run],
             Self::Playbook => vec![ProjectionTopic::Playbook],
             Self::Workflow => vec![ProjectionTopic::Workflow],
         }
@@ -414,8 +410,6 @@ pub(super) fn fallback_mutation_impact(method: &str) -> Option<CommitImpact> {
         Some(CommitImpact::AgentLibrary)
     } else if method.starts_with("steward.configuration") {
         Some(CommitImpact::Steward)
-    } else if method.starts_with("runConfiguration.") {
-        Some(CommitImpact::Run)
     } else if method.starts_with("workflow.configuration")
         || method.starts_with("workflow.execution")
     {
@@ -523,7 +517,6 @@ mod tests {
             CommitImpact::SessionAgent,
             CommitImpact::AgentStatus,
             CommitImpact::AgentLibrary,
-            CommitImpact::Run,
         ] {
             let wake = tokio::sync::Notify::new();
             wake_tracker_runtime_after(Some(&wake), impact);

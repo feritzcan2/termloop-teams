@@ -5,7 +5,6 @@ mod agent_activity;
 mod agent_attention;
 pub(crate) mod agent_work;
 pub(crate) mod workflow_assistant;
-pub use agent_accounts::AgentAccountSwitchPlan;
 pub use agent_activity::{AgentActivityBackfillPlan, ObservedAgentActivity};
 pub(crate) mod agent_run_activity;
 mod agent_run_history;
@@ -107,17 +106,14 @@ impl CoreRuntime {
             "companion.transcriptList" => self.list_companion_transcript(params),
             "companion.transcriptClear" => self.clear_companion_transcript(params),
             "steward.configurationGet" => self.get_steward_configuration(params),
-            "runConfiguration.list" => self.list_run_configurations(params),
             "runConfiguration.create" => self.create_run_configuration(params),
             "runConfiguration.update" => self.update_run_configuration(params),
-            "runConfiguration.delete" => self.delete_run_configuration(params),
             "workflow.configurationList" => self.list_workflow_configurations(params),
             "workflow.configurationCreate" => self.create_workflow_configuration(params),
             "workflow.configurationUpdate" => self.update_workflow_configuration(params),
             "workflow.configurationDelete" => self.delete_workflow_configuration(params),
             "workflow.executionCancel" => self.cancel_workflow_execution(params),
             "configuration.versionList" => self.list_configuration_versions(params),
-            "run.runtimeList" => self.list_run_runtime(params),
             "routine.configurationList" => self.list_tracker_configurations(params),
             "playbook.get" => self.get_playbook(params),
             "playbook.template" => self.playbook_template(params),

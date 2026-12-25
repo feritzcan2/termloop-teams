@@ -44,9 +44,8 @@ pub use container_engine::for_agent::{CONTAINER_READ_TOOLS, ContainerFacts};
 pub use container_engine::resize::{BeforeStop, EngineResize, ResizeRange, ResizeRefusal};
 pub use container_engine::{ContainerEngineView, ContainerEngineWatch};
 pub use error::{
-    AgentForkUnavailableReason, CoreError, ProjectDeleteBlocker,
-    ProviderHistoryRepairUnavailableReason, TaskAgentStartStage, TaskAgentStartSuggestedAction,
-    TaskWorktreeUnavailableReason,
+    AgentForkUnavailableReason, CoreError, ProjectDeleteBlocker, TaskAgentStartStage,
+    TaskAgentStartSuggestedAction, TaskWorktreeUnavailableReason,
 };
 pub use error::{display_name, require_display_text};
 pub(crate) use error::{
@@ -102,7 +101,7 @@ pub use runtime::step_trials::helper::{
 pub use runtime::steward_change::{CommittedStewardChange, StewardConfigurationCommit};
 pub use runtime::work_folders::ProjectWorkFolders;
 pub use runtime::workflow_assistant::WorkflowAssistantEffects;
-pub use runtime::{AgentAccountSwitchPlan, AgentActivityBackfillPlan, ObservedAgentActivity};
+pub use runtime::{AgentActivityBackfillPlan, ObservedAgentActivity};
 pub use server_health::{ServerHealth, ServerHealthSpan};
 pub use session_launch::{
     AgentLaunchCommit, AgentLaunchPlan, AgentResumeCandidate, AgentResumeCompletion,
@@ -309,7 +308,6 @@ pub struct CoreRuntime {
     /// launches prepared against the deleted Playbook state.
     pub(crate) project_assistant_reset_reservations: HashSet<String>,
     pub(crate) resume_reservations: HashSet<String>,
-    pub(crate) provider_history_repair_reservations: HashSet<String>,
     pub(crate) resume_ready: HashSet<String>,
     /// Resume teardown runs outside the serialized Core lock. Entries here
     /// keep the terminal exit reconciler from reclassifying that intentional
@@ -341,10 +339,7 @@ pub struct CoreRuntime {
     pub(crate) session_history: session_launch::session_history::SessionHistoryRuntime,
     pub(crate) resume_shutdown: std::sync::Arc<std::sync::atomic::AtomicBool>,
     pub(crate) worktree_projections: task_worktree::WorktreeProjectionCache,
-    pub(crate) worktree_change_observations: task_worktree::WorktreeChangeObservationCache,
-    pub(crate) project_change_observations: project::ProjectChangeObservationCache,
     pub(crate) branch_commit_summaries: task_worktree::BranchCommitSummaryCache,
-    pub(crate) branch_commit_observations: task_worktree::BranchCommitObservationCache,
     pub(crate) provider_cache: termloop_store::ProviderCacheHandle,
     pub(crate) github_client: Option<termloop_providers::GitHubClient>,
     pub(crate) github_app: github_app::GitHubAppSetup,
@@ -361,7 +356,6 @@ pub struct CoreRuntime {
     pub(crate) task_source_runtime: task_source::TaskSourceRuntimeState,
     /// Session ID to its one runtime-only Agent-proposed Jira issue.
     pub(crate) jira_task_proposals: HashMap<String, task_source::JiraTaskProposal>,
-    pub(crate) run_runtimes: HashMap<String, run_configuration::RunRuntimeObservation>,
     /// Claude reports a user interrupt through no hook at all, so a working
     /// turn keeps the bounded pointers needed to ask its transcript whether it
     /// was cut off. Runtime-only: a restarted daemon re-learns them from the
@@ -838,7 +832,6 @@ impl CoreRuntime {
             project_delete_reservations: HashSet::new(),
             project_assistant_reset_reservations: HashSet::new(),
             resume_reservations: HashSet::new(),
-            provider_history_repair_reservations: HashSet::new(),
             resume_ready: HashSet::new(),
             resume_failure_reaps: HashSet::new(),
             pending_task_closes: HashMap::new(),
@@ -852,10 +845,7 @@ impl CoreRuntime {
             session_history: session_launch::session_history::SessionHistoryRuntime::default(),
             resume_shutdown: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
             worktree_projections: task_worktree::WorktreeProjectionCache::default(),
-            worktree_change_observations: task_worktree::WorktreeChangeObservationCache::default(),
-            project_change_observations: project::ProjectChangeObservationCache::default(),
             branch_commit_summaries: task_worktree::BranchCommitSummaryCache::default(),
-            branch_commit_observations: task_worktree::BranchCommitObservationCache::default(),
             provider_cache,
             github_client: None,
             github_app: github_app::GitHubAppSetup::default(),
@@ -871,7 +861,6 @@ impl CoreRuntime {
             tracker_runtime: companion_integrations::tracker_runtime::TrackerRuntimeState::default(),
             task_source_runtime: task_source::TaskSourceRuntimeState::default(),
             jira_task_proposals: HashMap::new(),
-            run_runtimes: HashMap::new(),
             claude_turn_watches: HashMap::new(),
         };
         runtime.reconcile_task_archive_operations();

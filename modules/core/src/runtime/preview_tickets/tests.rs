@@ -55,18 +55,6 @@ fn expiration_rejects_and_drops_the_payload_without_a_new_issue() {
 }
 
 #[test]
-fn discard_is_idempotent_and_does_not_consume_a_peer() {
-    let mut pool = PreviewTicketPool::<usize>::default();
-    let discarded = pool.issue(1).unwrap();
-    let peer = pool.issue(2).unwrap();
-    pool.discard(&discarded);
-    pool.discard(&discarded);
-    pool.discard("unknown");
-    assert!(pool.consume_once(&discarded).is_none());
-    assert_eq!(pool.consume_once(&peer), Some(2));
-}
-
-#[test]
 fn a_ticket_cannot_be_redeemed_through_another_pool() {
     let mut first = PreviewTicketPool::<usize>::default();
     let mut second = PreviewTicketPool::<usize>::default();
@@ -194,10 +182,8 @@ impl ProjectPreviews {
                 json!({"projectId": project_id, "cwd": folder, "agentId": "codex"}),
             )
             .unwrap();
-        let quick_action = runtime.preview_quick_action(json!({
-            "projectId": project_id, "cwd": folder, "agentId": "codex",
-            "model": "default", "permission": "plan", "reasoning": "default",
-            "templateRef": "builtin.quick-action.free-prompt", "bindings": {"prompt": "Inspect"}, "attachments": []
+        let quick_action = runtime.preview_agent_creator(json!({
+            "projectId":project_id, "agentId":"claude","model":"sonnet","permission":"acceptEdits","reasoning":"high","templateRef":"builtin.builder.agent"
         })).unwrap();
         let resume = runtime
             .preview_agent_resume(json!({"sessionId": session_id}))

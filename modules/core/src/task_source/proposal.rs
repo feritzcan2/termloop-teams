@@ -1109,16 +1109,16 @@ mod tests {
                     .into_owned();
             json!({"projectId":fixture.project_id,"cwd":cwd,"agentId":"claude","model":"default","permission":"default","reasoning":"default","templateRef":template,"bindings":{"prompt":"Add refund export"},"attachments":[],"jiraTaskIntake":true})
         };
-        let mut without = fixture(false);
+        let without = fixture(false);
         let request = params(&without, "builtin.quick-action.free-prompt");
         assert!(matches!(
-            without.runtime.preview_quick_action(request),
+            without.runtime.inspect_quick_action(request),
             Err(CoreError::InvalidParams(field)) if field == "jiraTaskIntake"
         ));
 
-        let mut with = fixture(true);
+        let with = fixture(true);
         let request = params(&with, "builtin.quick-action.free-prompt");
-        let preview = with.runtime.preview_quick_action(request).unwrap();
+        let preview = with.runtime.inspect_quick_action(request).unwrap();
         let inspected = preview.to_string();
         assert!(inspected.contains("propose_jira_task"), "{inspected}");
         assert!(inspected.contains("Add refund export"), "{inspected}");
@@ -1127,7 +1127,7 @@ mod tests {
         plain["jiraTaskIntake"] = json!(false);
         let inspected = with
             .runtime
-            .preview_quick_action(plain)
+            .inspect_quick_action(plain)
             .unwrap()
             .to_string();
         assert!(!inspected.contains("propose_jira_task"), "{inspected}");

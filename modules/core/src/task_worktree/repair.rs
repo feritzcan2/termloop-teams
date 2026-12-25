@@ -237,9 +237,6 @@ impl CoreRuntime {
             .filter(|session| {
                 session.lifecycle_state == "running"
                     || self.resume_reservations.contains(&session.id)
-                    || self
-                        .provider_history_repair_reservations
-                        .contains(&session.id)
             })
             .map(|session| (session.id.clone(), session.process.cwd.clone()))
             .collect::<Vec<_>>();
@@ -342,11 +339,7 @@ impl CoreRuntime {
             });
         }
         if self.store.sessions().iter().any(|session| {
-            (session.lifecycle_state == "running"
-                || self.resume_reservations.contains(&session.id)
-                || self
-                    .provider_history_repair_reservations
-                    .contains(&session.id))
+            (session.lifecycle_state == "running" || self.resume_reservations.contains(&session.id))
                 && (Path::new(&session.process.cwd).starts_with(&observed.plan.old_path)
                     || Path::new(&session.process.cwd).starts_with(&observed.plan.candidate_path))
         }) {

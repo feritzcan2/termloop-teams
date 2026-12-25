@@ -626,16 +626,13 @@ fn cancellation_safe_method(method: &str) -> bool {
             | "project.list"
             | "task.list"
             | "session.list"
-            | "session.conversationRead"
             | "agent.capabilityList"
             | "agent.profileList"
             | "agent.libraryGet"
             | "agent.statusList"
             | "mcp.toolSettingsGet"
             | "steward.configurationGet"
-            | "runConfiguration.list"
             | "workflow.configurationList"
-            | "run.runtimeList"
             | "routine.configurationList"
             | "routine.runtimeList"
             | "taskSource.list"
@@ -652,7 +649,6 @@ fn cancellation_safe_method(method: &str) -> bool {
             | "playbook.taskTimeline"
             | "companion.transcriptList"
             | "companion.wakeNext"
-            | "task.branchCommitSummaryList"
     )
 }
 
@@ -996,7 +992,6 @@ mod tests {
         );
         assert!(cancellation_safe_method("project.list"));
         assert!(cancellation_safe_method("companion.wakeNext"));
-        assert!(cancellation_safe_method("task.branchCommitSummaryList"));
         assert!(cancellation_safe_method("agent.libraryGet"));
         assert!(!read_only_method("agent.libraryGet"));
         assert!(!companion_method("agent.libraryGet"));
@@ -1010,7 +1005,6 @@ mod tests {
                         || [
                             // Full-scope only because this read projects private
                             // provider transcripts from the daemon host.
-                            "session.conversationRead",
                             // Agent instructions remain Full-scope data even
                             // though reading the library is safe to cancel.
                             "agent.libraryGet",
@@ -1023,7 +1017,6 @@ mod tests {
                             "taskSource.boardListStored",
                             "taskSource.statusList",
                             "taskSource.statusListStored",
-                            "task.branchCommitSummaryList",
                             "playbook.evaluationHistory",
                             "playbook.taskTimeline",
                         ]
@@ -1046,22 +1039,8 @@ mod tests {
         assert!(!protocol::METHODS.contains(&"steward.taskCreateRequest"));
         assert!(!companion_method("companion.transcriptClear"));
         assert!(!read_only_method("project.listLocalBranches"));
-        assert!(!read_only_method("project.worktreeChangeList"));
-        assert!(!read_only_method("project.worktreeDiff"));
-        assert!(!read_only_method("project.worktreePreImage"));
-        assert!(!companion_method("project.worktreePreImage"));
-        assert!(!read_only_method("task.worktreeChangeList"));
-        assert!(!read_only_method("task.worktreeDiff"));
         // Whole-file content is at least as sensitive as a patch for the same
         // entry, so the pre-image read stays outside both narrow scopes.
-        assert!(!read_only_method("task.worktreePreImage"));
-        assert!(!companion_method("task.worktreePreImage"));
-        assert!(!read_only_method("task.branchCommitSummaryList"));
-        assert!(!read_only_method("task.branchCommitList"));
-        assert!(!read_only_method("task.branchCommitChangeList"));
-        assert!(!read_only_method("task.branchCommitDiff"));
-        assert!(!read_only_method("task.branchCommitPreImage"));
-        assert!(!companion_method("task.branchCommitPreImage"));
         assert!(!read_only_method("task.inspectWorktreeRepair"));
         assert!(!read_only_method("project.create"));
         // Adding a Project from the Teams dashboard is admin-only: a viewer
@@ -1317,7 +1296,6 @@ mod tests {
             "agent.accountSetDefault",
             "agent.accountDelete",
             "agent.accountUsageList",
-            "session.switchAgentAccount",
             "agent.authStatusList",
             "agent.install",
             "agent.authStart",
@@ -1383,14 +1361,6 @@ mod tests {
             ));
             assert!(origin_allows_method(ConnectionOrigin::LocalEpoch, method));
         }
-        assert!(origin_allows_method(
-            ConnectionOrigin::RemoteDevice,
-            "session.restartAgent"
-        ));
-        assert!(origin_allows_method(
-            ConnectionOrigin::RemoteDevice,
-            "session.resumeAgent"
-        ));
         assert!(origin_allows_method(
             ConnectionOrigin::RemoteDevice,
             "control.cancel"
@@ -1459,7 +1429,6 @@ mod tests {
         for method in [
             "playbook.taskTimeline",
             "playbook.evaluationHistory",
-            "session.conversationRead",
             "companion.transcriptList",
         ] {
             assert!(

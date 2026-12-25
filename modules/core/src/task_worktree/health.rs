@@ -915,9 +915,6 @@ impl CoreRuntime {
             session.lifecycle_state == "running"
                 || (session.lifecycle_state == "resuming"
                     && self.resume_reservations.contains(&session.id))
-                || self
-                    .provider_history_repair_reservations
-                    .contains(&session.id)
         }) {
             let contained = comparison_key(Path::new(&session.process.cwd))
                 .is_ok_and(|cwd| target_key.contains_or_equals(&cwd));

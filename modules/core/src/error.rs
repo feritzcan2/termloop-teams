@@ -39,19 +39,6 @@ pub enum AgentForkUnavailableReason {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ProviderHistoryRepairUnavailableReason {
-    SessionRunning,
-    ProviderUnsupported,
-    ResumeRefMissing,
-    HistoryUnavailable,
-    DamageUnrecognized,
-    MutationFailed,
-    VerificationFailed,
-    RecoveryAttention,
-    RuntimeConflict,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TaskAgentStartStage {
     Planning,
     WorktreeProvision,
@@ -96,11 +83,6 @@ pub enum CoreError {
     TaskJiraUrlAlreadySet { task_id: String, jira_url: String },
     #[error("agent conversation fork is unavailable: {reason:?}")]
     AgentForkUnavailable { reason: AgentForkUnavailableReason },
-    #[error("provider history repair is unavailable for Session {session_id}: {reason:?}")]
-    ProviderHistoryRepairUnavailable {
-        session_id: String,
-        reason: ProviderHistoryRepairUnavailableReason,
-    },
     #[error("capability denied")]
     CapabilityDenied,
     #[error("Companion transcript quota exceeded")]

@@ -943,15 +943,6 @@ impl CoreRuntime {
         if session.kind != SessionKind::Agent {
             return Err(CoreError::InvalidParams("sessionId".into()));
         }
-        if self
-            .provider_history_repair_reservations
-            .contains(&session_id)
-        {
-            return Err(CoreError::ProviderHistoryRepairUnavailable {
-                session_id,
-                reason: crate::ProviderHistoryRepairUnavailableReason::RuntimeConflict,
-            });
-        }
         if self.resume_reservations.contains(&session_id)
             || (session.lifecycle_state == "running" && !restart_running)
             || (session.lifecycle_state != "running" && restart_running)

@@ -7,9 +7,8 @@ use termloop_contract::current::{
     GitHostProjectRepositoryParams, GitHostProvider, GitHostPullRequestChangeListParams,
     GitHostPullRequestDiffParams, GitHostPullRequestIdentityDto, GitHostPullRequestListParams,
     GitHostRepositoryPullRequestFilter, GitHostRepositoryPullRequestListParams,
-    ProjectListLocalBranchesParams, ProjectWorktreeChangeListParams, ProjectWorktreeSummaryParams,
-    ProjectionInvalidatedPayload, ProjectionTopic, TaskProjectionEntityScopeDto,
-    TaskProjectionTopic,
+    ProjectListLocalBranchesParams, ProjectionInvalidatedPayload, ProjectionTopic,
+    TaskProjectionEntityScopeDto, TaskProjectionTopic,
 };
 use termloop_core::CoreError;
 use termloop_core::companion_integrations::pull_request_changes::{
@@ -189,101 +188,6 @@ pub(in crate::app) async fn project_list_local_branches(
     tokio::task::spawn_blocking(move || plan.observe())
         .await
         .map_err(|_| CoreError::RepositoryUnavailable)?
-}
-
-pub(in crate::app) async fn project_worktree_summary(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    let params = serde_json::from_value::<ProjectWorktreeSummaryParams>(params)
-        .map_err(|_| CoreError::InvalidParams("project.worktreeSummary".into()))?;
-    let plan = {
-        let core = state.core.lock().await;
-        core.plan_project_worktree_summary(&params.project_id)?
-    };
-    let _permit = state
-        .git_observation_gate
-        .acquire(params.project_id, ObservationPriority::Explicit)
-        .await
-        .map_err(|_| CoreError::GitObservationTimedOut)?;
-    tokio::task::spawn_blocking(move || plan.observe())
-        .await
-        .map_err(|_| CoreError::RepositoryUnavailable)?
-}
-
-pub(in crate::app) async fn project_worktree_change_list(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    let params = serde_json::from_value::<ProjectWorktreeChangeListParams>(params)
-        .map_err(|_| CoreError::InvalidParams("project.worktreeChangeList".into()))?;
-    let plan = {
-        let core = state.core.lock().await;
-        core.plan_project_worktree_change_list(&params.project_id)?
-    };
-    let permit = state
-        .git_observation_gate
-        .acquire(params.project_id, ObservationPriority::Explicit)
-        .await?;
-    let observed = tokio::task::spawn_blocking(move || plan.observe())
-        .await
-        .map_err(|error| CoreError::Store(format!("Project change list worker failed: {error}")))?;
-    drop(permit);
-    state
-        .core
-        .lock()
-        .await
-        .complete_project_worktree_change_list(observed)
-}
-
-pub(in crate::app) async fn project_worktree_diff(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    let plan = {
-        let mut core = state.core.lock().await;
-        core.plan_project_worktree_diff(params)?
-    };
-    let project_id = plan.project_id().to_owned();
-    let permit = state
-        .git_observation_gate
-        .acquire(project_id, ObservationPriority::Explicit)
-        .await?;
-    let observed = tokio::task::spawn_blocking(move || plan.observe())
-        .await
-        .map_err(|error| {
-            CoreError::Store(format!("Project worktree diff worker failed: {error}"))
-        })?;
-    drop(permit);
-    state
-        .core
-        .lock()
-        .await
-        .complete_project_worktree_diff(observed)
-}
-
-pub(in crate::app) async fn project_worktree_pre_image(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    let plan = {
-        let mut core = state.core.lock().await;
-        core.plan_project_worktree_pre_image(params)?
-    };
-    let project_id = plan.project_id().to_owned();
-    let permit = state
-        .git_observation_gate
-        .acquire(project_id, ObservationPriority::Explicit)
-        .await?;
-    let observed = tokio::task::spawn_blocking(move || plan.observe())
-        .await
-        .map_err(|error| CoreError::Store(format!("Project pre-image worker failed: {error}")))?;
-    drop(permit);
-    state
-        .core
-        .lock()
-        .await
-        .complete_project_worktree_pre_image(observed)
 }
 
 pub(in crate::app) async fn git_host_pull_request_list(

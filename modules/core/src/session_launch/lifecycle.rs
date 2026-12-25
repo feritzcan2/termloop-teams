@@ -37,15 +37,6 @@ impl CoreRuntime {
         params: Value,
     ) -> Result<(Value, Option<CodexRuntime>), CoreError> {
         let session_id = required_string(&params, "sessionId")?;
-        if self
-            .provider_history_repair_reservations
-            .contains(&session_id)
-        {
-            return Err(CoreError::ProviderHistoryRepairUnavailable {
-                session_id,
-                reason: crate::ProviderHistoryRepairUnavailableReason::RuntimeConflict,
-            });
-        }
         self.ensure_session_not_individually_archived(&session_id)?;
         if self.session_is_archive_suspended(&session_id) {
             return Err(CoreError::SessionSuspendedByTaskArchive { session_id });
@@ -85,15 +76,6 @@ impl CoreRuntime {
     }
     pub fn close_session(&mut self, params: Value) -> Result<Value, CoreError> {
         let session_id = required_string(&params, "sessionId")?;
-        if self
-            .provider_history_repair_reservations
-            .contains(&session_id)
-        {
-            return Err(CoreError::ProviderHistoryRepairUnavailable {
-                session_id,
-                reason: crate::ProviderHistoryRepairUnavailableReason::RuntimeConflict,
-            });
-        }
         self.ensure_session_not_individually_archived(&session_id)?;
         if self.session_is_archive_suspended(&session_id) {
             return Err(CoreError::SessionSuspendedByTaskArchive { session_id });
@@ -461,7 +443,6 @@ impl CoreRuntime {
             self.recent_agent_exits
                 .insert(session_id.clone(), std::time::Instant::now());
         }
-        self.record_run_exit(session_id, event.exit_code);
         self.note_playbook_evaluator_exit(session_id, event.runtime_epoch, event.exit_code);
         self.note_workflow_assistant_exit(session_id, event.runtime_epoch, event.exit_code);
         self.note_environment_setup_exit(session_id, event.runtime_epoch);

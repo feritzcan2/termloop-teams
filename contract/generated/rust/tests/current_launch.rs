@@ -162,24 +162,6 @@ fn task_launch_and_capability_surface_is_generated() {
 }
 
 #[test]
-fn project_agent_preview_checks_the_saved_launch_selection() {
-    assert!(validate_method_params(
-        "session.previewAgent",
-        &serde_json::json!({
-            "projectId":"project-1", "cwd":"/tmp/project", "agentId":"codex",
-            "model":"gpt-5.6-sol", "permission":"plan", "reasoning":"high"
-        })
-    ));
-    assert!(!validate_method_params(
-        "session.previewAgent",
-        &serde_json::json!({
-            "projectId":"project-1", "cwd":"/tmp/project", "agentId":"codex",
-            "model":"gpt-5.6-sol", "permission":"unknown", "reasoning":"high"
-        })
-    ));
-}
-
-#[test]
 fn task_launch_errors_preserve_typed_details() {
     for value in [
         serde_json::json!({"code":"conflict","message":"opaque","details":{"kind":"worktreeRequired","taskId":"task-1"}}),

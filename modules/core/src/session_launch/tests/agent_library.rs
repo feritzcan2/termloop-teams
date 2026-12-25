@@ -1,5 +1,5 @@
+use crate::{CoreError, CoreRuntime};
 use serde_json::{Value, json};
-use termloop_core::{CoreError, CoreRuntime};
 use termloop_domain::{
     AgentLaunchSelection, PersonalAgent, ProcessDescriptor, ResumeProvider, ResumeRef, SessionKind,
     SessionRecord,
@@ -15,7 +15,7 @@ fn draft(revision: u64) -> Value {
 }
 
 #[test]
-fn personal_agent_library_is_durable_versioned_and_preview_pins_instructions() {
+fn personal_agent_library_is_durable_versioned_and_plan_pins_instructions() {
     let root = std::env::temp_dir().join(format!("termloop-agent-library-{}", Uuid::new_v4()));
     std::fs::create_dir_all(&root).unwrap();
     let path = root.join("state.json");
@@ -48,16 +48,13 @@ fn personal_agent_library_is_durable_versioned_and_preview_pins_instructions() {
         .unwrap();
     let params = json!({"projectId":project["id"], "cwd":root, "agentId":"claude", "model":"default",
         "permission":"plan", "reasoning":"high", "templateRef":id, "bindings":{"prompt":"Inspect changes"}, "attachments":[]});
-    let preview = runtime.preview_quick_action(params.clone()).unwrap();
+    let preview = runtime.inspect_quick_action(params.clone()).unwrap();
     let mut edit = draft(2);
     edit["id"] = json!(id);
     edit["instructions"] = json!("Changed instructions for new sessions.");
     let updated = runtime.handle("agent.profileUpdate", edit).unwrap();
     assert_eq!(updated["profiles"][4]["version"], 2);
     assert_eq!(updated["profiles"][4]["favorite"], true);
-    let mut launch_params = params.clone();
-    launch_params["launchTicket"] = preview["launch_ticket"].clone();
-    let plan = runtime.take_quick_action_launch(launch_params).unwrap();
     let pinned = PersonalAgent {
         id: id.clone(),
         version: 1,
@@ -115,7 +112,6 @@ fn personal_agent_library_is_durable_versioned_and_preview_pins_instructions() {
         )
         .unwrap();
     assert!(runtime.plan_quick_action_launch(params).is_err());
-    drop(plan);
     drop(runtime);
     let mut store = Store::open(&path).unwrap();
     let authority = termloop_store::issue_core_write_authority_for_composition();
@@ -132,13 +128,13 @@ fn personal_agent_library_is_durable_versioned_and_preview_pins_instructions() {
     );
     let authority = termloop_store::issue_core_write_authority_for_composition();
     let mut runtime = CoreRuntime::new(store, authority, TerminalService::default(), 2).unwrap();
-    runtime.configure_agent_observations(termloop_core::AgentObservationTransport {
+    runtime.configure_agent_observations(crate::AgentObservationTransport {
         endpoint: "http://127.0.0.1:4567/hooks".into(),
         provider_process_directory: root.clone(),
         agents: std::collections::HashMap::from([(
             "claude".into(),
-            termloop_core::AgentRuntimeCapabilities {
-                observation: termloop_core::AgentObservationRuntimeTransport::None,
+            crate::AgentRuntimeCapabilities {
+                observation: crate::AgentObservationRuntimeTransport::None,
                 fresh_session_id_supported: true,
                 resume_supported: true,
                 native_fork_supported: false,
@@ -242,7 +238,7 @@ fn built_in_agent_edits_keep_identity_and_persist_effective_launch_settings() {
         result
     );
     assert_eq!(runtime.agent_profile_list()[0]["name"], edit["name"]);
-    let preview = runtime.preview_quick_action(json!({"projectId":project["id"], "cwd":root, "agentId":"claude", "model":"sonnet", "permission":"acceptEdits", "reasoning":"high", "templateRef":id, "bindings":{"prompt":"Inspect changes"}, "attachments":[]})).unwrap();
+    let preview = runtime.inspect_quick_action(json!({"projectId":project["id"], "cwd":root, "agentId":"claude", "model":"sonnet", "permission":"acceptEdits", "reasoning":"high", "templateRef":id, "bindings":{"prompt":"Inspect changes"}, "attachments":[]})).unwrap();
     assert_eq!(preview["manifest"]["target"]["permission"], "acceptEdits");
     assert_eq!(preview["manifest"]["target"]["model"], "sonnet");
     let instructions = preview["manifest"]["content_parts"]

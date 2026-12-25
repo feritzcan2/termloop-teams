@@ -101,10 +101,6 @@ impl<T, const CAPACITY: usize> PreviewTicketPool<T, CAPACITY> {
         self.entries.remove(position).map(|preview| preview.payload)
     }
 
-    pub(crate) fn discard(&mut self, token: &str) {
-        self.entries.retain(|preview| preview.token != token);
-    }
-
     fn expire(&mut self) {
         self.entries
             .retain(|preview| preview.deadline.remaining().is_some());

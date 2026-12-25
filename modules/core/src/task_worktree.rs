@@ -71,14 +71,12 @@ pub(crate) mod archive;
 mod branch_binding;
 mod branch_commits;
 mod branch_roles;
-mod changes;
 mod cleanup;
 mod close;
 pub use close::{
     TaskClosePlan, TaskClosePreparation, TaskWorktreeRecreationBase, TaskWorktreeRecreationPlan,
     branch_worktree_leaf,
 };
-mod commit_changes;
 mod git_mapping;
 mod health;
 pub(crate) use health::comparison_key;
@@ -93,11 +91,6 @@ pub(crate) use branch_commits::{BranchCommitSummaryCache, TaskBranchCommitProbe}
 pub use branch_commits::{
     ObservedTaskBranchCommitSummaries, TaskBranchCommitSummaryListPlan, TaskBranchCommitWatchTarget,
 };
-pub(crate) use changes::WorktreeChangeObservationCache;
-pub use changes::{
-    ObservedTaskWorktreeChanges, ObservedTaskWorktreeDiff, ObservedTaskWorktreePreImage,
-    TaskWorktreeChangeListPlan, TaskWorktreeDiffPlan, TaskWorktreePreImagePlan,
-};
 pub use cleanup::{
     CleanupPathState, CleanupRegistrationState, CleanupWarning, ExecutedTaskWorktreeCleanupRemoval,
     ExecutedTaskWorktreeStaleDisposal, ObservedTaskWorktreeCleanup,
@@ -110,12 +103,6 @@ pub use cleanup::{
     TaskWorktreeStaleForgetStep, TaskWorktreeStaleResolutionPlan,
     TaskWorktreeStaleResolutionPlanning, TaskWorktreeStaleResolutionProgress, cleanup_blocker_name,
     stale_resolution_blocker_name,
-};
-pub(crate) use commit_changes::BranchCommitObservationCache;
-pub use commit_changes::{
-    ObservedTaskBranchCommitChanges, ObservedTaskBranchCommitDiff, ObservedTaskBranchCommitList,
-    ObservedTaskBranchCommitPreImage, TaskBranchCommitChangeListPlan, TaskBranchCommitDiffPlan,
-    TaskBranchCommitListPlan, TaskBranchCommitPreImagePlan,
 };
 pub(crate) use health::WorktreeProjectionCache;
 pub use health::{

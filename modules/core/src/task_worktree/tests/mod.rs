@@ -19,7 +19,6 @@ use uuid::Uuid;
 mod archive;
 mod branch_binding;
 mod branch_commits;
-mod changes;
 mod cleanup;
 mod close;
 mod health_presence;

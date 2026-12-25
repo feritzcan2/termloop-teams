@@ -345,11 +345,7 @@ impl CoreRuntime {
             let mut blocker = None;
             if protected_role {
                 blocker = Some("protectedAssistantRole");
-            } else if self.resume_reservations.contains(&session.id)
-                || self
-                    .provider_history_repair_reservations
-                    .contains(&session.id)
-            {
+            } else if self.resume_reservations.contains(&session.id) {
                 blocker = Some("lifecycleInProgress");
             } else if ask_to_helper && live {
                 disposition = "willPreservePlaceholder";
@@ -534,9 +530,6 @@ impl CoreRuntime {
             descriptor_matches
                 && live_matches
                 && !self.resume_reservations.contains(&target.session_id)
-                && !self
-                    .provider_history_repair_reservations
-                    .contains(&target.session_id)
         });
         let current_cohort_matches = match preview.operation.worktree_path.as_deref() {
             None => preview.operation.targets.is_empty(),

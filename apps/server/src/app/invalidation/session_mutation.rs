@@ -34,10 +34,6 @@ impl CommittedSessionMutation {
         Self::with_launch_impact(session, state_revision, CommitImpact::Session)
     }
 
-    pub(in crate::app) fn run_launched(session: &Value, state_revision: u64) -> Self {
-        Self::with_launch_impact(session, state_revision, CommitImpact::SessionRun)
-    }
-
     fn with_launch_impact(session: &Value, state_revision: u64, impact: CommitImpact) -> Self {
         Self {
             impact,
@@ -226,8 +222,8 @@ mod tests {
                 vec![ProjectionTopic::Session],
             ),
             (
-                CommittedSessionMutation::run_launched(&session, 41),
-                vec![ProjectionTopic::Session, ProjectionTopic::Run],
+                CommittedSessionMutation::launched(&session, 41, true),
+                vec![ProjectionTopic::Session, ProjectionTopic::Workflow],
             ),
         ] {
             let (sender, mut receiver) = mpsc::channel(1);

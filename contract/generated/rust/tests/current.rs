@@ -1,6 +1,4 @@
 mod agent_library;
-mod current_branch_commits;
-mod current_changes;
 mod current_cleanup;
 mod current_companion;
 mod current_companion_supervisor;
@@ -11,7 +9,6 @@ mod current_mcp;
 mod current_playbook;
 mod current_playbook_evaluation;
 mod current_repair;
-mod current_run;
 mod current_steward;
 mod current_steward_authority;
 mod current_task_source;
@@ -247,6 +244,35 @@ fn desktop_actions_are_absent_from_teams_control() {
         "session.requestAskTo",
         "session.requestHandoverTo",
         "session.pasteImage",
+        "project.worktreeSummary",
+        "project.worktreeChangeList",
+        "project.worktreeDiff",
+        "project.worktreePreImage",
+        "task.worktreeChangeList",
+        "task.worktreeDiff",
+        "task.worktreePreImage",
+        "task.branchCommitSummaryList",
+        "task.branchCommitList",
+        "task.branchCommitChangeList",
+        "task.branchCommitDiff",
+        "task.branchCommitPreImage",
+        "task.startRun",
+        "task.restartRun",
+        "project.startRun",
+        "project.restartRun",
+        "session.previewAgent",
+        "session.launchAgent",
+        "session.repairProviderHistory",
+        "session.conversationRead",
+        "session.previewResumeAgent",
+        "session.resumeAgent",
+        "session.switchAgentAccount",
+        "session.restartAgent",
+        "runConfiguration.list",
+        "runConfiguration.create",
+        "runConfiguration.update",
+        "runConfiguration.delete",
+        "run.runtimeList",
         "quickAction.preview",
         "quickAction.launch",
         "session.historyList",
@@ -260,12 +286,7 @@ fn desktop_actions_are_absent_from_teams_control() {
             "{method}"
         );
     }
-    for method in [
-        "session.resumeAgent",
-        "session.conversationRead",
-        "companion.stewardWake",
-        "task.launchAgent",
-    ] {
+    for method in ["companion.stewardWake", "task.launchAgent"] {
         assert!(METHODS.contains(&method), "{method}");
     }
 }
@@ -354,20 +375,12 @@ fn contract_identity_and_capability_registry_are_generated() {
     assert!(CONTRACT_IDENTITY.starts_with("sha256:"));
     assert!(METHODS.contains(&"project.create"));
     assert!(METHODS.contains(&"project.listLocalBranches"));
-    assert!(METHODS.contains(&"project.worktreeSummary"));
-    assert!(METHODS.contains(&"project.worktreeChangeList"));
-    assert!(METHODS.contains(&"project.worktreeDiff"));
-    assert!(METHODS.contains(&"project.worktreePreImage"));
     assert!(METHODS.contains(&"project.updateDetails"));
     assert!(METHODS.contains(&"project.delete"));
     assert!(READ_ONLY_METHODS.contains(&"project.list"));
     assert!(READ_ONLY_METHODS.contains(&"task.list"));
     assert!(!READ_ONLY_METHODS.contains(&"project.create"));
     assert!(!READ_ONLY_METHODS.contains(&"project.listLocalBranches"));
-    assert!(!READ_ONLY_METHODS.contains(&"project.worktreeSummary"));
-    assert!(!READ_ONLY_METHODS.contains(&"project.worktreeChangeList"));
-    assert!(!READ_ONLY_METHODS.contains(&"project.worktreeDiff"));
-    assert!(!READ_ONLY_METHODS.contains(&"project.worktreePreImage"));
     assert!(!READ_ONLY_METHODS.contains(&"project.updateDetails"));
     assert!(!READ_ONLY_METHODS.contains(&"project.delete"));
     assert!(!READ_ONLY_METHODS.contains(&"task.create"));
@@ -573,46 +586,6 @@ fn branch_conflict_details_are_typed_and_reject_unknown_fields() {
 
 #[test]
 fn generated_method_results_cover_project_task_and_session_wire_shapes() {
-    assert!(validate_method_params(
-        "project.worktreeSummary",
-        &serde_json::json!({ "projectId": "p1" })
-    ));
-    assert!(validate_method_result(
-        "project.worktreeSummary",
-        &serde_json::json!({
-            "project_id": "p1",
-            "checked_out_branch": "feature/sidebar",
-            "change_count": 3
-        })
-    ));
-    assert!(!validate_method_result(
-        "project.worktreeSummary",
-        &serde_json::json!({
-            "project_id": "p1",
-            "checked_out_branch": "feature/sidebar",
-            "change_count": 3,
-            "extra": true
-        })
-    ));
-    assert!(validate_method_result(
-        "project.worktreeChangeList",
-        &serde_json::json!({
-            "project_id": "p1",
-            "observation_id": "project-changes-1",
-            "entries": [],
-            "truncated": false
-        })
-    ));
-    assert!(validate_method_result(
-        "project.worktreeDiff",
-        &serde_json::json!({
-            "project_id": "p1",
-            "observation_id": "project-changes-1",
-            "entry_id": "entry-0",
-            "state": "patch",
-            "patch": "diff --git a/a b/a"
-        })
-    ));
     assert!(validate_method_result(
         "project.listLocalBranches",
         &serde_json::json!({

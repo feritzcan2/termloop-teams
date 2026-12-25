@@ -1,8 +1,6 @@
 //! Session/agent launch and resume ownership boundary.
 
 mod agent_creator;
-mod conversation;
-pub use conversation::{ObservedSessionConversation, SessionConversationPlan};
 pub(crate) mod agent_work;
 mod environment_setup;
 mod outside_action;
@@ -19,7 +17,6 @@ mod workflow_creator;
 mod agent_message;
 pub(crate) mod ask_to;
 mod fork_preparation;
-mod history_repair;
 mod lifecycle;
 mod project_workflow;
 mod steward_project_agent;
@@ -32,9 +29,6 @@ mod workflow_execution;
 
 pub use ask_to::{
     AskToInput, AskToLaunchCompletion, AskToPlanOutcome, McpAuthorizer, McpPrincipal,
-};
-pub use history_repair::{
-    ObservedProviderHistoryRepair, ProviderHistoryRepairOutcome, ProviderHistoryRepairPlan,
 };
 pub use lifecycle::ReconciledSessionExits;
 pub(crate) use product_owner::{PRODUCT_OWNER_PROVIDER, ProductOwnerLaunch};
@@ -701,14 +695,6 @@ impl CoreRuntime {
 
     pub fn plan_agent_fork(&self, params: Value) -> Result<AgentLaunchPlan, CoreError> {
         let source_session_id = required_string(&params, "sessionId")?;
-        if self
-            .provider_history_repair_reservations
-            .contains(&source_session_id)
-        {
-            return Err(CoreError::AgentForkUnavailable {
-                reason: crate::AgentForkUnavailableReason::RuntimeConflict,
-            });
-        }
         self.ensure_session_not_individually_archived(&source_session_id)?;
         let source = self
             .store
@@ -828,29 +814,6 @@ impl CoreRuntime {
         }
     }
 
-    pub fn preview_quick_action(&mut self, params: Value) -> Result<Value, CoreError> {
-        let mut plan = self.plan_quick_action_launch(params)?;
-        let quick_action = plan
-            .quick_action
-            .as_ref()
-            .expect("quick action plan")
-            .clone();
-        let (observation, mcp) = preview_transport_bindings(&plan);
-        let conversation = termloop_invocation::AgentConversationLaunch::Fresh {
-            resume_ref: plan.resume_ref.as_ref(),
-        };
-        let launch =
-            resolve_quick_action_launch(&plan, &quick_action, conversation, observation, mcp)
-                .map_err(invocation_error)?;
-        let delivered_preview = launch
-            .delivered_prompt()
-            .expect("Quick Action launch has a delivered prompt")
-            .to_owned();
-        let manifest = launch.inspectable_manifest().clone();
-        plan.prepared_launch = Some(launch);
-        self.cache_quick_action_preview(plan, manifest, delivered_preview)
-    }
-
     /// Redeems one improver preview ticket and re-checks everything the ticket
     /// is bound to except its own target selector: the Project, the agent, the
     /// inspected selection, and the exact template. Each improver then adds the
@@ -921,7 +884,8 @@ impl CoreRuntime {
         }))
     }
 
-    pub fn preview_agent_launch(&mut self, params: Value) -> Result<Value, CoreError> {
+    #[cfg(test)]
+    pub(crate) fn preview_agent_launch(&mut self, params: Value) -> Result<Value, CoreError> {
         let plan = self.plan_agent_launch(params)?;
         self.cache_agent_launch_preview(plan)
     }
@@ -1022,64 +986,28 @@ impl CoreRuntime {
         Ok(preview.plan)
     }
 
-    pub fn take_quick_action_launch(
-        &mut self,
+    #[cfg(test)]
+    pub(crate) fn inspect_quick_action(&self, params: Value) -> Result<Value, CoreError> {
+        let plan = self.plan_quick_action_launch(params)?;
+        let (observation, mcp) = preview_transport_bindings(&plan);
+        let conversation = termloop_invocation::AgentConversationLaunch::Fresh {
+            resume_ref: plan.resume_ref.as_ref(),
+        };
+        let launch = resolve_quick_action_launch(
+            &plan,
+            plan.quick_action.as_ref().unwrap(),
+            conversation,
+            observation,
+            mcp,
+        )
+        .map_err(invocation_error)?;
+        Ok(json!({"manifest": launch.inspectable_manifest()}))
+    }
+
+    pub(crate) fn plan_quick_action_launch(
+        &self,
         params: Value,
     ) -> Result<AgentLaunchPlan, CoreError> {
-        let launch_ticket = required_string(&params, "launchTicket")?;
-        let preview = self
-            .preview_tickets
-            .quick_action
-            .consume_once(&launch_ticket)
-            .ok_or_else(|| CoreError::InvalidParams("launchTicket".into()))?;
-        let quick_action = preview
-            .plan
-            .quick_action
-            .as_ref()
-            .ok_or_else(|| CoreError::InvalidParams("launchTicket".into()))?;
-        let prompt = params
-            .get("bindings")
-            .and_then(|bindings| bindings.get("prompt"))
-            .and_then(Value::as_str);
-        let attachments = quick_action_attachments(&params)?;
-        let requested_cwd = launch_directory(&params)?;
-        let matches = params
-            .get("accountId")
-            .and_then(Value::as_str)
-            .is_none_or(|id| {
-                preview
-                    .plan
-                    .account
-                    .as_ref()
-                    .is_some_and(|account| account.account_id == id)
-            })
-            && params.get("projectId").and_then(Value::as_str)
-                == Some(preview.plan.project_id.as_str())
-            && requested_cwd == preview.plan.cwd
-            && params.get("agentId").and_then(Value::as_str)
-                == Some(preview.plan.agent_id.as_str())
-            && params.get("model").and_then(Value::as_str)
-                == Some(quick_action.selection.model.as_str())
-            && params.get("permission").and_then(Value::as_str)
-                == Some(quick_action.selection.permission.as_str())
-            && params.get("reasoning").and_then(Value::as_str)
-                == Some(quick_action.selection.reasoning.as_str())
-            && params.get("templateRef").and_then(Value::as_str)
-                == Some(quick_action.template_ref.as_str())
-            && prompt == Some(quick_action.prompt.as_str())
-            && attachments == quick_action.attachments
-            && jira_task_intake_requested(&params)? == quick_action.jira_task_intake;
-        if !matches {
-            return Err(CoreError::InvalidParams("launchTicket".into()));
-        }
-        Ok(preview.plan)
-    }
-
-    pub fn discard_quick_action_preview(&mut self, launch_ticket: &str) {
-        self.preview_tickets.quick_action.discard(launch_ticket);
-    }
-
-    pub fn plan_quick_action_launch(&self, params: Value) -> Result<AgentLaunchPlan, CoreError> {
         let template_ref = required_string(&params, "templateRef")?;
         let personal_agent = self
             .store
@@ -1511,14 +1439,6 @@ impl CoreRuntime {
         self.revalidate_workflow_launch(plan)?;
         self.revalidate_workflow_creator(plan)?;
         if let Some(source_session_id) = plan.fork_source_session_id.as_deref() {
-            if self
-                .provider_history_repair_reservations
-                .contains(source_session_id)
-            {
-                return Err(CoreError::AgentForkUnavailable {
-                    reason: crate::AgentForkUnavailableReason::RuntimeConflict,
-                });
-            }
             let source = self
                 .store
                 .sessions()
@@ -2526,10 +2446,6 @@ impl TaskWorktreeLaunchPlan {
 
     pub fn project_id(&self) -> &str {
         &self.project_id
-    }
-
-    pub(crate) fn worktree_path(&self) -> &str {
-        &self.cwd
     }
 
     pub fn observe(

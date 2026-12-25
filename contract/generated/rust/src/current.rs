@@ -100,73 +100,67 @@ static CONTRACT_PATTERN_25: std::sync::LazyLock<regex::Regex> = std::sync::LazyL
         .expect("generated contract pattern")
 });
 static CONTRACT_PATTERN_26: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-    regex::Regex::new("^[A-Za-z_][A-Za-z0-9_]*$").expect("generated contract pattern")
-});
-static CONTRACT_PATTERN_27: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[^-\\s][^\\s]*$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_28: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_27: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[^\\s\\x00-\\x1f\\x7f]+$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_29: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_28: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[a-z0-9-]{1,64}$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_30: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_29: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_31: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_30: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[a-z0-9](?:[a-z0-9_-]{0,78}[a-z0-9])?$")
         .expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_32: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_31: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^[a-z](?:[a-z0-9]|-[a-z0-9])*$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_33: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_32: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^https://").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_34: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_33: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^https://(?:github\\.com|dev\\.azure\\.com)/")
         .expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_35: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_34: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?/browse/[A-Z](?:[A-Z0-9]{0,63})-[1-9][0-9]{0,19}$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_36: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_35: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?/browse/[A-Z][A-Z0-9]{0,62}[A-Z0-9]?-[1-9][0-9]{0,19}$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_37: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_36: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?/browse/[A-Z][A-Z0-9]{0,63}-[1-9][0-9]{0,19}$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_38: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_37: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?/browse/[A-Z][A-Z0-9]{0,63}-[1-9][0-9]{0,19}/?$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_39: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_38: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\\.atlassian\\.net$")
         .expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_40: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_39: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\\.atlassian\\.net/browse/[A-Za-z][A-Za-z0-9_]{0,63}-[1-9][0-9]{0,19}$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_41: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_40: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^https://dev\\.azure\\.com/[a-z0-9](?:[a-z0-9-]{0,47}[a-z0-9])?/[^/?#]+/_git/[^/?#]+/pullrequest/[1-9][0-9]*$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_42: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_41: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[1-9][0-9]*$")
         .expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_43: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-    regex::Regex::new("^https?://").expect("generated contract pattern")
-});
-static CONTRACT_PATTERN_44: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_42: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^mcp__[A-Za-z0-9_-]+__[A-Za-z0-9_-]+$").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_45: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_43: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^refs/heads/").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_46: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_44: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^refs/remotes/[^/]+/.+").expect("generated contract pattern")
 });
-static CONTRACT_PATTERN_47: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+static CONTRACT_PATTERN_45: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
     regex::Regex::new("^sha256:[0-9a-f]{64}$").expect("generated contract pattern")
 });
 
@@ -208,53 +202,51 @@ fn contract_pattern_matches(pattern: &str, text: &str) -> bool {
         "^[A-Za-z0-9_-]{43}$" => CONTRACT_PATTERN_23.is_match(text),
         "^[A-Za-z0-9_-]{86}$" => CONTRACT_PATTERN_24.is_match(text),
         "^[A-Za-z][A-Za-z0-9_]{0,63}-[1-9][0-9]{0,19}$" => CONTRACT_PATTERN_25.is_match(text),
-        "^[A-Za-z_][A-Za-z0-9_]*$" => CONTRACT_PATTERN_26.is_match(text),
-        "^[^-\\s][^\\s]*$" => CONTRACT_PATTERN_27.is_match(text),
-        "^[^\\s\\x00-\\x1f\\x7f]+$" => CONTRACT_PATTERN_28.is_match(text),
-        "^[a-z0-9-]{1,64}$" => CONTRACT_PATTERN_29.is_match(text),
-        "^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$" => CONTRACT_PATTERN_30.is_match(text),
-        "^[a-z0-9](?:[a-z0-9_-]{0,78}[a-z0-9])?$" => CONTRACT_PATTERN_31.is_match(text),
-        "^[a-z](?:[a-z0-9]|-[a-z0-9])*$" => CONTRACT_PATTERN_32.is_match(text),
-        "^https://" => CONTRACT_PATTERN_33.is_match(text),
-        "^https://(?:github\\.com|dev\\.azure\\.com)/" => CONTRACT_PATTERN_34.is_match(text),
+        "^[^-\\s][^\\s]*$" => CONTRACT_PATTERN_26.is_match(text),
+        "^[^\\s\\x00-\\x1f\\x7f]+$" => CONTRACT_PATTERN_27.is_match(text),
+        "^[a-z0-9-]{1,64}$" => CONTRACT_PATTERN_28.is_match(text),
+        "^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$" => CONTRACT_PATTERN_29.is_match(text),
+        "^[a-z0-9](?:[a-z0-9_-]{0,78}[a-z0-9])?$" => CONTRACT_PATTERN_30.is_match(text),
+        "^[a-z](?:[a-z0-9]|-[a-z0-9])*$" => CONTRACT_PATTERN_31.is_match(text),
+        "^https://" => CONTRACT_PATTERN_32.is_match(text),
+        "^https://(?:github\\.com|dev\\.azure\\.com)/" => CONTRACT_PATTERN_33.is_match(text),
         "^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?/browse/[A-Z](?:[A-Z0-9]{0,63})-[1-9][0-9]{0,19}$" => {
-            CONTRACT_PATTERN_35.is_match(text)
+            CONTRACT_PATTERN_34.is_match(text)
         }
         "^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?/browse/[A-Z][A-Z0-9]{0,62}[A-Z0-9]?-[1-9][0-9]{0,19}$" => {
-            CONTRACT_PATTERN_36.is_match(text)
+            CONTRACT_PATTERN_35.is_match(text)
         }
         "^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?/browse/[A-Z][A-Z0-9]{0,63}-[1-9][0-9]{0,19}$" => {
-            CONTRACT_PATTERN_37.is_match(text)
+            CONTRACT_PATTERN_36.is_match(text)
         }
         "^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?/browse/[A-Z][A-Z0-9]{0,63}-[1-9][0-9]{0,19}/?$" => {
-            CONTRACT_PATTERN_38.is_match(text)
+            CONTRACT_PATTERN_37.is_match(text)
         }
         "^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\\.atlassian\\.net$" => {
-            CONTRACT_PATTERN_39.is_match(text)
+            CONTRACT_PATTERN_38.is_match(text)
         }
         "^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\\.atlassian\\.net/browse/[A-Za-z][A-Za-z0-9_]{0,63}-[1-9][0-9]{0,19}$" => {
-            CONTRACT_PATTERN_40.is_match(text)
+            CONTRACT_PATTERN_39.is_match(text)
         }
         "^https://dev\\.azure\\.com/[a-z0-9](?:[a-z0-9-]{0,47}[a-z0-9])?/[^/?#]+/_git/[^/?#]+/pullrequest/[1-9][0-9]*$" => {
-            CONTRACT_PATTERN_41.is_match(text)
+            CONTRACT_PATTERN_40.is_match(text)
         }
         "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[1-9][0-9]*$" => {
-            CONTRACT_PATTERN_42.is_match(text)
+            CONTRACT_PATTERN_41.is_match(text)
         }
-        "^https?://" => CONTRACT_PATTERN_43.is_match(text),
-        "^mcp__[A-Za-z0-9_-]+__[A-Za-z0-9_-]+$" => CONTRACT_PATTERN_44.is_match(text),
-        "^refs/heads/" => CONTRACT_PATTERN_45.is_match(text),
-        "^refs/remotes/[^/]+/.+" => CONTRACT_PATTERN_46.is_match(text),
-        "^sha256:[0-9a-f]{64}$" => CONTRACT_PATTERN_47.is_match(text),
+        "^mcp__[A-Za-z0-9_-]+__[A-Za-z0-9_-]+$" => CONTRACT_PATTERN_42.is_match(text),
+        "^refs/heads/" => CONTRACT_PATTERN_43.is_match(text),
+        "^refs/remotes/[^/]+/.+" => CONTRACT_PATTERN_44.is_match(text),
+        "^sha256:[0-9a-f]{64}$" => CONTRACT_PATTERN_45.is_match(text),
         _ => false,
     }
 }
 
 pub const CONTRACT_IDENTITY: &str =
-    "sha256:2c5f734e2b0b32b7bf1f8afe2eaea594d6d758bfc93f07cb55d20efbbe1dab5e";
-pub const CONTRACT_MAJOR: u32 = 8;
+    "sha256:9f2fff89438cbc2b1d516814303b6ce8957d9c919e3a5fdf0665cfc4aadedba7";
+pub const CONTRACT_MAJOR: u32 = 9;
 pub const CONTRACT_REVISION: &str =
-    "sha256:aa748fee375e10b2c0fc8ff0a0ee70c6d7b884e17535ea641a2bb82ae9f174a8";
+    "sha256:403ddebbd8a228c469080124f375a3e18992c8cb978dae5ad0dfcf97b32f977b";
 pub const ACCESS_PROTOCOL_IDENTITY: &str =
     "sha256:9dcd6794425b25e3f7740fda8a5e7607bcb5716962bcf5f234f4d0a8a8933beb";
 pub const METHODS: &[&str] = &[
@@ -295,10 +287,6 @@ pub const METHODS: &[&str] = &[
     "project.runEnvironmentSetUpCancel",
     "project.runEnvironmentRetry",
     "project.agentDockerSet",
-    "project.worktreeSummary",
-    "project.worktreeChangeList",
-    "project.worktreeDiff",
-    "project.worktreePreImage",
     "project.listLocalBranches",
     "project.updateDetails",
     "project.delete",
@@ -309,14 +297,6 @@ pub const METHODS: &[&str] = &[
     "task.abandonArchive",
     "task.restore",
     "task.archivedContext",
-    "task.worktreeChangeList",
-    "task.worktreeDiff",
-    "task.worktreePreImage",
-    "task.branchCommitSummaryList",
-    "task.branchCommitList",
-    "task.branchCommitChangeList",
-    "task.branchCommitDiff",
-    "task.branchCommitPreImage",
     "task.bindBranch",
     "task.provisionWorktree",
     "task.inspectWorktreeRepair",
@@ -341,21 +321,9 @@ pub const METHODS: &[&str] = &[
     "project.launchWorkflow",
     "task.previewWorkflow",
     "task.launchWorkflow",
-    "task.startRun",
-    "task.restartRun",
-    "project.startRun",
-    "project.restartRun",
-    "session.previewAgent",
-    "session.launchAgent",
     "session.forkAgent",
-    "session.repairProviderHistory",
-    "session.conversationRead",
     "session.list",
     "session.terminate",
-    "session.previewResumeAgent",
-    "session.resumeAgent",
-    "session.switchAgentAccount",
-    "session.restartAgent",
     "session.jiraTaskProposalApprove",
     "session.jiraTaskProposalRespond",
     "session.close",
@@ -368,10 +336,6 @@ pub const METHODS: &[&str] = &[
     "steward.configurationGet",
     "steward.configurationSet",
     "steward.configurationDelete",
-    "runConfiguration.list",
-    "runConfiguration.create",
-    "runConfiguration.update",
-    "runConfiguration.delete",
     "workflow.configurationList",
     "workflow.configurationCreate",
     "workflow.configurationUpdate",
@@ -379,7 +343,6 @@ pub const METHODS: &[&str] = &[
     "workflow.executionCancel",
     "configuration.versionList",
     "configuration.versionRestore",
-    "run.runtimeList",
     "routine.configurationList",
     "routine.configurationCreate",
     "routine.configurationUpdate",
@@ -543,9 +506,7 @@ pub const READ_ONLY_METHODS: &[&str] = &[
     "taskSource.candidateList",
     "routine.configurationList",
     "routine.runtimeList",
-    "runConfiguration.list",
     "workflow.configurationList",
-    "run.runtimeList",
     "playbook.get",
     "playbook.runtime",
     "playbookCheck.list",
@@ -4319,70 +4280,6 @@ pub struct ProjectTaskAutomationSetParams {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct ProjectWorktreeSummaryDto {
-    pub project_id: String,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub checked_out_branch: Option<String>,
-    pub change_count: u64,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct ProjectWorktreeChangeListResult {
-    pub project_id: String,
-    pub observation_id: String,
-    pub entries: Vec<TaskWorktreeChangeEntryDto>,
-    pub truncated: bool,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct ProjectWorktreeDiffParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    #[serde(rename = "observationId")]
-    pub observation_id: String,
-    #[serde(rename = "entryId")]
-    pub entry_id: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct ProjectWorktreeDiffResult {
-    pub project_id: String,
-    pub observation_id: String,
-    pub entry_id: String,
-    pub state: TaskWorktreeDiffState,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub patch: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct ProjectWorktreePreImageParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    #[serde(rename = "observationId")]
-    pub observation_id: String,
-    #[serde(rename = "entryId")]
-    pub entry_id: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct ProjectWorktreePreImageResult {
-    pub project_id: String,
-    pub observation_id: String,
-    pub entry_id: String,
-    pub state: TaskWorktreePreImageState,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub revision: Option<TaskWorktreePreImageRevision>,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub content: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
 pub struct LocalBranchDto {
     pub name: String,
     pub exact_ref: String,
@@ -4766,16 +4663,6 @@ pub struct TaskWorktreeHealthDto {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum TaskWorktreeChangeSide {
-    #[serde(rename = "staged")]
-    Staged,
-    #[serde(rename = "unstaged")]
-    Unstaged,
-    #[serde(rename = "untracked")]
-    Untracked,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub enum TaskWorktreeChangeKind {
     #[serde(rename = "modified")]
     Modified,
@@ -4807,318 +4694,6 @@ pub enum TaskWorktreeChangeRenderState {
     Available,
     #[serde(rename = "notShown")]
     NotShown,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct TaskWorktreeChangeEntryDto {
-    pub entry_id: String,
-    pub display_path: String,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub original_display_path: Option<String>,
-    pub path_encoding: TaskWorktreePathEncoding,
-    pub side: TaskWorktreeChangeSide,
-    pub kind: TaskWorktreeChangeKind,
-    pub render_state: TaskWorktreeChangeRenderState,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct TaskWorktreeChangeListParams {
-    #[serde(rename = "taskId")]
-    pub task_id: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum TaskBranchCommitSummaryFreshness {
-    #[serde(rename = "fresh")]
-    Fresh,
-    #[serde(rename = "stale")]
-    Stale,
-    #[serde(rename = "unavailable")]
-    Unavailable,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum TaskBranchCommitSummaryReason {
-    #[serde(rename = "noBranch")]
-    NoBranch,
-    #[serde(rename = "baseRefUnavailable")]
-    BaseRefUnavailable,
-    #[serde(rename = "branchDiverged")]
-    BranchDiverged,
-    #[serde(rename = "ambiguousRemote")]
-    AmbiguousRemote,
-    #[serde(rename = "branchMissing")]
-    BranchMissing,
-    #[serde(rename = "repositoryUnavailable")]
-    RepositoryUnavailable,
-    #[serde(rename = "timeout")]
-    Timeout,
-    #[serde(rename = "outputLimit")]
-    OutputLimit,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct TaskBranchCommitSummaryListParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    #[serde(rename = "taskIds")]
-    pub task_ids: Vec<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct TaskBranchCommitSummaryDto {
-    pub task_id: String,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub count: Option<u64>,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub base_ref: Option<String>,
-    pub not_in_base: TaskBranchNotInBaseSummaryDto,
-    pub freshness: TaskBranchCommitSummaryFreshness,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub reason: Option<TaskBranchCommitSummaryReason>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct TaskBranchNotInBaseSummaryDto {
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub count: Option<u64>,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub base_ref: Option<String>,
-    pub freshness: TaskBranchCommitSummaryFreshness,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub reason: Option<TaskBranchCommitSummaryReason>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct TaskBranchCommitListParams {
-    #[serde(rename = "taskId")]
-    pub task_id: String,
-    #[serde(rename = "branchId", skip_serializing_if = "Option::is_none")]
-    pub branch_id: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum TaskBranchCommitSubjectEncoding {
-    #[serde(rename = "utf8")]
-    Utf8,
-    #[serde(rename = "lossy")]
-    Lossy,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct TaskBranchCommitDto {
-    pub commit_id: String,
-    pub branch_id: String,
-    pub branch_name: String,
-    pub short_oid: String,
-    pub subject: String,
-    pub subject_encoding: TaskBranchCommitSubjectEncoding,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub authored_at_epoch_ms: Option<u64>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct TaskBranchCommitListResult {
-    pub task_id: String,
-    pub observation_id: String,
-    pub branch_id: String,
-    pub branch_name: String,
-    pub branch_role: TaskBranchMembershipRole,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub held_by_task_id: Option<String>,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub base_ref: Option<String>,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub base_oid: Option<String>,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub base_evidence: Option<TaskBranchBaseEvidence>,
-    pub commits: Vec<TaskBranchCommitDto>,
-    pub truncated: bool,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct TaskBranchCommitChangeListParams {
-    #[serde(rename = "taskId")]
-    pub task_id: String,
-    #[serde(rename = "observationId")]
-    pub observation_id: String,
-    #[serde(rename = "commitId")]
-    pub commit_id: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct TaskBranchCommitChangeEntryDto {
-    pub entry_id: String,
-    pub display_path: String,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub original_display_path: Option<String>,
-    pub path_encoding: TaskWorktreePathEncoding,
-    pub kind: TaskWorktreeChangeKind,
-    pub render_state: TaskWorktreeChangeRenderState,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct TaskBranchCommitChangeListResult {
-    pub task_id: String,
-    pub observation_id: String,
-    pub commit_id: String,
-    pub state: TaskWorktreeChangeRenderState,
-    pub entries: Vec<TaskBranchCommitChangeEntryDto>,
-    pub truncated: bool,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct TaskBranchCommitDiffParams {
-    #[serde(rename = "taskId")]
-    pub task_id: String,
-    #[serde(rename = "observationId")]
-    pub observation_id: String,
-    #[serde(rename = "commitId")]
-    pub commit_id: String,
-    #[serde(rename = "entryId")]
-    pub entry_id: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct TaskBranchCommitDiffResult {
-    pub task_id: String,
-    pub observation_id: String,
-    pub commit_id: String,
-    pub entry_id: String,
-    pub state: TaskWorktreeDiffState,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub patch: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct TaskBranchCommitPreImageParams {
-    #[serde(rename = "taskId")]
-    pub task_id: String,
-    #[serde(rename = "observationId")]
-    pub observation_id: String,
-    #[serde(rename = "commitId")]
-    pub commit_id: String,
-    #[serde(rename = "entryId")]
-    pub entry_id: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct TaskBranchCommitPreImageResult {
-    pub task_id: String,
-    pub observation_id: String,
-    pub commit_id: String,
-    pub entry_id: String,
-    pub state: TaskWorktreePreImageState,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub content: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct TaskWorktreeChangeListResult {
-    pub task_id: String,
-    pub observation_id: String,
-    pub worktree_generation: u64,
-    pub entries: Vec<TaskWorktreeChangeEntryDto>,
-    pub truncated: bool,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct TaskWorktreeDiffParams {
-    #[serde(rename = "taskId")]
-    pub task_id: String,
-    #[serde(rename = "observationId")]
-    pub observation_id: String,
-    #[serde(rename = "entryId")]
-    pub entry_id: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum TaskWorktreeDiffState {
-    #[serde(rename = "patch")]
-    Patch,
-    #[serde(rename = "binary")]
-    Binary,
-    #[serde(rename = "notShown")]
-    NotShown,
-    #[serde(rename = "truncated")]
-    Truncated,
-    #[serde(rename = "nonUtf8")]
-    NonUtf8,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct TaskWorktreeDiffResult {
-    pub task_id: String,
-    pub observation_id: String,
-    pub entry_id: String,
-    pub state: TaskWorktreeDiffState,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub patch: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct TaskWorktreePreImageParams {
-    #[serde(rename = "taskId")]
-    pub task_id: String,
-    #[serde(rename = "observationId")]
-    pub observation_id: String,
-    #[serde(rename = "entryId")]
-    pub entry_id: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum TaskWorktreePreImageState {
-    #[serde(rename = "content")]
-    Content,
-    #[serde(rename = "absent")]
-    Absent,
-    #[serde(rename = "binary")]
-    Binary,
-    #[serde(rename = "notShown")]
-    NotShown,
-    #[serde(rename = "truncated")]
-    Truncated,
-    #[serde(rename = "nonUtf8")]
-    NonUtf8,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum TaskWorktreePreImageRevision {
-    #[serde(rename = "index")]
-    Index,
-    #[serde(rename = "head")]
-    Head,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct TaskWorktreePreImageResult {
-    pub task_id: String,
-    pub observation_id: String,
-    pub entry_id: String,
-    pub state: TaskWorktreePreImageState,
-    pub revision: TaskWorktreePreImageRevision,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub content: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -6287,36 +5862,6 @@ pub struct TaskDeleteResult {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct SessionLaunchAgentParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    pub cwd: String,
-    #[serde(rename = "agentId")]
-    pub agent_id: String,
-    #[serde(rename = "launchTicket")]
-    pub launch_ticket: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionPreviewAgentParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    pub cwd: String,
-    #[serde(rename = "agentId")]
-    pub agent_id: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub model: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub permission: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub reasoning: Option<String>,
-    #[serde(rename = "accountId", skip_serializing_if = "Option::is_none")]
-    pub account_id: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
 pub struct SessionForkAgentParams {
     #[serde(rename = "sessionId")]
     pub session_id: String,
@@ -6324,60 +5869,6 @@ pub struct SessionForkAgentParams {
     pub task_id: Option<String>,
     #[serde(rename = "kickoffMessage", skip_serializing_if = "Option::is_none")]
     pub kickoff_message: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionRepairProviderHistoryParams {
-    #[serde(rename = "sessionId")]
-    pub session_id: String,
-    #[serde(rename = "acknowledgeHistoryRewrite")]
-    pub acknowledge_history_rewrite: bool,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionConversationReadParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    #[serde(rename = "sessionId")]
-    pub session_id: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub before: Option<u64>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionConversationMessageDto {
-    pub role: SessionHistoryPreviewRole,
-    pub text: String,
-    pub truncated: bool,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionConversationReadResult {
-    pub status: SessionHistoryPreviewStatus,
-    pub messages: Vec<SessionConversationMessageDto>,
-    #[serde(deserialize_with = "deserialize_required_nullable")]
-    pub next_before: Option<u64>,
-    pub incomplete: bool,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum SessionHistoryPreviewStatus {
-    #[serde(rename = "available")]
-    Available,
-    #[serde(rename = "unavailable")]
-    Unavailable,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum SessionHistoryPreviewRole {
-    #[serde(rename = "user")]
-    User,
-    #[serde(rename = "assistant")]
-    Assistant,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -6506,29 +5997,6 @@ pub struct SessionTerminateParams {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct SessionResumeAgentParams {
-    #[serde(rename = "sessionId")]
-    pub session_id: String,
-    #[serde(rename = "launchTicket")]
-    pub launch_ticket: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionRestartAgentParams {
-    #[serde(rename = "sessionId")]
-    pub session_id: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionPreviewResumeAgentParams {
-    #[serde(rename = "sessionId")]
-    pub session_id: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
 pub struct JiraTaskProposalDto {
     pub proposal_id: String,
     pub project_key: String,
@@ -6617,28 +6085,6 @@ pub struct SessionTerminateResult {
     pub session_id: String,
     #[serde(rename = "lifecycleState")]
     pub lifecycle_state: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum SessionRepairProviderHistoryOutcome {
-    #[serde(rename = "repaired")]
-    Repaired,
-    #[serde(rename = "alreadyHealthy")]
-    AlreadyHealthy,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SessionRepairProviderHistoryResult {
-    #[serde(rename = "sessionId")]
-    pub session_id: String,
-    pub outcome: SessionRepairProviderHistoryOutcome,
-    #[serde(rename = "repairedRecords")]
-    pub repaired_records: u64,
-    #[serde(rename = "duplicateBoundaries")]
-    pub duplicate_boundaries: u64,
-    #[serde(rename = "backupCreated")]
-    pub backup_created: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -7048,12 +6494,6 @@ pub enum ProtocolErrorDetails {
     ProjectDeleteBlocked { blocker: ProjectDeleteBlocker },
     #[serde(rename = "agentForkUnavailable")]
     AgentForkUnavailable { reason: AgentForkUnavailableReason },
-    #[serde(rename = "providerHistoryRepairUnavailable")]
-    ProviderHistoryRepairUnavailable {
-        #[serde(rename = "sessionId")]
-        session_id: String,
-        reason: ProviderHistoryRepairUnavailableReason,
-    },
 }
 
 #[derive(Clone, Serialize, Deserialize, PartialEq)]
@@ -7305,28 +6745,6 @@ pub enum AgentForkUnavailableReason {
     StartupExited,
     #[serde(rename = "startupTimedOut")]
     StartupTimedOut,
-    #[serde(rename = "runtimeConflict")]
-    RuntimeConflict,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum ProviderHistoryRepairUnavailableReason {
-    #[serde(rename = "sessionRunning")]
-    SessionRunning,
-    #[serde(rename = "providerUnsupported")]
-    ProviderUnsupported,
-    #[serde(rename = "resumeRefMissing")]
-    ResumeRefMissing,
-    #[serde(rename = "historyUnavailable")]
-    HistoryUnavailable,
-    #[serde(rename = "damageUnrecognized")]
-    DamageUnrecognized,
-    #[serde(rename = "mutationFailed")]
-    MutationFailed,
-    #[serde(rename = "verificationFailed")]
-    VerificationFailed,
-    #[serde(rename = "recoveryAttention")]
-    RecoveryAttention,
     #[serde(rename = "runtimeConflict")]
     RuntimeConflict,
 }
@@ -8726,157 +8144,6 @@ pub struct WorkflowExecutionCancelResult {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum RunConfigurationKind {
-    #[serde(rename = "devServer")]
-    DevServer,
-    #[serde(rename = "build")]
-    Build,
-    #[serde(rename = "testRunner")]
-    TestRunner,
-    #[serde(rename = "typecheck")]
-    Typecheck,
-    #[serde(rename = "storybook")]
-    Storybook,
-    #[serde(rename = "custom")]
-    Custom,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub enum RunSetupPolicy {
-    #[serde(rename = "oncePerWorktree")]
-    OncePerWorktree,
-    #[serde(rename = "always")]
-    Always,
-    #[serde(rename = "never")]
-    Never,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct RunConfigurationEnvVarDto {
-    pub name: String,
-    pub value: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct RunConfigurationDto {
-    pub id: String,
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    pub name: String,
-    pub kind: RunConfigurationKind,
-    pub command: String,
-    #[serde(rename = "workingDirectory")]
-    pub working_directory: String,
-    pub env: Vec<RunConfigurationEnvVarDto>,
-    #[serde(
-        rename = "setupCommand",
-        deserialize_with = "deserialize_required_nullable"
-    )]
-    pub setup_command: Option<String>,
-    #[serde(rename = "setupPolicy")]
-    pub setup_policy: RunSetupPolicy,
-    #[serde(rename = "urlAutoDetect")]
-    pub url_auto_detect: bool,
-    #[serde(rename = "fallbackUrls")]
-    pub fallback_urls: Vec<String>,
-    #[serde(rename = "autoOpenFirstUrl")]
-    pub auto_open_first_url: bool,
-    pub generation: u64,
-    #[serde(rename = "updatedAtEpochMs")]
-    pub updated_at_epoch_ms: u64,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct RunConfigurationListParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct RunConfigurationListResult {
-    pub configurations: Vec<RunConfigurationDto>,
-    #[serde(rename = "stateRevision")]
-    pub state_revision: u64,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct RunConfigurationCreateParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    pub name: String,
-    pub kind: RunConfigurationKind,
-    pub command: String,
-    #[serde(rename = "workingDirectory")]
-    pub working_directory: String,
-    pub env: Vec<RunConfigurationEnvVarDto>,
-    #[serde(
-        rename = "setupCommand",
-        deserialize_with = "deserialize_required_nullable"
-    )]
-    pub setup_command: Option<String>,
-    #[serde(rename = "setupPolicy")]
-    pub setup_policy: RunSetupPolicy,
-    #[serde(rename = "urlAutoDetect")]
-    pub url_auto_detect: bool,
-    #[serde(rename = "fallbackUrls")]
-    pub fallback_urls: Vec<String>,
-    #[serde(rename = "autoOpenFirstUrl")]
-    pub auto_open_first_url: bool,
-    #[serde(rename = "expectedRevision")]
-    pub expected_revision: u64,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct RunConfigurationUpdateParams {
-    #[serde(rename = "configurationId")]
-    pub configuration_id: String,
-    pub name: String,
-    pub kind: RunConfigurationKind,
-    pub command: String,
-    #[serde(rename = "workingDirectory")]
-    pub working_directory: String,
-    pub env: Vec<RunConfigurationEnvVarDto>,
-    #[serde(
-        rename = "setupCommand",
-        deserialize_with = "deserialize_required_nullable"
-    )]
-    pub setup_command: Option<String>,
-    #[serde(rename = "setupPolicy")]
-    pub setup_policy: RunSetupPolicy,
-    #[serde(rename = "urlAutoDetect")]
-    pub url_auto_detect: bool,
-    #[serde(rename = "fallbackUrls")]
-    pub fallback_urls: Vec<String>,
-    #[serde(rename = "autoOpenFirstUrl")]
-    pub auto_open_first_url: bool,
-    #[serde(rename = "expectedRevision")]
-    pub expected_revision: u64,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct RunConfigurationMutationResult {
-    pub configuration: RunConfigurationDto,
-    #[serde(rename = "stateRevision")]
-    pub state_revision: u64,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct RunConfigurationDeleteParams {
-    #[serde(rename = "configurationId")]
-    pub configuration_id: String,
-    #[serde(rename = "expectedRevision")]
-    pub expected_revision: u64,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub enum VersionedConfigurationKind {
     #[serde(rename = "stewardInstructions")]
     StewardInstructions,
@@ -8993,92 +8260,6 @@ pub enum AssistantPromptSurface {
     RoutineBuilder,
     #[serde(rename = "playbook")]
     Playbook,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct RunConfigurationDeleteResult {
-    #[serde(rename = "configurationId")]
-    pub configuration_id: String,
-    pub deleted: bool,
-    #[serde(rename = "stateRevision")]
-    pub state_revision: u64,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct TaskStartRunParams {
-    #[serde(rename = "taskId")]
-    pub task_id: String,
-    #[serde(rename = "configurationId")]
-    pub configuration_id: String,
-    #[serde(rename = "forceSetup")]
-    pub force_setup: bool,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct TaskRestartRunParams {
-    #[serde(rename = "taskId")]
-    pub task_id: String,
-    #[serde(rename = "configurationId")]
-    pub configuration_id: String,
-    #[serde(rename = "forceSetup")]
-    pub force_setup: bool,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct ProjectStartRunParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    #[serde(rename = "configurationId")]
-    pub configuration_id: String,
-    #[serde(rename = "forceSetup")]
-    pub force_setup: bool,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct ProjectRestartRunParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-    #[serde(rename = "configurationId")]
-    pub configuration_id: String,
-    #[serde(rename = "forceSetup")]
-    pub force_setup: bool,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct RunRuntimeListParams {
-    #[serde(rename = "projectId")]
-    pub project_id: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct RunRuntimeEntryDto {
-    #[serde(rename = "sessionId")]
-    pub session_id: String,
-    #[serde(rename = "taskId", deserialize_with = "deserialize_required_nullable")]
-    pub task_id: Option<String>,
-    #[serde(rename = "configurationId")]
-    pub configuration_id: String,
-    pub urls: Vec<String>,
-    #[serde(
-        rename = "exitCode",
-        deserialize_with = "deserialize_required_nullable"
-    )]
-    pub exit_code: Option<u64>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct RunRuntimeListResult {
-    pub runs: Vec<RunRuntimeEntryDto>,
-    #[serde(rename = "stateRevision")]
-    pub state_revision: u64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -12435,15 +11616,6 @@ pub struct AgentAccountUsageListResult {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct SessionSwitchAgentAccountParams {
-    #[serde(rename = "sessionId")]
-    pub session_id: String,
-    #[serde(rename = "accountId")]
-    pub account_id: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
 pub struct AgentAccountSetDefaultParams {
     #[serde(rename = "agentId")]
     pub agent_id: AgentConnectionProvider,
@@ -14689,9 +13861,6 @@ pub type ProjectRunEnvironmentDetectParams = ProjectIdParams;
 pub type ProjectRunEnvironmentSetUpCancelParams = ProjectIdParams;
 pub type ProjectRunEnvironmentSetUpCancelResult = ProjectRunEnvironmentSetUpResult;
 pub type ProjectRunEnvironmentRetryResult = ProjectEnvironmentAutomationAnswer;
-pub type ProjectWorktreeSummaryParams = ProjectIdParams;
-pub type ProjectWorktreeSummaryResult = ProjectWorktreeSummaryDto;
-pub type ProjectWorktreeChangeListParams = ProjectIdParams;
 pub type ProjectListLocalBranchesParams = ProjectIdParams;
 pub type ProjectListLocalBranchesResult = ProjectLocalBranchListResult;
 pub type ProjectUpdateDetailsResult = ProjectDto;
@@ -14707,7 +13876,6 @@ pub type TaskRestoreParams = TaskIdParams;
 pub type TaskRestoreResult = TaskRestoreResultDto;
 pub type TaskArchivedContextParams = TaskIdParams;
 pub type TaskArchivedContextResult = TaskArchivedContextDto;
-pub type TaskBranchCommitSummaryListResult = Vec<TaskBranchCommitSummaryDto>;
 pub type TaskBindBranchResult = TaskDto;
 pub type TaskInspectWorktreeRepairResult = TaskWorktreeRepairPreviewDto;
 pub type TaskInspectWorktreeCleanupResult = TaskWorktreeCleanupPreviewDto;
@@ -14732,19 +13900,9 @@ pub type ProjectPreviewWorkflowResult = AgentLaunchPreviewResult;
 pub type ProjectLaunchWorkflowResult = SessionDto;
 pub type TaskPreviewWorkflowResult = AgentLaunchPreviewResult;
 pub type TaskLaunchWorkflowResult = SessionDto;
-pub type TaskStartRunResult = SessionDto;
-pub type TaskRestartRunResult = SessionDto;
-pub type ProjectStartRunResult = SessionDto;
-pub type ProjectRestartRunResult = SessionDto;
-pub type SessionPreviewAgentResult = AgentLaunchPreviewResult;
-pub type SessionLaunchAgentResult = SessionDto;
 pub type SessionForkAgentResult = SessionDto;
 pub type SessionListParams = EmptyParams;
 pub type SessionListResult = Vec<SessionDto>;
-pub type SessionPreviewResumeAgentResult = AgentLaunchPreviewResult;
-pub type SessionResumeAgentResult = SessionDto;
-pub type SessionSwitchAgentAccountResult = SessionDto;
-pub type SessionRestartAgentResult = SessionDto;
 pub type AgentCapabilityListParams = EmptyParams;
 pub type AgentCapabilityListResult = Vec<AgentCapabilityDto>;
 pub type AgentProfileListParams = EmptyParams;
@@ -14752,8 +13910,6 @@ pub type AgentProfileListResult = Vec<AgentProfileDto>;
 pub type AgentStatusListParams = EmptyParams;
 pub type AgentStatusListResult = Vec<AgentStatusDto>;
 pub type StewardConfigurationGetParams = ProjectIdParams;
-pub type RunConfigurationCreateResult = RunConfigurationMutationResult;
-pub type RunConfigurationUpdateResult = RunConfigurationMutationResult;
 pub type WorkflowConfigurationCreateResult = WorkflowConfigurationMutationResult;
 pub type WorkflowConfigurationUpdateResult = WorkflowConfigurationMutationResult;
 pub type ConfigurationVersionRestoreResult = ConfigurationVersionMutationResult;
@@ -14930,10 +14086,6 @@ fn validate_method(value: &Value) -> bool {
             "project.runEnvironmentSetUpCancel",
             "project.runEnvironmentRetry",
             "project.agentDockerSet",
-            "project.worktreeSummary",
-            "project.worktreeChangeList",
-            "project.worktreeDiff",
-            "project.worktreePreImage",
             "project.listLocalBranches",
             "project.updateDetails",
             "project.delete",
@@ -14944,14 +14096,6 @@ fn validate_method(value: &Value) -> bool {
             "task.abandonArchive",
             "task.restore",
             "task.archivedContext",
-            "task.worktreeChangeList",
-            "task.worktreeDiff",
-            "task.worktreePreImage",
-            "task.branchCommitSummaryList",
-            "task.branchCommitList",
-            "task.branchCommitChangeList",
-            "task.branchCommitDiff",
-            "task.branchCommitPreImage",
             "task.bindBranch",
             "task.provisionWorktree",
             "task.inspectWorktreeRepair",
@@ -14976,21 +14120,9 @@ fn validate_method(value: &Value) -> bool {
             "project.launchWorkflow",
             "task.previewWorkflow",
             "task.launchWorkflow",
-            "task.startRun",
-            "task.restartRun",
-            "project.startRun",
-            "project.restartRun",
-            "session.previewAgent",
-            "session.launchAgent",
             "session.forkAgent",
-            "session.repairProviderHistory",
-            "session.conversationRead",
             "session.list",
             "session.terminate",
-            "session.previewResumeAgent",
-            "session.resumeAgent",
-            "session.switchAgentAccount",
-            "session.restartAgent",
             "session.jiraTaskProposalApprove",
             "session.jiraTaskProposalRespond",
             "session.close",
@@ -15003,10 +14135,6 @@ fn validate_method(value: &Value) -> bool {
             "steward.configurationGet",
             "steward.configurationSet",
             "steward.configurationDelete",
-            "runConfiguration.list",
-            "runConfiguration.create",
-            "runConfiguration.update",
-            "runConfiguration.delete",
             "workflow.configurationList",
             "workflow.configurationCreate",
             "workflow.configurationUpdate",
@@ -15014,7 +14142,6 @@ fn validate_method(value: &Value) -> bool {
             "workflow.executionCancel",
             "configuration.versionList",
             "configuration.versionRestore",
-            "run.runtimeList",
             "routine.configurationList",
             "routine.configurationCreate",
             "routine.configurationUpdate",
@@ -24156,227 +23283,6 @@ fn validate_project_task_automation_set_params(value: &Value) -> bool {
     clippy::len_zero,
     clippy::redundant_closure
 )]
-fn validate_project_worktree_summary_dto(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("project_id")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("checked_out_branch").is_some_and(|field| {
-                (field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 1024)
-                    || field.is_null())
-            })
-            && object.get("change_count").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                        && (number
-                            .as_u64()
-                            .is_some_and(|number| number <= 9007199254740991_u64))
-                })
-            })
-            && object.keys().all(|key| {
-                ["project_id", "checked_out_branch", "change_count"].contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_project_worktree_change_list_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("project_id")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("observation_id").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.get("entries").is_some_and(|field| {
-                field.as_array().is_some_and(|items| {
-                    items.len() <= 512
-                        && items
-                            .iter()
-                            .all(|item| validate_task_worktree_change_entry_dto(item))
-                })
-            })
-            && object
-                .get("truncated")
-                .is_some_and(|field| field.is_boolean())
-            && object.keys().all(|key| {
-                ["project_id", "observation_id", "entries", "truncated"].contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_project_worktree_diff_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("projectId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("observationId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.get("entryId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object
-                .keys()
-                .all(|key| ["projectId", "observationId", "entryId"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_project_worktree_diff_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("project_id")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("observation_id").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.get("entry_id").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object
-                .get("state")
-                .is_some_and(|field| validate_task_worktree_diff_state(field))
-            && object.get("patch").is_some_and(|field| {
-                (field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() <= 262144)
-                    || field.is_null())
-            })
-            && object.keys().all(|key| {
-                ["project_id", "observation_id", "entry_id", "state", "patch"]
-                    .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_project_worktree_pre_image_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("projectId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("observationId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.get("entryId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object
-                .keys()
-                .all(|key| ["projectId", "observationId", "entryId"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_project_worktree_pre_image_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("project_id")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("observation_id").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.get("entry_id").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object
-                .get("state")
-                .is_some_and(|field| validate_task_worktree_pre_image_state(field))
-            && object.get("revision").is_some_and(|field| {
-                (validate_task_worktree_pre_image_revision(field) || field.is_null())
-            })
-            && object.get("content").is_some_and(|field| {
-                (field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() <= 1048576)
-                    || field.is_null())
-            })
-            && object.keys().all(|key| {
-                [
-                    "project_id",
-                    "observation_id",
-                    "entry_id",
-                    "state",
-                    "revision",
-                    "content",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
 fn validate_local_branch_dto(value: &Value) -> bool {
     value.as_object().is_some_and(|object| {
         object.get("name").is_some_and(|field| {
@@ -25058,21 +23964,6 @@ fn validate_task_worktree_health_dto(value: &Value) -> bool {
     clippy::len_zero,
     clippy::redundant_closure
 )]
-fn validate_task_worktree_change_side(value: &Value) -> bool {
-    value
-        .as_str()
-        .is_some_and(|text| ["staged", "unstaged", "untracked"].contains(&text))
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
 fn validate_task_worktree_change_kind(value: &Value) -> bool {
     value.as_str().is_some_and(|text| {
         [
@@ -25116,964 +24007,6 @@ fn validate_task_worktree_change_render_state(value: &Value) -> bool {
     value
         .as_str()
         .is_some_and(|text| ["available", "notShown"].contains(&text))
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_worktree_change_entry_dto(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("entry_id").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-        }) && object.get("display_path").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 4096)
-        }) && object.get("original_display_path").is_some_and(|field| {
-            (field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 4096)
-                || field.is_null())
-        }) && object
-            .get("path_encoding")
-            .is_some_and(|field| validate_task_worktree_path_encoding(field))
-            && object
-                .get("side")
-                .is_some_and(|field| validate_task_worktree_change_side(field))
-            && object
-                .get("kind")
-                .is_some_and(|field| validate_task_worktree_change_kind(field))
-            && object
-                .get("render_state")
-                .is_some_and(|field| validate_task_worktree_change_render_state(field))
-            && object.keys().all(|key| {
-                [
-                    "entry_id",
-                    "display_path",
-                    "original_display_path",
-                    "path_encoding",
-                    "side",
-                    "kind",
-                    "render_state",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_worktree_change_list_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("taskId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.keys().all(|key| ["taskId"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_branch_commit_summary_freshness(value: &Value) -> bool {
-    value
-        .as_str()
-        .is_some_and(|text| ["fresh", "stale", "unavailable"].contains(&text))
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_branch_commit_summary_reason(value: &Value) -> bool {
-    value.as_str().is_some_and(|text| {
-        [
-            "noBranch",
-            "baseRefUnavailable",
-            "branchDiverged",
-            "ambiguousRemote",
-            "branchMissing",
-            "repositoryUnavailable",
-            "timeout",
-            "outputLimit",
-        ]
-        .contains(&text)
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_branch_commit_summary_list_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("projectId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("taskIds").is_some_and(|field| {
-                field.as_array().is_some_and(|items| {
-                    items.len() >= 1
-                        && items.len() <= 40
-                        && json_array_unique(items)
-                        && items
-                            .iter()
-                            .all(|item| item.as_str().is_some_and(|text| text.chars().count() >= 1))
-                })
-            })
-            && object
-                .keys()
-                .all(|key| ["projectId", "taskIds"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_branch_commit_summary_dto(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("task_id")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("count").is_some_and(|field| {
-                (field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                        && (number
-                            .as_u64()
-                            .is_some_and(|number| number <= 9007199254740991_u64))
-                }) || field.is_null())
-            })
-            && object.get("base_ref").is_some_and(|field| {
-                (field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 1024)
-                    || field.is_null())
-            })
-            && object
-                .get("not_in_base")
-                .is_some_and(|field| validate_task_branch_not_in_base_summary_dto(field))
-            && object
-                .get("freshness")
-                .is_some_and(|field| validate_task_branch_commit_summary_freshness(field))
-            && object.get("reason").is_some_and(|field| {
-                (validate_task_branch_commit_summary_reason(field) || field.is_null())
-            })
-            && object.keys().all(|key| {
-                [
-                    "task_id",
-                    "count",
-                    "base_ref",
-                    "not_in_base",
-                    "freshness",
-                    "reason",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_branch_not_in_base_summary_dto(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("count").is_some_and(|field| {
-            (field.as_number().is_some_and(|number| {
-                (number.as_i64().is_some() || number.as_u64().is_some())
-                    && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                    && (number
-                        .as_u64()
-                        .is_some_and(|number| number <= 9007199254740991_u64))
-            }) || field.is_null())
-        }) && object.get("base_ref").is_some_and(|field| {
-            (field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 1024)
-                || field.is_null())
-        }) && object
-            .get("freshness")
-            .is_some_and(|field| validate_task_branch_commit_summary_freshness(field))
-            && object.get("reason").is_some_and(|field| {
-                (validate_task_branch_commit_summary_reason(field) || field.is_null())
-            })
-            && object
-                .keys()
-                .all(|key| ["count", "base_ref", "freshness", "reason"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_branch_commit_list_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("taskId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("branchId").is_none_or(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object
-                .keys()
-                .all(|key| ["taskId", "branchId"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_branch_commit_subject_encoding(value: &Value) -> bool {
-    value
-        .as_str()
-        .is_some_and(|text| ["utf8", "lossy"].contains(&text))
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_branch_commit_dto(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("commit_id").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-        }) && object.get("branch_id").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-        }) && object.get("branch_name").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 1024)
-        }) && object.get("short_oid").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 7 && text.chars().count() <= 16)
-        }) && object.get("subject").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() <= 512)
-        }) && object
-            .get("subject_encoding")
-            .is_some_and(|field| validate_task_branch_commit_subject_encoding(field))
-            && object.get("authored_at_epoch_ms").is_some_and(|field| {
-                (field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                        && (number
-                            .as_u64()
-                            .is_some_and(|number| number <= 9007199254740991_u64))
-                }) || field.is_null())
-            })
-            && object.keys().all(|key| {
-                [
-                    "commit_id",
-                    "branch_id",
-                    "branch_name",
-                    "short_oid",
-                    "subject",
-                    "subject_encoding",
-                    "authored_at_epoch_ms",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_branch_commit_list_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("task_id")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("observation_id").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.get("branch_id").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.get("branch_name").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 1024)
-            })
-            && object
-                .get("branch_role")
-                .is_some_and(|field| validate_task_branch_membership_role(field))
-            && object.get("held_by_task_id").is_some_and(|field| {
-                (field.as_str().is_some_and(|text| text.chars().count() >= 1) || field.is_null())
-            })
-            && object.get("base_ref").is_some_and(|field| {
-                (field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 1024)
-                    || field.is_null())
-            })
-            && object.get("base_oid").is_some_and(|field| {
-                (field.as_str().is_some_and(|text| {
-                    contract_pattern_matches("^(?:[0-9a-f]{40}|[0-9a-f]{64})$", text)
-                }) || field.is_null())
-            })
-            && object
-                .get("base_evidence")
-                .is_some_and(|field| (validate_task_branch_base_evidence(field) || field.is_null()))
-            && object.get("commits").is_some_and(|field| {
-                field.as_array().is_some_and(|items| {
-                    items.len() <= 50
-                        && items
-                            .iter()
-                            .all(|item| validate_task_branch_commit_dto(item))
-                })
-            })
-            && object
-                .get("truncated")
-                .is_some_and(|field| field.is_boolean())
-            && object.keys().all(|key| {
-                [
-                    "task_id",
-                    "observation_id",
-                    "branch_id",
-                    "branch_name",
-                    "branch_role",
-                    "held_by_task_id",
-                    "base_ref",
-                    "base_oid",
-                    "base_evidence",
-                    "commits",
-                    "truncated",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_branch_commit_change_list_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("taskId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("observationId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.get("commitId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object
-                .keys()
-                .all(|key| ["taskId", "observationId", "commitId"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_branch_commit_change_entry_dto(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("entry_id").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-        }) && object.get("display_path").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 4096)
-        }) && object.get("original_display_path").is_some_and(|field| {
-            (field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 4096)
-                || field.is_null())
-        }) && object
-            .get("path_encoding")
-            .is_some_and(|field| validate_task_worktree_path_encoding(field))
-            && object
-                .get("kind")
-                .is_some_and(|field| validate_task_worktree_change_kind(field))
-            && object
-                .get("render_state")
-                .is_some_and(|field| validate_task_worktree_change_render_state(field))
-            && object.keys().all(|key| {
-                [
-                    "entry_id",
-                    "display_path",
-                    "original_display_path",
-                    "path_encoding",
-                    "kind",
-                    "render_state",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_branch_commit_change_list_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("task_id")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("observation_id").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.get("commit_id").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object
-                .get("state")
-                .is_some_and(|field| validate_task_worktree_change_render_state(field))
-            && object.get("entries").is_some_and(|field| {
-                field.as_array().is_some_and(|items| {
-                    items.len() <= 512
-                        && items
-                            .iter()
-                            .all(|item| validate_task_branch_commit_change_entry_dto(item))
-                })
-            })
-            && object
-                .get("truncated")
-                .is_some_and(|field| field.is_boolean())
-            && object.keys().all(|key| {
-                [
-                    "task_id",
-                    "observation_id",
-                    "commit_id",
-                    "state",
-                    "entries",
-                    "truncated",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_branch_commit_diff_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("taskId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("observationId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.get("commitId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.get("entryId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.keys().all(|key| {
-                ["taskId", "observationId", "commitId", "entryId"].contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_branch_commit_diff_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("task_id")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("observation_id").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.get("commit_id").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.get("entry_id").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object
-                .get("state")
-                .is_some_and(|field| validate_task_worktree_diff_state(field))
-            && object.get("patch").is_some_and(|field| {
-                (field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() <= 262144)
-                    || field.is_null())
-            })
-            && object.keys().all(|key| {
-                [
-                    "task_id",
-                    "observation_id",
-                    "commit_id",
-                    "entry_id",
-                    "state",
-                    "patch",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_branch_commit_pre_image_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("taskId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("observationId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.get("commitId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.get("entryId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.keys().all(|key| {
-                ["taskId", "observationId", "commitId", "entryId"].contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_branch_commit_pre_image_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("task_id")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("observation_id").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.get("commit_id").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.get("entry_id").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object
-                .get("state")
-                .is_some_and(|field| validate_task_worktree_pre_image_state(field))
-            && object.get("content").is_some_and(|field| {
-                (field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() <= 1048576)
-                    || field.is_null())
-            })
-            && object.keys().all(|key| {
-                [
-                    "task_id",
-                    "observation_id",
-                    "commit_id",
-                    "entry_id",
-                    "state",
-                    "content",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_worktree_change_list_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("task_id")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("observation_id").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.get("worktree_generation").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                })
-            })
-            && object.get("entries").is_some_and(|field| {
-                field.as_array().is_some_and(|items| {
-                    items.len() <= 512
-                        && items
-                            .iter()
-                            .all(|item| validate_task_worktree_change_entry_dto(item))
-                })
-            })
-            && object
-                .get("truncated")
-                .is_some_and(|field| field.is_boolean())
-            && object.keys().all(|key| {
-                [
-                    "task_id",
-                    "observation_id",
-                    "worktree_generation",
-                    "entries",
-                    "truncated",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_worktree_diff_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("taskId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("observationId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.get("entryId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object
-                .keys()
-                .all(|key| ["taskId", "observationId", "entryId"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_worktree_diff_state(value: &Value) -> bool {
-    value
-        .as_str()
-        .is_some_and(|text| ["patch", "binary", "notShown", "truncated", "nonUtf8"].contains(&text))
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_worktree_diff_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("task_id")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("observation_id").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.get("entry_id").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object
-                .get("state")
-                .is_some_and(|field| validate_task_worktree_diff_state(field))
-            && object.get("patch").is_some_and(|field| {
-                (field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() <= 262144)
-                    || field.is_null())
-            })
-            && object.keys().all(|key| {
-                ["task_id", "observation_id", "entry_id", "state", "patch"].contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_worktree_pre_image_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("taskId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("observationId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.get("entryId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object
-                .keys()
-                .all(|key| ["taskId", "observationId", "entryId"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_worktree_pre_image_state(value: &Value) -> bool {
-    value.as_str().is_some_and(|text| {
-        [
-            "content",
-            "absent",
-            "binary",
-            "notShown",
-            "truncated",
-            "nonUtf8",
-        ]
-        .contains(&text)
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_worktree_pre_image_revision(value: &Value) -> bool {
-    value
-        .as_str()
-        .is_some_and(|text| ["index", "head"].contains(&text))
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_worktree_pre_image_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("task_id")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("observation_id").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.get("entry_id").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object
-                .get("state")
-                .is_some_and(|field| validate_task_worktree_pre_image_state(field))
-            && object
-                .get("revision")
-                .is_some_and(|field| validate_task_worktree_pre_image_revision(field))
-            && object.get("content").is_some_and(|field| {
-                (field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() <= 1048576)
-                    || field.is_null())
-            })
-            && object.keys().all(|key| {
-                [
-                    "task_id",
-                    "observation_id",
-                    "entry_id",
-                    "state",
-                    "revision",
-                    "content",
-                ]
-                .contains(&key.as_str())
-            })
-    })
 }
 
 #[allow(
@@ -29168,98 +27101,6 @@ fn validate_task_delete_result(value: &Value) -> bool {
     clippy::len_zero,
     clippy::redundant_closure
 )]
-fn validate_session_launch_agent_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("projectId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object
-                .get("cwd")
-                .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object
-                .get("agentId")
-                .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("launchTicket").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| contract_pattern_matches("^[0-9a-f]{64}$", text))
-            })
-            && object
-                .keys()
-                .all(|key| ["projectId", "cwd", "agentId", "launchTicket"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_preview_agent_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("projectId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object
-                .get("cwd")
-                .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object
-                .get("agentId")
-                .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("model").is_none_or(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 80)
-            })
-            && object.get("permission").is_none_or(|field| {
-                field.as_str().is_some_and(|text| {
-                    ["default", "acceptEdits", "plan", "bypassPermissions"].contains(&text)
-                })
-            })
-            && object.get("reasoning").is_none_or(|field| {
-                field.as_str().is_some_and(|text| {
-                    [
-                        "default", "low", "medium", "high", "xhigh", "max", "none", "thinking",
-                    ]
-                    .contains(&text)
-                })
-            })
-            && object.get("accountId").is_none_or(|field| {
-                field.as_str().is_some_and(|text| {
-                    contract_pattern_matches(
-                        "^(default|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$",
-                        text,
-                    )
-                })
-            })
-            && object.keys().all(|key| {
-                [
-                    "projectId",
-                    "cwd",
-                    "agentId",
-                    "model",
-                    "permission",
-                    "reasoning",
-                    "accountId",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
 fn validate_session_fork_agent_params(value: &Value) -> bool {
     value.as_object().is_some_and(|object| {
         object
@@ -29279,159 +27120,6 @@ fn validate_session_fork_agent_params(value: &Value) -> bool {
                 .keys()
                 .all(|key| ["sessionId", "taskId", "kickoffMessage"].contains(&key.as_str()))
     })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_repair_provider_history_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("sessionId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object
-                .get("acknowledgeHistoryRewrite")
-                .is_some_and(|field| field == &serde_json::json!(true))
-            && object
-                .keys()
-                .all(|key| ["sessionId", "acknowledgeHistoryRewrite"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_conversation_read_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("projectId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object
-                .get("sessionId")
-                .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("before").is_none_or(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 1_u64))
-                        && (number
-                            .as_u64()
-                            .is_some_and(|number| number <= 9007199254740991_u64))
-                })
-            })
-            && object
-                .keys()
-                .all(|key| ["projectId", "sessionId", "before"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_conversation_message_dto(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("role")
-            .is_some_and(|field| validate_session_history_preview_role(field))
-            && object.get("text").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 65536)
-            })
-            && object
-                .get("truncated")
-                .is_some_and(|field| field.is_boolean())
-            && object
-                .keys()
-                .all(|key| ["role", "text", "truncated"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_conversation_read_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("status")
-            .is_some_and(|field| validate_session_history_preview_status(field))
-            && object.get("messages").is_some_and(|field| {
-                field.as_array().is_some_and(|items| {
-                    items.len() <= 50
-                        && items
-                            .iter()
-                            .all(|item| validate_session_conversation_message_dto(item))
-                })
-            })
-            && object.get("next_before").is_some_and(|field| {
-                (field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 1_u64))
-                        && (number
-                            .as_u64()
-                            .is_some_and(|number| number <= 9007199254740991_u64))
-                }) || field.is_null())
-            })
-            && object
-                .get("incomplete")
-                .is_some_and(|field| field.is_boolean())
-            && object.keys().all(|key| {
-                ["status", "messages", "next_before", "incomplete"].contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_history_preview_status(value: &Value) -> bool {
-    value
-        .as_str()
-        .is_some_and(|text| ["available", "unavailable"].contains(&text))
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_history_preview_role(value: &Value) -> bool {
-    value
-        .as_str()
-        .is_some_and(|text| ["user", "assistant"].contains(&text))
 }
 
 #[allow(
@@ -30014,71 +27702,6 @@ fn validate_session_terminate_params(value: &Value) -> bool {
     clippy::len_zero,
     clippy::redundant_closure
 )]
-fn validate_session_resume_agent_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("sessionId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("launchTicket").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| contract_pattern_matches("^[0-9a-f]{64}$", text))
-            })
-            && object
-                .keys()
-                .all(|key| ["sessionId", "launchTicket"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_restart_agent_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("sessionId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object
-                .keys()
-                .all(|key| ["sessionId"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_preview_resume_agent_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("sessionId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object
-                .keys()
-                .all(|key| ["sessionId"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
 fn validate_jira_task_proposal_dto(value: &Value) -> bool {
     value.as_object().is_some_and(|object| {
         object.get("proposal_id").is_some_and(|field| {
@@ -30374,66 +27997,6 @@ fn validate_session_terminate_result(value: &Value) -> bool {
             && object
                 .keys()
                 .all(|key| ["sessionId", "lifecycleState"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_repair_provider_history_outcome(value: &Value) -> bool {
-    value
-        .as_str()
-        .is_some_and(|text| ["repaired", "alreadyHealthy"].contains(&text))
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_session_repair_provider_history_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("sessionId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object
-                .get("outcome")
-                .is_some_and(|field| validate_session_repair_provider_history_outcome(field))
-            && object.get("repairedRecords").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                })
-            })
-            && object.get("duplicateBoundaries").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                })
-            })
-            && object
-                .get("backupCreated")
-                .is_some_and(|field| field.is_boolean())
-            && object.keys().all(|key| {
-                [
-                    "sessionId",
-                    "outcome",
-                    "repairedRecords",
-                    "duplicateBoundaries",
-                    "backupCreated",
-                ]
-                .contains(&key.as_str())
-            })
     })
 }
 
@@ -31413,19 +28976,6 @@ fn validate_protocol_error_details(value: &Value) -> bool {
             && object
                 .keys()
                 .all(|key| ["kind", "reason"].contains(&key.as_str()))
-    }) || value.as_object().is_some_and(|object| {
-        object
-            .get("kind")
-            .is_some_and(|field| field == &serde_json::json!("providerHistoryRepairUnavailable"))
-            && object
-                .get("sessionId")
-                .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object
-                .get("reason")
-                .is_some_and(|field| validate_provider_history_repair_unavailable_reason(field))
-            && object
-                .keys()
-                .all(|key| ["kind", "sessionId", "reason"].contains(&key.as_str()))
     }))
 }
 
@@ -32094,32 +29644,6 @@ fn validate_agent_fork_unavailable_reason(value: &Value) -> bool {
             "conversationUnconfirmed",
             "startupExited",
             "startupTimedOut",
-            "runtimeConflict",
-        ]
-        .contains(&text)
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_provider_history_repair_unavailable_reason(value: &Value) -> bool {
-    value.as_str().is_some_and(|text| {
-        [
-            "sessionRunning",
-            "providerUnsupported",
-            "resumeRefMissing",
-            "historyUnavailable",
-            "damageUnrecognized",
-            "mutationFailed",
-            "verificationFailed",
-            "recoveryAttention",
             "runtimeConflict",
         ]
         .contains(&text)
@@ -35748,478 +33272,6 @@ fn validate_workflow_execution_cancel_result(value: &Value) -> bool {
     clippy::len_zero,
     clippy::redundant_closure
 )]
-fn validate_run_configuration_kind(value: &Value) -> bool {
-    value.as_str().is_some_and(|text| {
-        [
-            "devServer",
-            "build",
-            "testRunner",
-            "typecheck",
-            "storybook",
-            "custom",
-        ]
-        .contains(&text)
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_run_setup_policy(value: &Value) -> bool {
-    value
-        .as_str()
-        .is_some_and(|text| ["oncePerWorktree", "always", "never"].contains(&text))
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_run_configuration_env_var_dto(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("name").is_some_and(|field| {
-            field.as_str().is_some_and(|text| {
-                text.chars().count() >= 1
-                    && text.chars().count() <= 128
-                    && contract_pattern_matches("^[A-Za-z_][A-Za-z0-9_]*$", text)
-            })
-        }) && object.get("value").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() <= 4096 && text.len() <= 4096)
-        }) && object
-            .keys()
-            .all(|key| ["name", "value"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_run_configuration_dto(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("id").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-        }) && object
-            .get("projectId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("name").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    text.chars().count() >= 1 && text.chars().count() <= 80 && text.len() <= 80
-                })
-            })
-            && object
-                .get("kind")
-                .is_some_and(|field| validate_run_configuration_kind(field))
-            && object.get("command").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    text.chars().count() >= 1
-                        && text.chars().count() <= 4096
-                        && text.len() <= 4096
-                        && contract_pattern_matches("\\S", text)
-                })
-            })
-            && object.get("workingDirectory").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    text.chars().count() >= 1 && text.chars().count() <= 1024 && text.len() <= 1024
-                })
-            })
-            && object.get("env").is_some_and(|field| {
-                field.as_array().is_some_and(|items| {
-                    items.len() <= 32
-                        && items
-                            .iter()
-                            .all(|item| validate_run_configuration_env_var_dto(item))
-                })
-            })
-            && object.get("setupCommand").is_some_and(|field| {
-                (field.as_str().is_some_and(|text| {
-                    text.chars().count() >= 1
-                        && text.chars().count() <= 4096
-                        && text.len() <= 4096
-                        && contract_pattern_matches("\\S", text)
-                }) || field.is_null())
-            })
-            && object
-                .get("setupPolicy")
-                .is_some_and(|field| validate_run_setup_policy(field))
-            && object
-                .get("urlAutoDetect")
-                .is_some_and(|field| field.is_boolean())
-            && object.get("fallbackUrls").is_some_and(|field| {
-                field.as_array().is_some_and(|items| {
-                    items.len() <= 8
-                        && items.iter().all(|item| {
-                            item.as_str().is_some_and(|text| {
-                                text.chars().count() >= 1
-                                    && text.chars().count() <= 512
-                                    && contract_pattern_matches("^https?://", text)
-                            })
-                        })
-                })
-            })
-            && object
-                .get("autoOpenFirstUrl")
-                .is_some_and(|field| field.is_boolean())
-            && object.get("generation").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 1_u64))
-                })
-            })
-            && object.get("updatedAtEpochMs").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                })
-            })
-            && object.keys().all(|key| {
-                [
-                    "id",
-                    "projectId",
-                    "name",
-                    "kind",
-                    "command",
-                    "workingDirectory",
-                    "env",
-                    "setupCommand",
-                    "setupPolicy",
-                    "urlAutoDetect",
-                    "fallbackUrls",
-                    "autoOpenFirstUrl",
-                    "generation",
-                    "updatedAtEpochMs",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_run_configuration_list_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("projectId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object
-                .keys()
-                .all(|key| ["projectId"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_run_configuration_list_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("configurations").is_some_and(|field| {
-            field.as_array().is_some_and(|items| {
-                items.len() <= 16
-                    && items
-                        .iter()
-                        .all(|item| validate_run_configuration_dto(item))
-            })
-        }) && object.get("stateRevision").is_some_and(|field| {
-            field.as_number().is_some_and(|number| {
-                (number.as_i64().is_some() || number.as_u64().is_some())
-                    && (number.as_u64().is_some_and(|number| number >= 0_u64))
-            })
-        }) && object
-            .keys()
-            .all(|key| ["configurations", "stateRevision"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_run_configuration_create_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("projectId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("name").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    text.chars().count() >= 1 && text.chars().count() <= 80 && text.len() <= 80
-                })
-            })
-            && object
-                .get("kind")
-                .is_some_and(|field| validate_run_configuration_kind(field))
-            && object.get("command").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    text.chars().count() >= 1
-                        && text.chars().count() <= 4096
-                        && text.len() <= 4096
-                        && contract_pattern_matches("\\S", text)
-                })
-            })
-            && object.get("workingDirectory").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    text.chars().count() >= 1 && text.chars().count() <= 1024 && text.len() <= 1024
-                })
-            })
-            && object.get("env").is_some_and(|field| {
-                field.as_array().is_some_and(|items| {
-                    items.len() <= 32
-                        && items
-                            .iter()
-                            .all(|item| validate_run_configuration_env_var_dto(item))
-                })
-            })
-            && object.get("setupCommand").is_some_and(|field| {
-                (field.as_str().is_some_and(|text| {
-                    text.chars().count() >= 1
-                        && text.chars().count() <= 4096
-                        && text.len() <= 4096
-                        && contract_pattern_matches("\\S", text)
-                }) || field.is_null())
-            })
-            && object
-                .get("setupPolicy")
-                .is_some_and(|field| validate_run_setup_policy(field))
-            && object
-                .get("urlAutoDetect")
-                .is_some_and(|field| field.is_boolean())
-            && object.get("fallbackUrls").is_some_and(|field| {
-                field.as_array().is_some_and(|items| {
-                    items.len() <= 8
-                        && items.iter().all(|item| {
-                            item.as_str().is_some_and(|text| {
-                                text.chars().count() >= 1
-                                    && text.chars().count() <= 512
-                                    && contract_pattern_matches("^https?://", text)
-                            })
-                        })
-                })
-            })
-            && object
-                .get("autoOpenFirstUrl")
-                .is_some_and(|field| field.is_boolean())
-            && object.get("expectedRevision").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                })
-            })
-            && object.keys().all(|key| {
-                [
-                    "projectId",
-                    "name",
-                    "kind",
-                    "command",
-                    "workingDirectory",
-                    "env",
-                    "setupCommand",
-                    "setupPolicy",
-                    "urlAutoDetect",
-                    "fallbackUrls",
-                    "autoOpenFirstUrl",
-                    "expectedRevision",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_run_configuration_update_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("configurationId").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-        }) && object.get("name").is_some_and(|field| {
-            field.as_str().is_some_and(|text| {
-                text.chars().count() >= 1 && text.chars().count() <= 80 && text.len() <= 80
-            })
-        }) && object
-            .get("kind")
-            .is_some_and(|field| validate_run_configuration_kind(field))
-            && object.get("command").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    text.chars().count() >= 1
-                        && text.chars().count() <= 4096
-                        && text.len() <= 4096
-                        && contract_pattern_matches("\\S", text)
-                })
-            })
-            && object.get("workingDirectory").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    text.chars().count() >= 1 && text.chars().count() <= 1024 && text.len() <= 1024
-                })
-            })
-            && object.get("env").is_some_and(|field| {
-                field.as_array().is_some_and(|items| {
-                    items.len() <= 32
-                        && items
-                            .iter()
-                            .all(|item| validate_run_configuration_env_var_dto(item))
-                })
-            })
-            && object.get("setupCommand").is_some_and(|field| {
-                (field.as_str().is_some_and(|text| {
-                    text.chars().count() >= 1
-                        && text.chars().count() <= 4096
-                        && text.len() <= 4096
-                        && contract_pattern_matches("\\S", text)
-                }) || field.is_null())
-            })
-            && object
-                .get("setupPolicy")
-                .is_some_and(|field| validate_run_setup_policy(field))
-            && object
-                .get("urlAutoDetect")
-                .is_some_and(|field| field.is_boolean())
-            && object.get("fallbackUrls").is_some_and(|field| {
-                field.as_array().is_some_and(|items| {
-                    items.len() <= 8
-                        && items.iter().all(|item| {
-                            item.as_str().is_some_and(|text| {
-                                text.chars().count() >= 1
-                                    && text.chars().count() <= 512
-                                    && contract_pattern_matches("^https?://", text)
-                            })
-                        })
-                })
-            })
-            && object
-                .get("autoOpenFirstUrl")
-                .is_some_and(|field| field.is_boolean())
-            && object.get("expectedRevision").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                })
-            })
-            && object.keys().all(|key| {
-                [
-                    "configurationId",
-                    "name",
-                    "kind",
-                    "command",
-                    "workingDirectory",
-                    "env",
-                    "setupCommand",
-                    "setupPolicy",
-                    "urlAutoDetect",
-                    "fallbackUrls",
-                    "autoOpenFirstUrl",
-                    "expectedRevision",
-                ]
-                .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_run_configuration_mutation_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("configuration")
-            .is_some_and(|field| validate_run_configuration_dto(field))
-            && object.get("stateRevision").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                })
-            })
-            && object
-                .keys()
-                .all(|key| ["configuration", "stateRevision"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_run_configuration_delete_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("configurationId").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-        }) && object.get("expectedRevision").is_some_and(|field| {
-            field.as_number().is_some_and(|number| {
-                (number.as_i64().is_some() || number.as_u64().is_some())
-                    && (number.as_u64().is_some_and(|number| number >= 0_u64))
-            })
-        }) && object
-            .keys()
-            .all(|key| ["configurationId", "expectedRevision"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
 fn validate_versioned_configuration_kind(value: &Value) -> bool {
     value.as_str().is_some_and(|text| {
         [
@@ -36489,244 +33541,6 @@ fn validate_assistant_prompt_surface(value: &Value) -> bool {
             "playbook",
         ]
         .contains(&text)
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_run_configuration_delete_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("configurationId").is_some_and(|field| {
-            field
-                .as_str()
-                .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-        }) && object
-            .get("deleted")
-            .is_some_and(|field| field == &serde_json::json!(true))
-            && object.get("stateRevision").is_some_and(|field| {
-                field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                })
-            })
-            && object
-                .keys()
-                .all(|key| ["configurationId", "deleted", "stateRevision"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_start_run_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("taskId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("configurationId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object
-                .get("forceSetup")
-                .is_some_and(|field| field.is_boolean())
-            && object
-                .keys()
-                .all(|key| ["taskId", "configurationId", "forceSetup"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_task_restart_run_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("taskId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("configurationId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object
-                .get("forceSetup")
-                .is_some_and(|field| field.is_boolean())
-            && object
-                .keys()
-                .all(|key| ["taskId", "configurationId", "forceSetup"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_project_start_run_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("projectId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("configurationId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object
-                .get("forceSetup")
-                .is_some_and(|field| field.is_boolean())
-            && object
-                .keys()
-                .all(|key| ["projectId", "configurationId", "forceSetup"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_project_restart_run_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("projectId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("configurationId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object
-                .get("forceSetup")
-                .is_some_and(|field| field.is_boolean())
-            && object
-                .keys()
-                .all(|key| ["projectId", "configurationId", "forceSetup"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_run_runtime_list_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("projectId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object
-                .keys()
-                .all(|key| ["projectId"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_run_runtime_entry_dto(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("sessionId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("taskId").is_some_and(|field| {
-                (field.as_str().is_some_and(|text| text.chars().count() >= 1) || field.is_null())
-            })
-            && object.get("configurationId").is_some_and(|field| {
-                field
-                    .as_str()
-                    .is_some_and(|text| text.chars().count() >= 1 && text.chars().count() <= 64)
-            })
-            && object.get("urls").is_some_and(|field| {
-                field.as_array().is_some_and(|items| {
-                    items.len() <= 8
-                        && items.iter().all(|item| {
-                            item.as_str().is_some_and(|text| {
-                                text.chars().count() >= 1
-                                    && text.chars().count() <= 512
-                                    && contract_pattern_matches("^https?://", text)
-                            })
-                        })
-                })
-            })
-            && object.get("exitCode").is_some_and(|field| {
-                (field.as_number().is_some_and(|number| {
-                    (number.as_i64().is_some() || number.as_u64().is_some())
-                        && (number.as_u64().is_some_and(|number| number >= 0_u64))
-                }) || field.is_null())
-            })
-            && object.keys().all(|key| {
-                ["sessionId", "taskId", "configurationId", "urls", "exitCode"]
-                    .contains(&key.as_str())
-            })
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
-fn validate_run_runtime_list_result(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object.get("runs").is_some_and(|field| {
-            field.as_array().is_some_and(|items| {
-                items.len() <= 64
-                    && items
-                        .iter()
-                        .all(|item| validate_run_runtime_entry_dto(item))
-            })
-        }) && object.get("stateRevision").is_some_and(|field| {
-            field.as_number().is_some_and(|number| {
-                (number.as_i64().is_some() || number.as_u64().is_some())
-                    && (number.as_u64().is_some_and(|number| number >= 0_u64))
-            })
-        }) && object
-            .keys()
-            .all(|key| ["runs", "stateRevision"].contains(&key.as_str()))
     })
 }
 
@@ -46437,34 +43251,6 @@ fn validate_agent_account_usage_list_result(value: &Value) -> bool {
     clippy::len_zero,
     clippy::redundant_closure
 )]
-fn validate_session_switch_agent_account_params(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| {
-        object
-            .get("sessionId")
-            .is_some_and(|field| field.as_str().is_some_and(|text| text.chars().count() >= 1))
-            && object.get("accountId").is_some_and(|field| {
-                field.as_str().is_some_and(|text| {
-                    contract_pattern_matches(
-                        "^(default|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$",
-                        text,
-                    )
-                })
-            })
-            && object
-                .keys()
-                .all(|key| ["sessionId", "accountId"].contains(&key.as_str()))
-    })
-}
-
-#[allow(
-    dead_code,
-    unused_comparisons,
-    unused_parens,
-    unused_variables,
-    clippy::absurd_extreme_comparisons,
-    clippy::len_zero,
-    clippy::redundant_closure
-)]
 fn validate_agent_account_set_default_params(value: &Value) -> bool {
     value.as_object().is_some_and(|object| {
         object
@@ -53266,22 +50052,6 @@ pub fn validate_method_params(method: &str, params: &Value) -> bool {
             serde_json::from_value::<ProjectAgentDockerSetParams>(params.clone()).is_ok()
                 && validate_project_agent_docker_set_params(params)
         }
-        "project.worktreeSummary" => {
-            serde_json::from_value::<ProjectWorktreeSummaryParams>(params.clone()).is_ok()
-                && validate_project_id_params(params)
-        }
-        "project.worktreeChangeList" => {
-            serde_json::from_value::<ProjectWorktreeChangeListParams>(params.clone()).is_ok()
-                && validate_project_id_params(params)
-        }
-        "project.worktreeDiff" => {
-            serde_json::from_value::<ProjectWorktreeDiffParams>(params.clone()).is_ok()
-                && validate_project_worktree_diff_params(params)
-        }
-        "project.worktreePreImage" => {
-            serde_json::from_value::<ProjectWorktreePreImageParams>(params.clone()).is_ok()
-                && validate_project_worktree_pre_image_params(params)
-        }
         "project.listLocalBranches" => {
             serde_json::from_value::<ProjectListLocalBranchesParams>(params.clone()).is_ok()
                 && validate_project_id_params(params)
@@ -53321,38 +50091,6 @@ pub fn validate_method_params(method: &str, params: &Value) -> bool {
         "task.archivedContext" => {
             serde_json::from_value::<TaskArchivedContextParams>(params.clone()).is_ok()
                 && validate_task_id_params(params)
-        }
-        "task.worktreeChangeList" => {
-            serde_json::from_value::<TaskWorktreeChangeListParams>(params.clone()).is_ok()
-                && validate_task_worktree_change_list_params(params)
-        }
-        "task.worktreeDiff" => {
-            serde_json::from_value::<TaskWorktreeDiffParams>(params.clone()).is_ok()
-                && validate_task_worktree_diff_params(params)
-        }
-        "task.worktreePreImage" => {
-            serde_json::from_value::<TaskWorktreePreImageParams>(params.clone()).is_ok()
-                && validate_task_worktree_pre_image_params(params)
-        }
-        "task.branchCommitSummaryList" => {
-            serde_json::from_value::<TaskBranchCommitSummaryListParams>(params.clone()).is_ok()
-                && validate_task_branch_commit_summary_list_params(params)
-        }
-        "task.branchCommitList" => {
-            serde_json::from_value::<TaskBranchCommitListParams>(params.clone()).is_ok()
-                && validate_task_branch_commit_list_params(params)
-        }
-        "task.branchCommitChangeList" => {
-            serde_json::from_value::<TaskBranchCommitChangeListParams>(params.clone()).is_ok()
-                && validate_task_branch_commit_change_list_params(params)
-        }
-        "task.branchCommitDiff" => {
-            serde_json::from_value::<TaskBranchCommitDiffParams>(params.clone()).is_ok()
-                && validate_task_branch_commit_diff_params(params)
-        }
-        "task.branchCommitPreImage" => {
-            serde_json::from_value::<TaskBranchCommitPreImageParams>(params.clone()).is_ok()
-                && validate_task_branch_commit_pre_image_params(params)
         }
         "task.bindBranch" => {
             serde_json::from_value::<TaskBindBranchParams>(params.clone()).is_ok()
@@ -53451,41 +50189,9 @@ pub fn validate_method_params(method: &str, params: &Value) -> bool {
             serde_json::from_value::<TaskLaunchWorkflowParams>(params.clone()).is_ok()
                 && validate_task_launch_workflow_params(params)
         }
-        "task.startRun" => {
-            serde_json::from_value::<TaskStartRunParams>(params.clone()).is_ok()
-                && validate_task_start_run_params(params)
-        }
-        "task.restartRun" => {
-            serde_json::from_value::<TaskRestartRunParams>(params.clone()).is_ok()
-                && validate_task_restart_run_params(params)
-        }
-        "project.startRun" => {
-            serde_json::from_value::<ProjectStartRunParams>(params.clone()).is_ok()
-                && validate_project_start_run_params(params)
-        }
-        "project.restartRun" => {
-            serde_json::from_value::<ProjectRestartRunParams>(params.clone()).is_ok()
-                && validate_project_restart_run_params(params)
-        }
-        "session.previewAgent" => {
-            serde_json::from_value::<SessionPreviewAgentParams>(params.clone()).is_ok()
-                && validate_session_preview_agent_params(params)
-        }
-        "session.launchAgent" => {
-            serde_json::from_value::<SessionLaunchAgentParams>(params.clone()).is_ok()
-                && validate_session_launch_agent_params(params)
-        }
         "session.forkAgent" => {
             serde_json::from_value::<SessionForkAgentParams>(params.clone()).is_ok()
                 && validate_session_fork_agent_params(params)
-        }
-        "session.repairProviderHistory" => {
-            serde_json::from_value::<SessionRepairProviderHistoryParams>(params.clone()).is_ok()
-                && validate_session_repair_provider_history_params(params)
-        }
-        "session.conversationRead" => {
-            serde_json::from_value::<SessionConversationReadParams>(params.clone()).is_ok()
-                && validate_session_conversation_read_params(params)
         }
         "session.list" => {
             serde_json::from_value::<SessionListParams>(params.clone()).is_ok()
@@ -53494,22 +50200,6 @@ pub fn validate_method_params(method: &str, params: &Value) -> bool {
         "session.terminate" => {
             serde_json::from_value::<SessionTerminateParams>(params.clone()).is_ok()
                 && validate_session_terminate_params(params)
-        }
-        "session.previewResumeAgent" => {
-            serde_json::from_value::<SessionPreviewResumeAgentParams>(params.clone()).is_ok()
-                && validate_session_preview_resume_agent_params(params)
-        }
-        "session.resumeAgent" => {
-            serde_json::from_value::<SessionResumeAgentParams>(params.clone()).is_ok()
-                && validate_session_resume_agent_params(params)
-        }
-        "session.switchAgentAccount" => {
-            serde_json::from_value::<SessionSwitchAgentAccountParams>(params.clone()).is_ok()
-                && validate_session_switch_agent_account_params(params)
-        }
-        "session.restartAgent" => {
-            serde_json::from_value::<SessionRestartAgentParams>(params.clone()).is_ok()
-                && validate_session_restart_agent_params(params)
         }
         "session.jiraTaskProposalApprove" => {
             serde_json::from_value::<SessionJiraTaskProposalApproveParams>(params.clone()).is_ok()
@@ -53559,22 +50249,6 @@ pub fn validate_method_params(method: &str, params: &Value) -> bool {
             serde_json::from_value::<StewardConfigurationDeleteParams>(params.clone()).is_ok()
                 && validate_steward_configuration_delete_params(params)
         }
-        "runConfiguration.list" => {
-            serde_json::from_value::<RunConfigurationListParams>(params.clone()).is_ok()
-                && validate_run_configuration_list_params(params)
-        }
-        "runConfiguration.create" => {
-            serde_json::from_value::<RunConfigurationCreateParams>(params.clone()).is_ok()
-                && validate_run_configuration_create_params(params)
-        }
-        "runConfiguration.update" => {
-            serde_json::from_value::<RunConfigurationUpdateParams>(params.clone()).is_ok()
-                && validate_run_configuration_update_params(params)
-        }
-        "runConfiguration.delete" => {
-            serde_json::from_value::<RunConfigurationDeleteParams>(params.clone()).is_ok()
-                && validate_run_configuration_delete_params(params)
-        }
         "workflow.configurationList" => {
             serde_json::from_value::<WorkflowConfigurationListParams>(params.clone()).is_ok()
                 && validate_workflow_configuration_list_params(params)
@@ -53602,10 +50276,6 @@ pub fn validate_method_params(method: &str, params: &Value) -> bool {
         "configuration.versionRestore" => {
             serde_json::from_value::<ConfigurationVersionRestoreParams>(params.clone()).is_ok()
                 && validate_configuration_version_restore_params(params)
-        }
-        "run.runtimeList" => {
-            serde_json::from_value::<RunRuntimeListParams>(params.clone()).is_ok()
-                && validate_run_runtime_list_params(params)
         }
         "routine.configurationList" => {
             serde_json::from_value::<RoutineConfigurationListParams>(params.clone()).is_ok()
@@ -54326,22 +50996,6 @@ pub fn validate_method_result(method: &str, result: &Value) -> bool {
             serde_json::from_value::<ProjectAgentDockerSetResult>(result.clone()).is_ok()
                 && validate_project_agent_docker_set_result(result)
         }
-        "project.worktreeSummary" => {
-            serde_json::from_value::<ProjectWorktreeSummaryResult>(result.clone()).is_ok()
-                && validate_project_worktree_summary_dto(result)
-        }
-        "project.worktreeChangeList" => {
-            serde_json::from_value::<ProjectWorktreeChangeListResult>(result.clone()).is_ok()
-                && validate_project_worktree_change_list_result(result)
-        }
-        "project.worktreeDiff" => {
-            serde_json::from_value::<ProjectWorktreeDiffResult>(result.clone()).is_ok()
-                && validate_project_worktree_diff_result(result)
-        }
-        "project.worktreePreImage" => {
-            serde_json::from_value::<ProjectWorktreePreImageResult>(result.clone()).is_ok()
-                && validate_project_worktree_pre_image_result(result)
-        }
         "project.listLocalBranches" => {
             serde_json::from_value::<ProjectListLocalBranchesResult>(result.clone()).is_ok()
                 && validate_project_local_branch_list_result(result)
@@ -54381,43 +51035,6 @@ pub fn validate_method_result(method: &str, result: &Value) -> bool {
         "task.archivedContext" => {
             serde_json::from_value::<TaskArchivedContextResult>(result.clone()).is_ok()
                 && validate_task_archived_context_dto(result)
-        }
-        "task.worktreeChangeList" => {
-            serde_json::from_value::<TaskWorktreeChangeListResult>(result.clone()).is_ok()
-                && validate_task_worktree_change_list_result(result)
-        }
-        "task.worktreeDiff" => {
-            serde_json::from_value::<TaskWorktreeDiffResult>(result.clone()).is_ok()
-                && validate_task_worktree_diff_result(result)
-        }
-        "task.worktreePreImage" => {
-            serde_json::from_value::<TaskWorktreePreImageResult>(result.clone()).is_ok()
-                && validate_task_worktree_pre_image_result(result)
-        }
-        "task.branchCommitSummaryList" => {
-            serde_json::from_value::<TaskBranchCommitSummaryListResult>(result.clone()).is_ok()
-                && result.as_array().is_some_and(|items| {
-                    items.len() <= 40
-                        && items
-                            .iter()
-                            .all(|item| validate_task_branch_commit_summary_dto(item))
-                })
-        }
-        "task.branchCommitList" => {
-            serde_json::from_value::<TaskBranchCommitListResult>(result.clone()).is_ok()
-                && validate_task_branch_commit_list_result(result)
-        }
-        "task.branchCommitChangeList" => {
-            serde_json::from_value::<TaskBranchCommitChangeListResult>(result.clone()).is_ok()
-                && validate_task_branch_commit_change_list_result(result)
-        }
-        "task.branchCommitDiff" => {
-            serde_json::from_value::<TaskBranchCommitDiffResult>(result.clone()).is_ok()
-                && validate_task_branch_commit_diff_result(result)
-        }
-        "task.branchCommitPreImage" => {
-            serde_json::from_value::<TaskBranchCommitPreImageResult>(result.clone()).is_ok()
-                && validate_task_branch_commit_pre_image_result(result)
         }
         "task.bindBranch" => {
             serde_json::from_value::<TaskBindBranchResult>(result.clone()).is_ok()
@@ -54516,41 +51133,9 @@ pub fn validate_method_result(method: &str, result: &Value) -> bool {
             serde_json::from_value::<TaskLaunchWorkflowResult>(result.clone()).is_ok()
                 && validate_session_dto(result)
         }
-        "task.startRun" => {
-            serde_json::from_value::<TaskStartRunResult>(result.clone()).is_ok()
-                && validate_session_dto(result)
-        }
-        "task.restartRun" => {
-            serde_json::from_value::<TaskRestartRunResult>(result.clone()).is_ok()
-                && validate_session_dto(result)
-        }
-        "project.startRun" => {
-            serde_json::from_value::<ProjectStartRunResult>(result.clone()).is_ok()
-                && validate_session_dto(result)
-        }
-        "project.restartRun" => {
-            serde_json::from_value::<ProjectRestartRunResult>(result.clone()).is_ok()
-                && validate_session_dto(result)
-        }
-        "session.previewAgent" => {
-            serde_json::from_value::<SessionPreviewAgentResult>(result.clone()).is_ok()
-                && validate_agent_launch_preview_result(result)
-        }
-        "session.launchAgent" => {
-            serde_json::from_value::<SessionLaunchAgentResult>(result.clone()).is_ok()
-                && validate_session_dto(result)
-        }
         "session.forkAgent" => {
             serde_json::from_value::<SessionForkAgentResult>(result.clone()).is_ok()
                 && validate_session_dto(result)
-        }
-        "session.repairProviderHistory" => {
-            serde_json::from_value::<SessionRepairProviderHistoryResult>(result.clone()).is_ok()
-                && validate_session_repair_provider_history_result(result)
-        }
-        "session.conversationRead" => {
-            serde_json::from_value::<SessionConversationReadResult>(result.clone()).is_ok()
-                && validate_session_conversation_read_result(result)
         }
         "session.list" => {
             serde_json::from_value::<SessionListResult>(result.clone()).is_ok()
@@ -54561,22 +51146,6 @@ pub fn validate_method_result(method: &str, result: &Value) -> bool {
         "session.terminate" => {
             serde_json::from_value::<SessionTerminateResult>(result.clone()).is_ok()
                 && validate_session_terminate_result(result)
-        }
-        "session.previewResumeAgent" => {
-            serde_json::from_value::<SessionPreviewResumeAgentResult>(result.clone()).is_ok()
-                && validate_agent_launch_preview_result(result)
-        }
-        "session.resumeAgent" => {
-            serde_json::from_value::<SessionResumeAgentResult>(result.clone()).is_ok()
-                && validate_session_dto(result)
-        }
-        "session.switchAgentAccount" => {
-            serde_json::from_value::<SessionSwitchAgentAccountResult>(result.clone()).is_ok()
-                && validate_session_dto(result)
-        }
-        "session.restartAgent" => {
-            serde_json::from_value::<SessionRestartAgentResult>(result.clone()).is_ok()
-                && validate_session_dto(result)
         }
         "session.jiraTaskProposalApprove" => {
             serde_json::from_value::<SessionJiraTaskProposalApproveResult>(result.clone()).is_ok()
@@ -54632,22 +51201,6 @@ pub fn validate_method_result(method: &str, result: &Value) -> bool {
             serde_json::from_value::<StewardConfigurationDeleteResult>(result.clone()).is_ok()
                 && validate_steward_configuration_delete_result(result)
         }
-        "runConfiguration.list" => {
-            serde_json::from_value::<RunConfigurationListResult>(result.clone()).is_ok()
-                && validate_run_configuration_list_result(result)
-        }
-        "runConfiguration.create" => {
-            serde_json::from_value::<RunConfigurationCreateResult>(result.clone()).is_ok()
-                && validate_run_configuration_mutation_result(result)
-        }
-        "runConfiguration.update" => {
-            serde_json::from_value::<RunConfigurationUpdateResult>(result.clone()).is_ok()
-                && validate_run_configuration_mutation_result(result)
-        }
-        "runConfiguration.delete" => {
-            serde_json::from_value::<RunConfigurationDeleteResult>(result.clone()).is_ok()
-                && validate_run_configuration_delete_result(result)
-        }
         "workflow.configurationList" => {
             serde_json::from_value::<WorkflowConfigurationListResult>(result.clone()).is_ok()
                 && validate_workflow_configuration_list_result(result)
@@ -54675,10 +51228,6 @@ pub fn validate_method_result(method: &str, result: &Value) -> bool {
         "configuration.versionRestore" => {
             serde_json::from_value::<ConfigurationVersionRestoreResult>(result.clone()).is_ok()
                 && validate_configuration_version_mutation_result(result)
-        }
-        "run.runtimeList" => {
-            serde_json::from_value::<RunRuntimeListResult>(result.clone()).is_ok()
-                && validate_run_runtime_list_result(result)
         }
         "routine.configurationList" => {
             serde_json::from_value::<RoutineConfigurationListResult>(result.clone()).is_ok()

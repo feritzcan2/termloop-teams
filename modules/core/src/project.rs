@@ -1,12 +1,6 @@
 //! Project command/projection ownership boundary.
 
-mod changes;
 mod github_clone;
-pub(crate) use changes::ProjectChangeObservationCache;
-pub use changes::{
-    ObservedProjectWorktreeChanges, ObservedProjectWorktreeDiff, ObservedProjectWorktreePreImage,
-    ProjectWorktreeChangeListPlan, ProjectWorktreeDiffPlan, ProjectWorktreePreImagePlan,
-};
 pub(crate) use github_clone::valid_owner;
 pub use github_clone::{
     ClonedGitHubProject, GitHubProjectClonePlan, GitHubRepositoryName,
@@ -24,15 +18,10 @@ use termloop_domain::{
     PROJECT_TASK_AUTOMATION_WORKTREE_PREFIX_DEFAULT, ProjectRecord,
     ProjectTaskAutomationConfiguration,
 };
-use termloop_gitio::{GitError, GitFailureKind, GitRunner, HeadState, RegisteredPathState};
+use termloop_gitio::{GitError, GitFailureKind, GitRunner, RegisteredPathState};
 use uuid::Uuid;
 
 pub struct ProjectLocalBranchListPlan {
-    project_folder: PathBuf,
-}
-
-pub struct ProjectWorktreeSummaryPlan {
-    project_id: String,
     project_folder: PathBuf,
 }
 
@@ -186,22 +175,6 @@ impl CoreRuntime {
             .find(|project| project.id == project_id)
             .ok_or(CoreError::NotFound)?;
         Ok(ProjectLocalBranchListPlan {
-            project_folder: PathBuf::from(&project.folder_path),
-        })
-    }
-
-    pub fn plan_project_worktree_summary(
-        &self,
-        project_id: &str,
-    ) -> Result<ProjectWorktreeSummaryPlan, CoreError> {
-        let project = self
-            .store
-            .projects()
-            .iter()
-            .find(|project| project.id == project_id)
-            .ok_or(CoreError::NotFound)?;
-        Ok(ProjectWorktreeSummaryPlan {
-            project_id: project.id.clone(),
             project_folder: PathBuf::from(&project.folder_path),
         })
     }
@@ -362,7 +335,6 @@ impl CoreRuntime {
             .iter()
             .filter_map(|session_id| self.retire_closed_session_runtime(session_id))
             .collect::<Vec<_>>();
-        self.retain_run_runtimes_outside_project(&project_id);
         self.git_host_invalidated_tasks
             .retain(|task_id| !task_ids.contains(task_id));
         for task_id in &task_ids {
@@ -374,12 +346,6 @@ impl CoreRuntime {
         // payloads. They are bounded and disposable, but a deleted Project must
         // not be readable through one of them until its TTL happens to pass.
         let task_id_set = task_ids.iter().cloned().collect::<HashSet<_>>();
-        self.project_change_observations
-            .retain_outside_project(&project_id);
-        self.worktree_change_observations
-            .retain_outside_tasks(&task_id_set);
-        self.branch_commit_observations
-            .retain_outside_tasks(&task_id_set);
         self.git_host_projections
             .retain_outside_project(&project_id);
         self.preview_tickets
@@ -492,43 +458,6 @@ impl ProjectLocalBranchListPlan {
             .map_err(map_git_observation_error)?;
         project_local_branch_projection(repository_root, observed, remote_branches)
     }
-}
-
-impl ProjectWorktreeSummaryPlan {
-    pub fn observe(self) -> Result<Value, CoreError> {
-        let runner =
-            GitRunner::discover_with_timeout(termloop_gitio::HEALTH_GIT_SUBPROCESS_DEADLINE)
-                .map_err(map_git_observation_error)?;
-        let observed = runner
-            .inspect_worktree_health(&self.project_folder)
-            .map_err(map_project_repository_error)?;
-        let checked_out_branch = match &observed.repository.head {
-            HeadState::Attached { branch, .. } | HeadState::Unborn { branch } => {
-                local_branch_name(branch.as_bytes())?
-            }
-            HeadState::Detached { .. } => None,
-        };
-        let change_count = observed
-            .status
-            .change_count
-            .ok_or(CoreError::RepositoryUnavailable)?;
-        Ok(serde_json::json!({
-            "project_id": self.project_id,
-            "checked_out_branch": checked_out_branch,
-            "change_count": change_count,
-        }))
-    }
-}
-
-fn local_branch_name(reference: &[u8]) -> Result<Option<&str>, CoreError> {
-    let reference = std::str::from_utf8(reference).map_err(|_| CoreError::RepositoryUnavailable)?;
-    let branch = reference
-        .strip_prefix("refs/heads/")
-        .ok_or(CoreError::RepositoryUnavailable)?;
-    if branch.is_empty() || branch.chars().count() > 1024 {
-        return Err(CoreError::RepositoryUnavailable);
-    }
-    Ok(Some(branch))
 }
 
 fn project_local_branch_projection(
@@ -1030,20 +959,18 @@ mod tests {
                 },
             )
             .unwrap();
-        let configuration = runtime.create_run_configuration(json!({
-            "projectId": project_id, "name": "Test run", "kind": "devServer",
-            "command": "echo ready", "workingDirectory": ".", "env": [],
-            "setupCommand": null, "setupPolicy": "never", "urlAutoDetect": false,
-            "fallbackUrls": [], "autoOpenFirstUrl": false, "expectedRevision": runtime.state_revision()
-        })).unwrap();
-        let session = runtime
-            .complete_project_run_launch(
-                &project_id,
-                configuration["configuration"]["id"].as_str().unwrap(),
-                false,
-            )
+        let provider = state_path.with_extension("provider");
+        runtime.configure_agent_observations(crate::test_agent_observation_transport(
+            provider.clone(),
+        ));
+        let mut plan = runtime
+            .plan_agent_launch(json!({
+                "projectId": project_id, "cwd": project["folder_path"], "agentId": "claude"
+            }))
             .unwrap();
-        let session_id = session["id"].as_str().unwrap().to_owned();
+        plan.prepare_runtime();
+        let launch = runtime.complete_agent_launch(&mut plan).unwrap();
+        let session_id = launch.session["id"].as_str().unwrap().to_owned();
         assert!(runtime.terminal.contains_session(&session_id).unwrap());
         let reservation = runtime
             .begin_project_delete(json!({ "projectId": project_id }))
@@ -1061,6 +988,7 @@ mod tests {
         assert!(runtime.store.tasks().is_empty());
         assert!(runtime.store.sessions().is_empty());
         assert!(!runtime.terminal.contains_session(&session_id).unwrap());
+        let _ = std::fs::remove_dir_all(provider);
         assert!(matches!(
             runtime.delete_project(json!({ "projectId": project_id })),
             Err(CoreError::NotFound)
@@ -1116,55 +1044,5 @@ mod tests {
         );
         assert_eq!(runtime.state_revision(), revision);
         let _ = std::fs::remove_file(state_path);
-    }
-
-    #[test]
-    fn project_worktree_summary_uses_only_an_exact_utf8_local_branch() {
-        assert_eq!(
-            local_branch_name(b"refs/heads/feature/sidebar").unwrap(),
-            Some("feature/sidebar")
-        );
-        assert!(local_branch_name(b"refs/remotes/origin/main").is_err());
-        assert!(local_branch_name(b"refs/heads/non-\xff").is_err());
-    }
-
-    #[test]
-    fn project_worktree_summary_observes_the_project_checkout_without_writing_state() {
-        let (mut runtime, state_path) = runtime();
-        let directory =
-            std::env::temp_dir().join(format!("termloop-project-summary-{}", Uuid::new_v4()));
-        std::fs::create_dir(&directory).unwrap();
-        let runner = GitRunner::discover().unwrap();
-        termloop_gitio::test_support::initialize_repository(&runner, &directory).unwrap();
-        std::fs::write(directory.join("changed.txt"), b"local\n").unwrap();
-        let project = runtime
-            .create_project(json!({ "name": "Summary", "folderPath": directory }))
-            .unwrap();
-        let revision = runtime.state_revision();
-
-        let project_id = project["id"].as_str().unwrap();
-        let mut summary = None;
-        for _ in 0..4 {
-            match runtime
-                .plan_project_worktree_summary(project_id)
-                .unwrap()
-                .observe()
-            {
-                Ok(observed) => {
-                    summary = Some(observed);
-                    break;
-                }
-                Err(CoreError::GitObservationTimedOut) => {}
-                Err(error) => panic!("project summary observation failed: {error:?}"),
-            }
-        }
-        let summary = summary.expect("project summary observation repeatedly timed out");
-
-        assert_eq!(summary["checked_out_branch"], "main");
-        assert_eq!(summary["change_count"], 1);
-        assert_eq!(runtime.state_revision(), revision);
-        drop(runtime);
-        let _ = std::fs::remove_file(state_path);
-        let _ = std::fs::remove_dir_all(directory);
     }
 }

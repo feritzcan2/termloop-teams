@@ -255,9 +255,6 @@ impl CoreRuntime {
                 || self.session_is_persistent_assistant_executor(&session.id)
                 || self.agent_terminal_holds.contains(&session.id)
                 || self.resume_reservations.contains(&session.id)
-                || self
-                    .provider_history_repair_reservations
-                    .contains(&session.id)
             {
                 continue;
             }

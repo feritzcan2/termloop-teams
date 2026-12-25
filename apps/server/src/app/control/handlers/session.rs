@@ -5,7 +5,7 @@ use resume_failure::{fail_agent_resume_attempt, shutdown_agent_resume_attempt};
 
 use std::collections::VecDeque;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::Ordering;
 
 use serde_json::json;
 use termloop_contract::current::ProjectionTopic;
@@ -100,70 +100,6 @@ pub(in crate::app::control) async fn fork_agent_session(
         }
     }
     unreachable!("the bounded fork attempt loop always returns")
-}
-
-pub(in crate::app::control) async fn repair_provider_history(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    let session_id = params
-        .get("sessionId")
-        .and_then(serde_json::Value::as_str)
-        .unwrap_or_default()
-        .to_owned();
-    let plan = state
-        .core
-        .lock()
-        .await
-        .plan_provider_history_repair(params)?;
-    // Own the full plan/observe/apply sequence in a coordinator task. If the
-    // requesting socket cancels while the blocking filesystem mutation is in
-    // flight, the coordinator still commits or releases the exact reservation.
-    let coordinator_state = state.clone();
-    let coordinator_session_id = session_id.clone();
-    let coordinator = tokio::spawn(async move {
-        let worker = tokio::task::spawn_blocking(move || {
-            let observed = plan.execute();
-            (plan, observed)
-        })
-        .await;
-        let (plan, observed) = match worker {
-            Ok(value) => value,
-            Err(error) => {
-                coordinator_state
-                    .core
-                    .lock()
-                    .await
-                    .cancel_provider_history_repair(&coordinator_session_id);
-                return Err(CoreError::Terminal(format!(
-                    "provider history repair worker failed: {error}"
-                )));
-            }
-        };
-        let observed = match observed {
-            Ok(observed) => observed,
-            Err(error) => {
-                coordinator_state
-                    .core
-                    .lock()
-                    .await
-                    .cancel_provider_history_repair(&coordinator_session_id);
-                return Err(error);
-            }
-        };
-        let result = coordinator_state
-            .core
-            .lock()
-            .await
-            .complete_provider_history_repair(plan, observed);
-        if result.is_ok() {
-            publish_session_invalidation(&coordinator_state).await;
-        }
-        result
-    });
-    coordinator
-        .await
-        .map_err(|error| CoreError::Terminal(format!("repair coordinator failed: {error}")))?
 }
 
 struct AgentForkAttemptFailure {
@@ -312,42 +248,6 @@ fn observe_confirmed_fork_exit(
     });
 }
 
-pub(in crate::app::control) async fn preview_agent_session(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    state.core.lock().await.preview_agent_launch(params)
-}
-
-pub(in crate::app::control) async fn read_session_conversation(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    let plan = state
-        .core
-        .lock()
-        .await
-        .plan_session_conversation_read(params)?;
-    let cancellation = Arc::new(AtomicBool::new(false));
-    let _cancel_on_drop = SessionHistoryScanCancellation(cancellation.clone());
-    let observed = tokio::task::spawn_blocking(move || plan.observe(&cancellation))
-        .await
-        .map_err(|_| CoreError::Terminal("Conversation read failed".into()))?;
-    state
-        .core
-        .lock()
-        .await
-        .complete_session_conversation_read(observed)
-}
-
-struct SessionHistoryScanCancellation(Arc<AtomicBool>);
-
-impl Drop for SessionHistoryScanCancellation {
-    fn drop(&mut self) {
-        self.0.store(true, Ordering::Release);
-    }
-}
-
 pub(in crate::app::control) async fn preview_agent_creator(
     params: serde_json::Value,
     state: &AppState,
@@ -402,162 +302,6 @@ pub(in crate::app) async fn launch_task_session(
     }
     let agent_plan = state.core.lock().await.take_agent_launch(params)?;
     execute_agent_launch(state, agent_plan).await
-}
-
-pub(in crate::app) async fn launch_task_run(
-    params: serde_json::Value,
-    restart: bool,
-    deadline: Instant,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    let task_id = params
-        .get("taskId")
-        .and_then(serde_json::Value::as_str)
-        .ok_or_else(|| CoreError::InvalidParams("taskId".into()))?
-        .to_owned();
-    let configuration_id = params
-        .get("configurationId")
-        .and_then(serde_json::Value::as_str)
-        .ok_or_else(|| CoreError::InvalidParams("configurationId".into()))?
-        .to_owned();
-    let force_setup = params
-        .get("forceSetup")
-        .and_then(serde_json::Value::as_bool)
-        .ok_or_else(|| CoreError::InvalidParams("forceSetup".into()))?;
-    let current_session_id = state
-        .core
-        .lock()
-        .await
-        .active_run_session(Some(&task_id), &configuration_id);
-    if let Some(session_id) = current_session_id {
-        if !restart {
-            return state.core.lock().await.run_session_projection(&session_id);
-        }
-        replace_previous_run_session(&session_id, state).await?;
-    }
-    let plan = {
-        let core = state.core.lock().await;
-        core.plan_task_worktree_launch(params, false)?
-    };
-    let project_id = plan.project_id().to_owned();
-    let permit = state
-        .git_observation_gate
-        .acquire_until(&project_id, ObservationPriority::Explicit, deadline)
-        .await
-        .map_err(|_| task_launch_timeout(&task_id))?;
-    let remaining = deadline
-        .checked_duration_since(Instant::now())
-        .filter(|remaining| !remaining.is_zero())
-        .ok_or_else(|| task_launch_timeout(&task_id))?;
-    let observed = tokio::task::spawn_blocking(move || plan.observe(remaining))
-        .await
-        .map_err(|error| CoreError::Store(format!("Task run observation failed: {error}")))??;
-    drop(permit);
-    let (result, effects) = {
-        let mut core = state.core.lock().await;
-        let result = core.complete_task_run_launch(observed, &configuration_id, force_setup)?;
-        let effects = CommittedSessionMutation::run_launched(&result, core.state_revision());
-        (result, effects)
-    };
-    if let Some(session_id) = result
-        .get("id")
-        .and_then(serde_json::Value::as_str)
-        .map(str::to_owned)
-    {
-        observe_run_terminal(session_id, state.clone());
-    }
-    finish_session_mutation(state, effects, Ok(result)).await
-}
-
-pub(in crate::app) async fn launch_project_run(
-    params: serde_json::Value,
-    restart: bool,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    let project_id = params
-        .get("projectId")
-        .and_then(serde_json::Value::as_str)
-        .ok_or_else(|| CoreError::InvalidParams("projectId".into()))?
-        .to_owned();
-    let configuration_id = params
-        .get("configurationId")
-        .and_then(serde_json::Value::as_str)
-        .ok_or_else(|| CoreError::InvalidParams("configurationId".into()))?
-        .to_owned();
-    let force_setup = params
-        .get("forceSetup")
-        .and_then(serde_json::Value::as_bool)
-        .ok_or_else(|| CoreError::InvalidParams("forceSetup".into()))?;
-    let current_session_id = state
-        .core
-        .lock()
-        .await
-        .active_run_session(None, &configuration_id);
-    if let Some(session_id) = current_session_id {
-        if !restart {
-            return state.core.lock().await.run_session_projection(&session_id);
-        }
-        replace_previous_run_session(&session_id, state).await?;
-    }
-    let (result, effects) = {
-        let mut core = state.core.lock().await;
-        let result =
-            core.complete_project_run_launch(&project_id, &configuration_id, force_setup)?;
-        let effects = CommittedSessionMutation::run_launched(&result, core.state_revision());
-        (result, effects)
-    };
-    if let Some(session_id) = result
-        .get("id")
-        .and_then(serde_json::Value::as_str)
-        .map(str::to_owned)
-    {
-        observe_run_terminal(session_id, state.clone());
-    }
-    finish_session_mutation(state, effects, Ok(result)).await
-}
-
-/// Restart means one run keeps one Session, so the replaced process is both
-/// terminated and closed. Terminating alone marks the descriptor exited and
-/// keeps it — correct for a Session the user stopped and may still want to
-/// read, wrong for one this command is about to supersede.
-async fn replace_previous_run_session(session_id: &str, state: &AppState) -> Result<(), CoreError> {
-    terminate_session(json!({ "sessionId": session_id }), state).await?;
-    close_session(json!({ "sessionId": session_id }), state).await?;
-    Ok(())
-}
-
-fn observe_run_terminal(session_id: String, state: AppState) {
-    let Ok(mut subscription) = state.terminal.subscribe(&session_id, state.runtime_epoch) else {
-        return;
-    };
-    tokio::spawn(async move {
-        loop {
-            match subscription.recv_delivery().await {
-                Ok(delivery) => match delivery.event {
-                    termloop_terminal::TerminalEvent::Output(bytes) => {
-                        let (changed, state_revision) = {
-                            let mut core = state.core.lock().await;
-                            let changed = core.record_run_terminal_output(&session_id, &bytes);
-                            (changed, core.state_revision())
-                        };
-                        if changed {
-                            let _ = state.invalidation_requests.try_send(InvalidationRequest {
-                                topics: vec![ProjectionTopic::Run],
-                                state_revision,
-                                observation_sequence: state
-                                    .observation_sequence
-                                    .load(Ordering::Relaxed),
-                            });
-                        }
-                    }
-                    termloop_terminal::TerminalEvent::Eof => break,
-                    termloop_terminal::TerminalEvent::Gap(_) => {}
-                },
-                Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
-                Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
-            }
-        }
-    });
 }
 
 pub(in crate::app) async fn preview_task_agent_session(
@@ -747,45 +491,6 @@ pub(in crate::app::control) async fn resume_agent_session(
         Instant::now() + AGENT_RESUME_ATTEMPT_TIMEOUT,
     )
     .await
-}
-
-pub(in crate::app::control) async fn restart_agent_session(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    run_agent_resume_session(
-        params,
-        state,
-        None,
-        true,
-        false,
-        "manualRefresh",
-        Instant::now() + AGENT_RESUME_ATTEMPT_TIMEOUT,
-    )
-    .await
-}
-
-/// Moves one Agent Session to another account of its provider. Its
-/// transcript is shared with the new account first, so a running Session
-/// restarts on that account and continues the same conversation.
-pub(in crate::app::control) async fn switch_agent_session_account(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    let plan = state.core.lock().await.plan_agent_account_switch(&params)?;
-    if plan.unchanged {
-        let session = state.core.lock().await.apply_agent_account_switch(&plan)?;
-        return Ok(session);
-    }
-    let plan = tokio::task::spawn_blocking(move || plan.share_transcript().map(|()| plan))
-        .await
-        .map_err(|_| CoreError::Terminal("Account switch worker unavailable.".into()))??;
-    let session = state.core.lock().await.apply_agent_account_switch(&plan)?;
-    publish_agent_resume_invalidation(state, &plan.session_id).await;
-    if !plan.running {
-        return Ok(session);
-    }
-    restart_agent_session(serde_json::json!({ "sessionId": plan.session_id }), state).await
 }
 
 pub(in crate::app::control) async fn preview_resume_agent_session(

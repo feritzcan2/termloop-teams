@@ -27,17 +27,12 @@ use super::handlers::{
     dismiss_task_worktree_provisioning, dismiss_task_worktree_repair, fork_agent_session,
     get_skill_catalog, get_skill_definition, get_skill_package, git_host_pull_request_change_list,
     git_host_pull_request_diff, git_host_pull_request_list, inspect_task_worktree_cleanup,
-    inspect_task_worktree_repair, launch_agent_session, launch_project_run, launch_task_run,
-    launch_task_session, preview_agent_session, preview_project_workflow_session,
-    preview_resume_agent_session, preview_task_agent_session, preview_task_workflow_session,
-    project_list_local_branches, project_worktree_change_list, project_worktree_diff,
-    project_worktree_pre_image, project_worktree_summary, provision_task_worktree,
-    read_session_conversation, recreate_reopened_task_worktree, repair_provider_history,
-    repair_task_worktree, resolve_stale_task_worktree, restart_agent_session, resume_agent_session,
-    save_skill_definition, set_skill_deployment, set_steward_configuration,
-    switch_agent_session_account, task_branch_commit_change_list, task_branch_commit_diff,
-    task_branch_commit_list, task_branch_commit_pre_image, task_branch_commit_summary_list,
-    task_worktree_change_list, task_worktree_diff, task_worktree_pre_image, terminate_session,
+    inspect_task_worktree_repair, launch_agent_session, launch_task_session,
+    preview_project_workflow_session, preview_resume_agent_session, preview_task_agent_session,
+    preview_task_workflow_session, project_list_local_branches, provision_task_worktree,
+    recreate_reopened_task_worktree, repair_task_worktree, resolve_stale_task_worktree,
+    resume_agent_session, save_skill_definition, set_skill_deployment, set_steward_configuration,
+    terminate_session,
 };
 use super::{
     ClientScope, ConnectionOrigin, constant_time_equal, origin_allows_method, scope_allows_method,
@@ -1520,13 +1515,9 @@ async fn dispatch_inner(
                 }
                 result
             }
-            "session.previewAgent" => preview_agent_session(request.params, state).await,
-            "session.launchAgent" => launch_agent_session(request.params, state).await,
             "session.forkAgent" => {
                 fork_agent_session(request.params, agent_fork_deadline, state).await
             }
-            "session.repairProviderHistory" => repair_provider_history(request.params, state).await,
-            "session.conversationRead" => read_session_conversation(request.params, state).await,
             "project.delete" => delete_project(request.params, state).await,
             "project.cloneGitHubRepository" => {
                 super::handlers::clone_github_project(request.params, state).await
@@ -1565,27 +1556,11 @@ async fn dispatch_inner(
                 preview_project_workflow_session(request.params, state).await
             }
             "project.launchWorkflow" => launch_agent_session(request.params, state).await,
-            "task.startRun" => {
-                launch_task_run(request.params, false, task_launch_deadline, state).await
-            }
-            "task.restartRun" => {
-                launch_task_run(request.params, true, task_launch_deadline, state).await
-            }
-            "project.startRun" => launch_project_run(request.params, false, state).await,
-            "project.restartRun" => launch_project_run(request.params, true, state).await,
             "task.close" => close_task(request.params, state).await,
             "task.archive" => archive_task(request.params, state).await,
             "task.restore" => restore_task(request.params, state).await,
             "task.reopen" => reopen_task(request.params, state).await,
             "session.terminate" => terminate_session(request.params, state).await,
-            "session.previewResumeAgent" => {
-                preview_resume_agent_session(request.params, state).await
-            }
-            "session.resumeAgent" => resume_agent_session(request.params, state).await,
-            "session.switchAgentAccount" => {
-                switch_agent_session_account(request.params, state).await
-            }
-            "session.restartAgent" => restart_agent_session(request.params, state).await,
             "session.jiraTaskProposalApprove" => {
                 super::jira_task_proposal::approve(request.params, state).await
             }
@@ -1597,20 +1572,6 @@ async fn dispatch_inner(
             "task.provisionWorktree" => provision_task_worktree(request.params, state).await,
             "task.inspectWorktreeCleanup" => {
                 inspect_task_worktree_cleanup(request.params, state).await
-            }
-            "task.worktreeChangeList" => task_worktree_change_list(request.params, state).await,
-            "task.worktreeDiff" => task_worktree_diff(request.params, state).await,
-            "task.worktreePreImage" => task_worktree_pre_image(request.params, state).await,
-            "task.branchCommitSummaryList" => {
-                task_branch_commit_summary_list(request.params, state).await
-            }
-            "task.branchCommitList" => task_branch_commit_list(request.params, state).await,
-            "task.branchCommitChangeList" => {
-                task_branch_commit_change_list(request.params, state).await
-            }
-            "task.branchCommitDiff" => task_branch_commit_diff(request.params, state).await,
-            "task.branchCommitPreImage" => {
-                task_branch_commit_pre_image(request.params, state).await
             }
             "task.inspectWorktreeRepair" => {
                 inspect_task_worktree_repair(request.params, state).await
@@ -1691,12 +1652,6 @@ async fn dispatch_inner(
             "agentWork.cancel" => {
                 super::super::agent_work::cancel(request.params, state).await
             }
-            "project.worktreeSummary" => project_worktree_summary(request.params, state).await,
-            "project.worktreeChangeList" => {
-                project_worktree_change_list(request.params, state).await
-            }
-            "project.worktreeDiff" => project_worktree_diff(request.params, state).await,
-            "project.worktreePreImage" => project_worktree_pre_image(request.params, state).await,
             "gitHost.pullRequestList" => git_host_pull_request_list(request.params, state).await,
             "gitHost.pullRequestChangeList" => {
                 git_host_pull_request_change_list(request.params, state).await
@@ -1847,10 +1802,7 @@ async fn dispatch_inner(
         // A missing CLI or an unusable worktree is refused by the preview, before
         // the launch owner that logs its own failures is ever reached.
         if let Err(error) = &result
-            && matches!(
-                request.method.as_str(),
-                "session.previewAgent" | "task.previewAgent"
-            )
+            && request.method == "task.previewAgent"
         {
             tracing::warn!(
                 %error,
@@ -2043,11 +1995,7 @@ async fn dispatch_inner(
                 current_managed_worktree_operation_id,
                 current_worktree_generation,
             }) => {
-                if requested_method == "task.inspectWorktreeCleanup"
-                    || requested_method == "task.worktreeChangeList"
-                    || requested_method == "task.worktreeDiff"
-                    || requested_method == "task.worktreePreImage"
-                {
+                if requested_method == "task.inspectWorktreeCleanup" {
                     response_error(
                         request.id,
                         ErrorCode::Conflict,
@@ -2320,45 +2268,6 @@ async fn dispatch_inner(
                     request.id,
                     ProtocolErrorDetails::AgentForkUnavailable { reason },
                     "agent conversation fork is unavailable",
-                )
-            }
-            Err(termloop_core::CoreError::ProviderHistoryRepairUnavailable {
-                session_id,
-                reason,
-            }) => {
-                let reason = match reason {
-                    termloop_core::ProviderHistoryRepairUnavailableReason::SessionRunning => {
-                        protocol::ProviderHistoryRepairUnavailableReason::SessionRunning
-                    }
-                    termloop_core::ProviderHistoryRepairUnavailableReason::ProviderUnsupported => {
-                        protocol::ProviderHistoryRepairUnavailableReason::ProviderUnsupported
-                    }
-                    termloop_core::ProviderHistoryRepairUnavailableReason::ResumeRefMissing => {
-                        protocol::ProviderHistoryRepairUnavailableReason::ResumeRefMissing
-                    }
-                    termloop_core::ProviderHistoryRepairUnavailableReason::HistoryUnavailable => {
-                        protocol::ProviderHistoryRepairUnavailableReason::HistoryUnavailable
-                    }
-                    termloop_core::ProviderHistoryRepairUnavailableReason::DamageUnrecognized => {
-                        protocol::ProviderHistoryRepairUnavailableReason::DamageUnrecognized
-                    }
-                    termloop_core::ProviderHistoryRepairUnavailableReason::MutationFailed => {
-                        protocol::ProviderHistoryRepairUnavailableReason::MutationFailed
-                    }
-                    termloop_core::ProviderHistoryRepairUnavailableReason::VerificationFailed => {
-                        protocol::ProviderHistoryRepairUnavailableReason::VerificationFailed
-                    }
-                    termloop_core::ProviderHistoryRepairUnavailableReason::RecoveryAttention => {
-                        protocol::ProviderHistoryRepairUnavailableReason::RecoveryAttention
-                    }
-                    termloop_core::ProviderHistoryRepairUnavailableReason::RuntimeConflict => {
-                        protocol::ProviderHistoryRepairUnavailableReason::RuntimeConflict
-                    }
-                };
-                response_conflict(
-                    request.id,
-                    ProtocolErrorDetails::ProviderHistoryRepairUnavailable { session_id, reason },
-                    "provider history repair is unavailable",
                 )
             }
             Err(termloop_core::CoreError::CapabilityDenied) => response_error(

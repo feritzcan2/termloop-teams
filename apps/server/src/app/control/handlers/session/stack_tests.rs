@@ -18,10 +18,6 @@ fn resume_futures_leave_room_on_the_default_worker_stack() {
             future_size(|state| resume_agent_session(serde_json::Value::Null, state)),
         ),
         (
-            "restart",
-            future_size(|state| restart_agent_session(serde_json::Value::Null, state)),
-        ),
-        (
             "resume attempt",
             future_size(|state| {
                 run_agent_resume_session(

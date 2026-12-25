@@ -24,7 +24,6 @@ impl CoreRuntime {
         self.daemon_restart_handoffs.remove(session_id);
         self.agent_terminal_holds.remove(session_id);
         self.resume_reservations.remove(session_id);
-        self.provider_history_repair_reservations.remove(session_id);
         self.resume_ready.remove(session_id);
         self.resume_failure_reaps.remove(session_id);
         self.pending_agent_forks.remove(session_id);

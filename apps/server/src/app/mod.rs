@@ -35,7 +35,6 @@ mod daemon_log;
 mod discovery;
 mod engine_resize;
 mod environment_setup;
-mod forward_plane;
 mod gates;
 mod health;
 mod invalidation;

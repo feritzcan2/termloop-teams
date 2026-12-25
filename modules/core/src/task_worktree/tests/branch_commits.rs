@@ -188,100 +188,6 @@ fn managed_created_branch_tracks_its_exact_remote_base() {
         "refs/remotes/origin/main"
     );
 
-    let mut commits = None;
-    for _ in 0..4 {
-        let plan = fixture
-            .runtime
-            .plan_task_branch_commit_list(json!({ "taskId": task_id }))
-            .unwrap();
-        match fixture
-            .runtime
-            .complete_task_branch_commit_list(plan.observe())
-        {
-            Ok(observed) => {
-                commits = Some(observed);
-                break;
-            }
-            Err(CoreError::GitObservationTimedOut) => {}
-            Err(error) => panic!("branch commit observation failed: {error:?}"),
-        }
-    }
-    let commits = commits.expect("branch commit observation repeatedly timed out");
-    assert_eq!(commits["base_ref"], "refs/remotes/origin/main");
-    assert_eq!(commits["commits"].as_array().unwrap().len(), 2);
-
-    let plan = fixture
-        .runtime
-        .plan_task_branch_commit_list(json!({ "taskId": task_id }))
-        .unwrap();
-    let commits = fixture
-        .runtime
-        .complete_task_branch_commit_list(plan.observe())
-        .unwrap();
-    assert_eq!(commits["commits"].as_array().unwrap().len(), 2);
-
-    let observation_id = commits["observation_id"].as_str().unwrap();
-    let plan = fixture
-        .runtime
-        .plan_task_branch_commit_change_list(json!({
-            "taskId": task_id,
-            "observationId": observation_id,
-            "commitId": "all",
-        }))
-        .unwrap();
-    let all_changes = fixture
-        .runtime
-        .complete_task_branch_commit_change_list(plan.observe())
-        .unwrap();
-    assert_eq!(all_changes["state"], "available");
-    assert_eq!(all_changes["entries"].as_array().unwrap().len(), 1);
-
-    let entry_id = all_changes["entries"][0]["entry_id"].as_str().unwrap();
-    let plan = fixture
-        .runtime
-        .plan_task_branch_commit_diff(json!({
-            "taskId": task_id,
-            "observationId": observation_id,
-            "commitId": "all",
-            "entryId": entry_id,
-        }))
-        .unwrap();
-    let all_diff = fixture
-        .runtime
-        .complete_task_branch_commit_diff(plan.observe())
-        .unwrap();
-    assert_eq!(all_diff["state"], "patch");
-    assert!(all_diff["patch"].as_str().unwrap().contains("feature 2"));
-    // The branch added this file, so its whole-branch old side is absent
-    // rather than the branch tip.
-    let plan = fixture
-        .runtime
-        .plan_task_branch_commit_pre_image(json!({
-            "taskId": task_id,
-            "observationId": observation_id,
-            "commitId": "all",
-            "entryId": entry_id,
-        }))
-        .unwrap();
-    let all_pre_image = fixture
-        .runtime
-        .complete_task_branch_commit_pre_image(plan.observe())
-        .unwrap();
-    assert_eq!(all_changes["entries"][0]["kind"], "added");
-    assert_eq!(all_pre_image["state"], "absent");
-    assert_eq!(all_pre_image["content"], Value::Null);
-    assert!(
-        fixture
-            .runtime
-            .plan_task_branch_commit_pre_image(json!({
-                "taskId": task_id,
-                "observationId": observation_id,
-                "commitId": "all",
-                "entryId": "entry-99",
-            }))
-            .is_err()
-    );
-
     termloop_gitio::test_support::merge_fast_forward(
         &runner,
         &fixture.project_directory,
@@ -313,15 +219,6 @@ fn managed_created_branch_tracks_its_exact_remote_base() {
     assert_eq!(merged_summary[0]["count"], 2);
     assert_eq!(merged_summary[0]["not_in_base"]["count"], 2);
 
-    let plan = fixture
-        .runtime
-        .plan_task_branch_commit_list(json!({ "taskId": task_id }))
-        .unwrap();
-    let commits = fixture
-        .runtime
-        .complete_task_branch_commit_list(plan.observe())
-        .unwrap();
-    assert_eq!(commits["commits"].as_array().unwrap().len(), 2);
     runner
         .remove_worktree_non_force(&fixture.project_directory, &destination)
         .unwrap();

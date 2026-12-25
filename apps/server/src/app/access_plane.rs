@@ -567,10 +567,6 @@ impl AccessPlane {
                 .route("/control", get(access_control_upgrade))
                 .route("/terminal", get(access_terminal_upgrade))
                 .route("/pair", get(access_pair_upgrade))
-                .route(
-                    "/forward",
-                    get(super::forward_plane::access_forward_upgrade),
-                )
                 .route_layer(axum::middleware::from_fn_with_state(
                     state.clone(),
                     browser::origin_guard,
