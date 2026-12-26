@@ -192,9 +192,10 @@ impl AppAccess {
             Self::CommitStatusWrite => json!({ "statuses": "write" }),
             // A pull request's conversation comments fall under this
             // permission as well as under Issues, which the App never has.
-            Self::CommentWrite | Self::PullRequestOpen | Self::IssueWrite => {
-                json!({ "pull_requests": "write" })
-            }
+            Self::CommentWrite | Self::IssueWrite => json!({ "pull_requests": "write" }),
+            // GitHub reads both branches of a new pull request. In a private
+            // repository it refuses without this ("not all refs are readable").
+            Self::PullRequestOpen => json!({ "pull_requests": "write", "contents": "read" }),
             Self::IssueRead => json!({ "pull_requests": "read", "metadata": "read" }),
             // GitHub fails the whole answer when one field may not be read.
             Self::PullRequestList => json!({

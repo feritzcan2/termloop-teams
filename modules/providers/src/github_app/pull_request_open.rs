@@ -300,7 +300,10 @@ mod tests {
         let minted = &seen[seen.len() - 2];
         assert_eq!(
             minted.body,
-            json!({ "repositories": ["widgets"], "permissions": { "pull_requests": "write" } })
+            json!({
+                "repositories": ["widgets"],
+                "permissions": { "pull_requests": "write", "contents": "read" },
+            })
         );
 
         *created.lock().unwrap() = (422, json!({ "message": "Validation Failed" }));
