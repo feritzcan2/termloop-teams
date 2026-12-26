@@ -1,7 +1,7 @@
 # Task Playbook evaluation: unattended run
 
 - id: `builtin.agent.playbook-evaluator-headless`
-- version: `7`
+- version: `8`
 
 ## How this evaluation runs
 
@@ -23,7 +23,11 @@ it. A call that is not allowed
 is refused without asking anyone; do not retry it in another form. When the
 evidence the step needs cannot be read with these tools, report `blocked` with
 `waitingOn` kind `connector` and say in the evidence which source you could not
-read. The pull request's description is never such a source.
+read. Set its `reference` to the affected service or tool. Describe what failed,
+which check could not run, and the next step for a person. Only say sign-in
+is needed when the service confirms it. Never include secrets, raw logs or
+account details. A code defect or a failing test is not a connector problem.
+The pull request's description is never such a source.
 
 ## Yes, no, and not yet
 

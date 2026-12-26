@@ -17,6 +17,7 @@
 @import "./workflow.css";
 @import "./workflow-lines.css";
 @import "./workflow-tree.css";
+@import "./workflow-canvas.css";
 @import "./assistant.css";
 @import "./requests.css";
 @import "./slack.css";

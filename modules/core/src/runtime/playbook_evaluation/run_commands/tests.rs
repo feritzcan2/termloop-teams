@@ -886,3 +886,53 @@ fn the_record_of_a_check_says_what_its_commands_did() {
         })
     );
 }
+
+#[test]
+fn managed_runner_reports_public_limits_and_serializes_workspaces_before_boot() {
+    let mut run = Run::new("run");
+    run.enable();
+    let config = json!({
+        "home": run.root.join("vm"),
+        "projects": [{"id": run.project, "cpus": 3, "memoryGib": 8, "diskGib": 48, "provision": "exit 1"}]
+    });
+    termloop_platform::write_private_file(
+        &run.root.join("managed-runners.json"),
+        &serde_json::to_vec(&config).unwrap(),
+    )
+    .unwrap();
+    let runtime = ContainerRuntime::with_cli(ContainerProgram::Docker, &run.root, run.cli.clone())
+        .with_managed_runners(&run.root);
+    run.runtime.configure_run_containers(Arc::new(runtime));
+    let required = run.runtime.environment_for_changes(&run.project).unwrap();
+    let mut guest = required.clone();
+    guest.workspace_storage = Some(termloop_domain::RunWorkspaceStorage::Disk);
+    assert!(required.lets_go_on(&guest));
+    guest.enabled = false;
+    assert!(!required.lets_go_on(&guest));
+    let shown = run
+        .runtime
+        .handle(
+            "project.runEnvironmentGet",
+            json!({"projectId": run.project}),
+        )
+        .unwrap();
+    assert_eq!(
+        shown["managedRunner"],
+        json!({"cpus":3,"memoryGib":8,"diskGib":48,"reserved":false})
+    );
+    let (_, engine) = run
+        .runtime
+        .set_agent_docker(&json!({"projectId":run.project,"on":true}))
+        .unwrap();
+    assert!(engine.is_none());
+    let first = run.claim("first");
+    assert!(matches!(
+        run.runtime.lease_evaluation_workspace(&first).unwrap(),
+        EvaluationWorkspaceStep::Prepare(_)
+    ));
+    assert!(run.runtime.place_for_container(&run.project).is_err());
+    let runs = run.runtime.container_runs_at_work();
+    assert_eq!(runs[0].0.memory_limit_mb, 8192);
+    assert_eq!(runs[0].0.disk_limit_mb, 48 * 1024);
+    assert_eq!(runs[0].0.cpu_limit, 3);
+}

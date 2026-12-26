@@ -872,7 +872,6 @@ fn a_press_makes_the_image_fills_the_cache_tries_it_and_turns_it_on() {
     assert!(setting.set_up());
     assert_eq!(setting.run.cli.calls_of("commit").len(), 1);
     // Its first cache goes.
-    assert!(setting.run.runtime.cache_collection_is_due());
 }
 
 #[test]
@@ -924,18 +923,11 @@ fn one_runs_at_a_time_and_none_without_room() {
         setting.run.runtime.environment_set_up_refusal("another"),
         Some("serverBusy")
     );
-    // Its cache cannot be warmed meanwhile, either.
     let project = setting.run.project.clone();
     setting.run.save(ProjectRunEnvironment {
         warm_up_commands: Some(vec!["npm ci".into()]),
         ..configuration(&project)
     });
-    let warm = setting
-        .run
-        .runtime
-        .begin_cache_warm_up(&json!({"projectId": project}))
-        .unwrap();
-    assert!(matches!(warm, Err("alreadyWarming")));
     // What was saved meanwhile stays.
     let run_id = plan.run_id().to_owned();
     let end = plan.run(|_| ());
@@ -1019,7 +1011,6 @@ fn a_failure_turns_nothing_on_and_says_where_it_was() {
         assert_eq!(status["configuration"]["enabled"], false);
         assert_eq!(setting.leases(), 0);
         // What it filled is looked for.
-        assert!(setting.run.runtime.cache_collection_is_due());
         // And it can be tried again.
         setting.engine(ENGINE);
         assert!(setting.set_up());
@@ -1205,3 +1196,112 @@ mod docker;
 mod dotnet;
 mod killed;
 mod registry_wait;
+
+fn with_runner_control(run: &mut Run) {
+    let runtime = ContainerRuntime::with_cli(
+        ContainerProgram::Docker,
+        &run.root,
+        FakeCli::new(|_| panic!("managed setup must not call host Docker")),
+    )
+    .with_managed_runners(&run.root);
+    run.runtime.configure_run_containers(Arc::new(runtime));
+}
+
+fn create_request(id: &str) -> Value {
+    json!({"projectId":id, "generation":"", "cpus":2, "memoryGib":3, "diskGib":20,
+        "autoSetup":true, "trustProject":true, "installLima":false})
+}
+
+#[test]
+fn runner_creation_requires_trust_and_reserves_one_generation() {
+    let mut setting = Setting::new();
+    let run = &mut setting.run;
+    with_runner_control(run);
+    let params = create_request(&run.project);
+    for (field, bad) in [
+        ("trustProject", json!(false)),
+        ("cpus", json!(0)),
+        ("generation", json!("stale")),
+        ("provision", json!("arbitrary")),
+    ] {
+        let mut invalid = params.clone();
+        invalid[field] = bad;
+        assert!(run.runtime.plan_runner(invalid).is_err());
+    }
+    let plan = run.runtime.plan_runner(params.clone()).unwrap();
+    let runtime = run.runtime.run_containers().unwrap();
+    assert_eq!(
+        runtime.runner_control(&run.project).unwrap()["state"],
+        "preparing"
+    );
+    assert!(run.runtime.plan_runner(params.clone()).is_err());
+    assert!(run.runtime.place_for_container(&run.project).is_err());
+    drop(plan);
+    assert_eq!(
+        runtime.runner_control(&run.project).unwrap()["state"],
+        "failed"
+    );
+    assert!(!runtime.manages(&run.project));
+    assert!(run.runtime.plan_runner(params).is_ok());
+}
+
+#[test]
+#[ignore = "Requires Lima, networking, virtualization and a disposable HOME"]
+fn real_app_runner_creation_rebuild_and_restart() {
+    let home = termloop_platform::user_home_directory().unwrap();
+    assert!(
+        home.starts_with("/private/tmp")
+            && home
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("tlapp.")
+    );
+    let mut setting = Setting::new();
+    *setting.repository.files.lock().unwrap() = tree(&[
+        ("global.json", r#"{"sdk":{"version":"8.0.100"}}"#),
+        (
+            "App.csproj",
+            "<Project><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup></Project>",
+        ),
+    ]);
+    let run = &mut setting.run;
+    with_runner_control(run);
+    let mut request = create_request(&run.project);
+    for index in 0..2 {
+        let plan = run.runtime.plan_runner(request.clone()).unwrap();
+        let runtime = run.runtime.run_containers().unwrap();
+        let ready = plan
+            .run()
+            .unwrap_or_else(|| panic!("{:?}", runtime.runner_control(&run.project)));
+        run.runtime.finish_runner(ready);
+        let control = runtime.runner_control(&run.project).unwrap();
+        assert_eq!(control["state"], "ready", "{control}");
+        if index == 0 {
+            assert!(
+                control["logs"].to_string().contains("dotnet-sdk-8.0"),
+                "{control}"
+            );
+        }
+        assert!(run.runtime.plan_runner(request.clone()).is_err());
+        assert_ne!(control["generation"], request["generation"]);
+        request["generation"] = control["generation"].clone();
+        request["autoSetup"] = json!(false);
+        assert!(run.runtime.gives_docker_to_jobs(&run.project));
+        assert_eq!(
+            run.runtime
+                .enabled_run_environment(&run.project)
+                .unwrap()
+                .network,
+            RunNetwork::Open
+        );
+        with_runner_control(run);
+        let loaded = run
+            .runtime
+            .run_containers()
+            .unwrap()
+            .runner_control(&run.project)
+            .unwrap();
+        assert_eq!(loaded["generation"], control["generation"]);
+    }
+}

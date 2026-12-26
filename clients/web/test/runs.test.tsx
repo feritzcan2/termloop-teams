@@ -21,6 +21,12 @@ const ended = (id: string) => run({ id });
 const none = () => ({ current: [], entries: [] });
 
 describe("the runs of a list", () => {
+  it("shows a trial's progress before its agent starts", () => {
+    const trial = run({ trial: true, result: "running", outcome: "preparing" });
+    expect(runView({ ...trial, preparation: "startingVm" }, SNAPSHOT, NOW).label).toBe("Trial: Starting VM");
+    expect(runView({ ...trial, preparation: "restoringPackages" }, SNAPSHOT, NOW).label).toBe("Trial: Restoring packages");
+  });
+
   it("keeps the older ones already read when the newest are read again", () => {
     const first = withNewest(null, { current: [], entries: [ended("c"), ended("b")], nextCursor: "at-b" });
     const both = withOlder(first, "at-b", { current: [], entries: [ended("b"), ended("a")] });

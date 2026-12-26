@@ -1,3 +1,4 @@
+import { WorkflowInspector } from "./WorkflowInspector.js";
 import { useState } from "react";
 import type { ActionDetails, ActRef } from "../model/action-details.js";
 import type { ActionGroup } from "../model/action-groups.js";
@@ -13,6 +14,7 @@ import { FactList } from "./WorkflowStep.js";
 
 /** What one card behind a step's answer does, and how that stands. */
 export function ActionPanel(props: Readonly<{
+  editing: boolean;
   details: ActionDetails;
   answer: ActRef["answer"];
   /** The step it follows. */
@@ -41,18 +43,21 @@ export function ActionPanel(props: Readonly<{
   return <div className="step-panel">
     <p className="step-byline">{details.byline}</p>
     <p>Runs after a {props.answer} at <button type="button" className="link-button" onClick={props.onStep}>{props.step}</button></p>
-    <StepLearned learning={props.learning} onAsk={props.onRequest} />
-    <StepTrials trials={props.trials} now={props.now} />
-    <StepActions groups={props.actions} projectId={props.projectId} onActAgain={props.onActAgain} />
-    <StepChanges groups={props.groups} projectId={props.projectId} />
-    {props.actions.length || props.groups.length || props.trials.length ? null : <p className="quiet">Nothing here yet.</p>}
-    <section className="step-how">
-      {details.facts.length ? <FactList facts={details.facts} /> : null}
-      {details.told ? <details className="step-told">
-        <summary>{details.told.label}</summary>
-        <p>{details.told.text ?? "Only an admin can read this"}</p>
-      </details> : null}
-    </section>
+    <WorkflowInspector data={props} settings={<>
+      <section className="step-how">
+        {details.facts.length ? <FactList facts={details.facts} /> : null}
+        {details.told ? <details className="step-told">
+          <summary>{details.told.label}</summary>
+          <p>{details.told.text ?? "Only an admin can read this"}</p>
+        </details> : null}
+      </section>
+    </>}>
+      <StepLearned learning={props.learning} onAsk={props.onRequest} />
+      <StepTrials trials={props.trials} now={props.now} />
+      <StepActions groups={props.actions} projectId={props.projectId} onActAgain={props.onActAgain} />
+      <StepChanges groups={props.groups} projectId={props.projectId} />
+      {props.actions.length || props.groups.length || props.trials.length ? null : <p className="quiet">Nothing here yet.</p>}
+    </WorkflowInspector>
     {props.onAsk || props.runTrial ? <div className="step-asks">
       {props.runTrial ? <button type="button" className="button" aria-expanded={asksForTrial} onClick={() => setAsksForTrial(!asksForTrial)}>Run trial</button> : null}
       {props.onAsk ? <button type="button" className="button" onClick={props.onAsk}>Ask to change this</button> : null}

@@ -59,7 +59,7 @@ pub struct OutsideToolReading {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Service {
     pub(crate) name: String,
-    status: &'static str,
+    pub(crate) status: &'static str,
     /// Sorted. Empty until it is connected.
     pub(crate) tools: Vec<String>,
     unusable: usize,

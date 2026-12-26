@@ -78,7 +78,7 @@ describe("what a proposal changes", () => {
     const job = FIXTURE_JOBS.find((value) => value.id === "job-release-note")!;
     const value = proposal({ teamAgents: [{ ...agent, permission: "read", useContainer: true }], jobs: [{ ...job, question: "Other." }], removedJobIds: ["job-release-note"] });
     expect(told(value, reading)).toEqual(["changed Agent PR Reviewer", "changed Job Release note written", "removed Job Release note written"]);
-    expect(proposalChanges(value, reading)[0]!.facts).toEqual([{ label: "Use Container", text: "On", before: "Off" }]);
+    expect(proposalChanges(value, reading)[0]!.facts).toEqual([{ label: "Run Commands", text: "On", before: "Off" }]);
     expect(proposedFlow(value, BASE)).toBeNull();
   });
 

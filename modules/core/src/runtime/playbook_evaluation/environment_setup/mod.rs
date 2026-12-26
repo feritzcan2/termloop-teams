@@ -44,6 +44,7 @@ mod node;
 mod python;
 mod recipe;
 mod registry_wait;
+pub mod runner;
 mod rust;
 pub mod set_up;
 mod versions;

@@ -306,6 +306,14 @@
       "params": { "$ref": "#/$defs/projectRunEnvironmentRetryParams" },
       "result": { "$ref": "#/$defs/projectEnvironmentAutomationAnswer" }
     },
+    "project.runnerCheckPackages": {
+      "params": { "$ref": "#/$defs/projectIdParams" },
+      "result": { "$ref": "#/$defs/runnerPackageCheckResult" }
+    },
+    "project.runnerPrepare": {
+      "params": { "$ref": "#/$defs/projectRunnerPrepareParams" },
+      "result": { "$ref": "#/$defs/projectRunnerPrepareResult" }
+    },
     "project.agentDockerSet": {
       "params": { "$ref": "#/$defs/projectAgentDockerSetParams" },
       "result": { "$ref": "#/$defs/projectAgentDockerSetResult" }
@@ -1605,6 +1613,8 @@
         "project.runEnvironmentSetUp",
         "project.runEnvironmentSetUpCancel",
         "project.runEnvironmentRetry",
+        "project.runnerCheckPackages",
+        "project.runnerPrepare",
         "project.agentDockerSet",
         "project.listLocalBranches",
         "project.updateDetails",
@@ -5280,6 +5290,7 @@
         "channelName": { "description": "Where the request was made. Untrusted.", "type": "string", "minLength": 1, "maxLength": 256 },
         "requestFailure": { "description": "Why the turn failed.", "$ref": "#/$defs/requestFailure" },
         "unbuilt": { "description": "Set when the Project was not built or tested where the change was made: general or nothingToBuild.", "$ref": "#/$defs/projectEnvironmentLevel" },
+        "preparation": { "type": "string", "enum": ["queued", "workspace", "startingVm", "restoringPackages", "runningSetup", "startingAgent"] },
         "now": { "description": "What it is doing at this moment, while a command or a submission of it is under way.", "$ref": "#/$defs/agentRunNowDto" }
       }
     },
@@ -5688,6 +5699,80 @@
         "finding": { "description": "Only with nothingToSubmit.", "$ref": "#/$defs/agentWorkFinding" }
       }
     },
+    "projectRunnerPrepareParams": {
+      "x-codegen": true,
+      "x-codegen-name": "ProjectRunnerPrepareParams",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["projectId", "generation", "cpus", "memoryGib", "diskGib", "autoSetup", "trustProject", "installLima"],
+      "properties": {
+        "projectId": { "type": "string", "minLength": 1 },
+        "generation": { "description": "Empty to create, current generation to rebuild.", "type": "string", "maxLength": 36 },
+        "cpus": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "memoryGib": { "type": "integer", "minimum": 2, "maximum": 256 },
+        "diskGib": { "type": "integer", "minimum": 16, "maximum": 1024 },
+        "autoSetup": { "type": "boolean" },
+        "trustProject": { "type": "boolean" },
+        "installLima": { "type": "boolean" }
+      }
+    },
+    "projectRunnerPrepareResult": {
+      "x-codegen": true,
+      "x-codegen-name": "ProjectRunnerPrepareResult",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["accepted"],
+      "properties": { "accepted": { "type": "boolean" } }
+    },
+    "runnerPackageCheckResult": {
+      "x-codegen": true,
+      "x-codegen-name": "RunnerPackageCheckResult",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checks"],
+      "properties": {
+        "checks": { "type": "array", "items": { "$ref": "#/$defs/runnerPackageCheckDto" } }
+      }
+    },
+    "runnerPackageCheckDto": {
+      "x-codegen": true,
+      "x-codegen-name": "RunnerPackageCheckDto",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["host", "state"],
+      "properties": {
+        "host": { "type": "string" },
+        "state": { "type": "string", "enum": ["accepted", "rejected", "missing", "unreachable", "unchecked"] }
+      }
+    },
+    "runnerControlDto": {
+      "x-codegen": true,
+      "x-codegen-name": "RunnerControlDto",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["generation", "state", "autoSetup", "logs"],
+      "properties": {
+        "generation": { "type": "string" },
+        "activeJobs": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "state": { "type": "string" },
+        "autoSetup": { "type": "boolean" },
+        "logs": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "managedRunnerDto": {
+      "x-codegen": true,
+      "x-codegen-name": "ManagedRunnerDto",
+      "description": "Configuration of this Project's trusted Linux VM. No host paths or provisioning instructions are disclosed. Reserved includes preparation and shutdown.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cpus", "memoryGib", "diskGib", "reserved"],
+      "properties": {
+        "cpus": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "memoryGib": { "type": "integer", "minimum": 2, "maximum": 256 },
+        "diskGib": { "type": "integer", "minimum": 16, "maximum": 1024 },
+        "reserved": { "type": "boolean" }
+      }
+    },
     "projectRunEnvironmentGetResult": {
       "x-codegen": true,
       "x-codegen-name": "ProjectRunEnvironmentGetResult",
@@ -5695,6 +5780,8 @@
       "additionalProperties": false,
       "required": ["configuration", "stateRevision", "runtime"],
       "properties": {
+        "managedRunner": { "$ref": "#/$defs/managedRunnerDto" },
+        "runnerControl": { "$ref": "#/$defs/runnerControlDto" },
         "configuration": { "$ref": "#/$defs/projectRunEnvironmentDto" },
         "stateRevision": { "type": "integer", "minimum": 0, "x-rust-type": "u64" },
         "runtime": { "$ref": "#/$defs/containerRuntimeDto" },

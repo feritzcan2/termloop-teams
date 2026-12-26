@@ -46,6 +46,43 @@ impl MissingService {
 }
 
 impl OutsideServices {
+    fn problem(&self, name: &str) -> String {
+        let Some(reading) = &self.reading else {
+            return format!(
+                "Could not check {name} on this server. An admin can check again in Agents → Outside tools."
+            );
+        };
+        let key = outside_service_key(name);
+        let status = reading
+            .services
+            .iter()
+            .find(|s| outside_service_key(&s.name) == key)
+            .map(|s| s.status);
+        match status {
+            Some("needsSignIn") => format!(
+                "{name} needs sign-in. An admin must sign in to {name} with the server’s Claude account, then select Check again in Agents → Outside tools."
+            ),
+            Some("pending") => {
+                format!("{name} is still connecting. Wait for the connection and try again.")
+            }
+            Some("failed") => format!(
+                "{name} could not connect. An admin can check the connection in Agents → Outside tools."
+            ),
+            Some("connected") if !reading.tools_of(name).is_empty() => format!(
+                "Too many tools for one run. Select individual {name} tools for this agent."
+            ),
+            Some("connected") => format!(
+                "{name} is connected but offers no usable tools. Check the account permissions."
+            ),
+            Some(_) => {
+                format!("The status of {name} is unknown. Check again in Agents → Outside tools.")
+            }
+            None => format!(
+                "{name} is not connected. An admin must connect it to the server’s Claude account and check again in Agents → Outside tools."
+            ),
+        }
+    }
+
     /// `exact` and every tool of `services`, by exact name.
     fn resolved(
         &self,
@@ -161,6 +198,10 @@ impl CoreRuntime {
                     .err()
                     .map(|missing| missing.0)
             })
+    }
+
+    pub(crate) fn service_problem(&self, name: &str) -> String {
+        self.outside_services.problem(name)
     }
 
     /// The exact tools of an agent action. `None` while the account has to be
@@ -332,6 +373,26 @@ pub(crate) mod tests {
         assert_eq!(
             look("connected").resolved(&[SEND.into()], &services),
             Ok(vec![SEND.into(), DELETE.into(), QUERY.into()])
+        );
+        assert!(
+            look("needs-auth")
+                .problem("New Logs")
+                .starts_with("New Logs needs sign-in.")
+        );
+        assert!(
+            look("failed")
+                .problem("New Logs")
+                .contains("could not connect")
+        );
+        assert!(
+            look("connected")
+                .problem("Unknown")
+                .contains("not connected")
+        );
+        assert!(
+            OutsideServices::default()
+                .problem("New Logs")
+                .contains("Could not check")
         );
         let missing = Err(MissingService("new logs".into()));
         assert_eq!(look("needs-auth").resolved(&[], &services), missing);

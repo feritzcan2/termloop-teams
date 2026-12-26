@@ -4,16 +4,23 @@ import { usesContainer } from "./team-model.js";
 export type Reach = Readonly<{
   permission: "Read" | "Write";
   container: "off" | "enabled" | "unavailable" | "unknown";
+  managed?: boolean;
   detail: string;
 }>;
 
-export type ReachPlace = Readonly<{ enabled: boolean; ownDocker: boolean }> | null;
+export type ReachPlace = Readonly<{ enabled: boolean; managed?: boolean; ownDocker: boolean }> | null;
 
 const READS: Reach = { permission: "Read", container: "off", detail: "Reads code and CI results. Cannot run commands or submit changes." };
 const WITH_GIT: Reach = { ...READS, detail: "Reads the code and may use GitHub. It runs none of the code." };
 
 function isolated(permission: Reach["permission"], place: ReachPlace): Reach {
   const write = permission === "Write";
+  if (place?.managed) return {
+    permission, managed: true, container: place.enabled ? "enabled" : "unavailable",
+    detail: place.enabled
+      ? `Trusted changes run on the Project's Ubuntu VM with Docker access. ${write ? "Can submit changes." : "Cannot submit changes."}`
+      : "Check the Project's Managed Runner settings before running commands.",
+  };
   if (place && !place.enabled) return {
     permission, container: "unavailable",
     detail: write ? "Waits for a container before making changes." : "Reads only until a container is available. Cannot run tests or submit changes.",

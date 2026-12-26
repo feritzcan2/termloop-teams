@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { EnvironmentSection } from "../src/renderer/ui/EnvironmentState.js";
 import { act, createElement, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -151,6 +152,43 @@ describe("the pages", () => {
   const section = () => host.querySelector<HTMLElement>("#run-environment")!;
   const button = (within: HTMLElement, text: string) => [...within.querySelectorAll("button")].find((value) => value.textContent === text);
   const press = async (within: HTMLElement, text: string) => { await act(async () => button(within, text)!.click()); await settle(); };
+
+  it("creates a runner from Project settings only after the admin grants trust", async () => {
+    const prepareRunner = vi.fn(async () => ({ ok: true, value: true } as const));
+    const status = { configuration: SAVED, runtime: FIXTURE_RUNTIME, runnerControl: { generation: "", state: "absent", logs: [], autoSetup: true } };
+    await open("#/projects/proj-payments/settings", "admin", { read: async () => ({ ok: true, value: status }), prepareRunner });
+    const panel = host.querySelector<HTMLElement>(".runner-panel")!;
+    await press(panel, "Create Runner");
+    expect(button(panel, "Create Runner")!.disabled).toBe(true);
+    const checks = panel.querySelectorAll<HTMLInputElement>("input[type=checkbox]");
+    expect(checks[0]!.checked).toBe(true);
+    expect(checks[1]!.checked).toBe(false);
+    await act(async () => checks[2]!.click());
+    await press(panel, "Create Runner");
+    expect(prepareRunner).toHaveBeenCalledWith({ projectId: "proj-payments", generation: "", cpus: 4, memoryGib: 8, diskGib: 64, autoSetup: true, trustProject: true, installLima: false });
+  });
+
+  it("checks private feeds on the idle runner for an admin", async () => {
+    const status = { configuration: SAVED, runtime: FIXTURE_RUNTIME, runnerControl: { generation: "one", state: "ready", logs: [], autoSetup: true }, managedRunner: { cpus: 3, memoryGib: 6, diskGib: 40, reserved: false } };
+    const checkPackages = vi.fn(async () => ({ ok: true as const, value: { checks: [{ host: "pkgs.example.org", state: "accepted" as const }] } }));
+    await open("#/projects/proj-payments/settings", "admin", { read: async () => ({ ok: true, value: status }), checkPackages });
+    const panel = host.querySelector<HTMLElement>(".runner-panel")!;
+    await press(panel, "Check access");
+    expect(checkPackages).toHaveBeenCalledWith("proj-payments");
+    expect(panel.textContent).toContain("pkgs.example.org · Access verified");
+  });
+
+  it("shows a busy runner and hides rebuild and logs from viewers", async () => {
+    const status = { configuration: SAVED, runtime: FIXTURE_RUNTIME, runnerControl: { generation: "one", state: "running", activeJobs: 2, logs: ["private"], autoSetup: true }, managedRunner: { cpus: 3, memoryGib: 6, diskGib: 40, reserved: true } };
+    await open("#/projects/proj-payments/settings", "viewer", { read: async () => ({ ok: true, value: status }), prepareRunner: vi.fn() });
+    const panel = host.querySelector<HTMLElement>(".runner-panel")!;
+    expect(panel.textContent).toContain("Running");
+    expect(panel.textContent).toContain("6 GiB RAM");
+    expect(panel.textContent).toContain("2 active");
+    expect(button(panel, "Check access")).toBeUndefined();
+    expect(panel.textContent).not.toContain("private");
+    expect(button(panel, "Rebuild")).toBeUndefined();
+  });
 
   it("say over a Project what is missing, and nothing once it is ready", async () => {
     await open("#/projects/proj-ledger");
@@ -387,6 +425,21 @@ describe("the port", () => {
   const READY: RunEnvironmentStatus = { configuration: SAVED, runtime: FIXTURE_RUNTIME, ...fixturePrepared("proj-ledger", NOW), cache: { branches: [] } };
   const got = { stateRevision: 7, ...READY };
 
+  it("shows a managed runner reservation and its resources to viewers", async () => {
+    const managedRunner = { cpus: 4, memoryGib: 12, diskGib: 64, reserved: true };
+    const { environment } = port(VIEWER, () => ({ ...got, managedRunner, agentDocker: { on: true, explanation: "legacy" } }));
+    const result = await environment.read("p");
+    if (!result.ok) throw new Error(result.message);
+    const html = renderToStaticMarkup(createElement(EnvironmentSection, {
+      projectId: "p", access: { port: environment, admin: false, connected: true },
+      status: { kind: "ready", value: result.value }, opened: false, onChanged: async () => {}, now: NOW,
+    }));
+    expect(html).toContain("Managed Runner · Reserved");
+    expect(html).toContain("12 GiB RAM");
+    expect(html).toContain("administrator access inside the VM");
+    expect(html).not.toContain("legacy");
+  });
+
   it("saves only the rules, so that the server still looks after its environment", async () => {
     const next = { ...RULES, fixerAttemptsMax: 0 };
     const { environment, sent } = port(ADMIN, (method) => method === "project.runEnvironmentGet" ? got : { stateRevision: 8, configuration: { ...SAVED, ...next } });
@@ -410,7 +463,7 @@ describe("the port", () => {
     sent.length = 0;
     for (const result of [environment.saveRules("p", RULES, RULES), environment.retry("p", false)]) expect((await result).ok).toBe(false);
     expect(sent).toEqual([]);
-    for (const method of ["project.runEnvironmentSet", "project.runEnvironmentRetry"]) {
+    for (const method of ["project.runEnvironmentSet", "project.runEnvironmentRetry", "project.runnerPrepare", "project.runnerCheckPackages"]) {
       expect(runEnvironmentAllowed(method, "full", ADMIN)).toBe(true);
       expect(runEnvironmentAllowed(method, "readOnly", ADMIN)).toBe(false);
       expect(runEnvironmentAllowed(method, "full", null)).toBe(false);
@@ -443,7 +496,7 @@ describe("what waits for it", () => {
     const at = evaluations.findIndex((value) => value.taskId === "task-webhook");
     const text = (reason: string) => JSON.stringify(projectBoard({ ...payments, runtime: { ...payments.runtime!, evaluations: [{ ...(evaluations[at] ?? evaluations[0]!), reason } as PlaybookEvaluationDto] } }));
     for (const [reason, said] of [
-      ["runEnvironmentMissing", "this Project is not ready for that"], ["containerRuntimeUnavailable", "cannot run containers now"], ["runImageMissing", "tools are not on the server"], ["runContainerFailed", "could not be started"],
+      ["runEnvironmentMissing", "this Project is not ready for that"], ["containerRuntimeUnavailable", "cannot run containers now"], ["runImageMissing", "tools are not on the server"], ["runContainerFailed", "runner could not prepare a workspace"],
       ["runDiskLimit", "more disk than a job may use"], ["runCacheMissing", "packages are gone"], ["runNetworkUnavailable", "Docker 28 or newer"], ["runProxyImageMissing", "proxy image its allowed hosts need"], ["runProxyFailed", "proxy for its allowed hosts could not be started"],
     ] as const) expect(text(reason)).toContain(said);
   });

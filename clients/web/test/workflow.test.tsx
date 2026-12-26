@@ -102,9 +102,9 @@ describe("the lines", () => {
       ["no", ["Fix it", ["no", ["Comment on the pull request"]]]],
     ]]]);
     expect(said(beside(0).querySelector(".line-exit"))).toBe("Back to PR review");
-    expect(said(beside(0).querySelector(":scope > .line-ways > .line-way:last-child .line-act"))).toBe("Fix itCode FixerWriteContainerElse it stops");
+    expect(said(beside(0).querySelector(":scope > .line-ways > .line-way:last-child .line-act"))).toBe("Fix itCode FixerWriteRun CommandsElse it stops");
     // A no that leads nowhere has no branch, only a stub that says so.
-    expect(said(beside(1).querySelector(":scope > .line-main > .line-nothing"))).toBe("no Nothing is done");
+    expect(said(beside(1).querySelector(":scope > .line-main .line-nothing"))).toBe("No Wait");
     expect(host.querySelectorAll(".line-nothing")).toHaveLength(1);
     expect([...beside(1).querySelectorAll(".line-act .line-act-state")].map(said)).toEqual(["1 technical error", "1 technical error, 1 done"]);
     expect(host.textContent!).not.toMatch(/evaluator|milestone|gate\b/i);
@@ -483,7 +483,7 @@ describe("a proposal", () => {
     expect(cards()[1]!.className).toContain("is-added");
     // What is new as a whole is not called changed in part.
     expect(drawn(beside(1)).at(-1)).toEqual(["no", ["Write missing tests"]]);
-    expect(said(beside(1).querySelector(":scope > .line-ways > .line-way:last-child"))).toBe("noWrite missing testsTest WriterWriteContainerThen it is asked again");
+    expect(said(beside(1).querySelector(":scope > .line-ways > .line-way:last-child"))).toBe("noWrite missing testsTest WriterWriteRun CommandsThen it is asked again");
     expect(button("Add a step")).toBeUndefined();
     // Everything it would change is open without a click.
     expect(side()!.getAttribute("aria-label")).toBe("All changes");
@@ -581,6 +581,77 @@ describe("the conversation", () => {
   const asked = { id: "m1", author: "admin" as const, text: "Add <b>CI</b>", sentAtEpochMs: NOW };
   const standing = (turn: WorkflowAssistantDto["turn"] | null, more: Partial<WorkflowAssistantDto> = {}): Partial<WorkflowPort> => ({ assistant: async () => ({ ok: true, value: { projectId: "proj-payments", messages: [asked], ...(turn ? { turn } : {}), ...more } }) });
 
+  it("expands, searches and reuses a request without losing a draft or sending it", async () => {
+    const reply = { id: "m2", author: "assistant" as const, text: "Review ready", sentAtEpochMs: NOW };
+    await show({ port: standing(null, { messages: [asked, reply] }) });
+    await write("Existing draft");
+    await press(button("Conversation"));
+    await press(chat().querySelector<HTMLButtonElement>('[aria-label="Expand conversation"]')!);
+    expect(chat().querySelector(".chat-panel")?.getAttribute("data-expanded")).toBe("true");
+    await press(button("Search"));
+    const input = chat().querySelector<HTMLInputElement>('[type="search"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "READY");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(chat().querySelectorAll(".message")).toHaveLength(1);
+    expect(chat().querySelector(".message-text")?.textContent).toBe("Review ready");
+    await press(button("Search"));
+    await press(button("Add to draft"));
+    expect(box().value).toBe("Existing draft\nAdd <b>CI</b>");
+    expect(chat().querySelectorAll(".message")).toHaveLength(2);
+  });
+
+  it("keeps the reading position on a new reply and jumps to the latest on request", async () => {
+    await show({ port: standing(null) });
+    await press(button("Conversation"));
+    const log = chat().querySelector<HTMLElement>(".chat-log")!;
+    Object.defineProperties(log, { scrollHeight: { value: 850 }, clientHeight: { value: 200 } });
+    await act(async () => { log.scrollTop = 90; log.dispatchEvent(new Event("scroll")); });
+    await show({ port: standing(null, { messages: [asked, { id: "m2", author: "assistant", text: "Ready", sentAtEpochMs: NOW }] }) });
+    expect(log.scrollTop).toBe(90);
+    await press(button("↓ Latest"));
+    expect(log.scrollTop).toBe(850);
+  });
+
+  it("leaves the conversation open when a new proposal arrives", async () => {
+    await show({ port: standing(null) });
+    await press(button("Conversation"));
+    const proposal = fixtureProposal(PAYMENTS.playbook);
+    await show({ port: standing(null, { proposal, messages: [asked, {
+      id: "m2", author: "assistant", text: "Ready", sentAtEpochMs: NOW, proposalId: proposal.id,
+    }] }) });
+    expect(chat().querySelector(".chat-panel")).toBeTruthy();
+    expect(button("Review changes →")).toBeTruthy();
+  });
+
+  it("reviews an open proposal from the conversation without applying it", async () => {
+    const proposal = fixtureProposal(PAYMENTS.playbook);
+    await show({ port: standing(null, { proposal, messages: [asked, {
+      id: "m2", author: "assistant", text: "Ready", sentAtEpochMs: NOW, proposalId: proposal.id,
+    }] }) });
+    await press(button("Current"));
+    await press(button("Conversation"));
+    await press(button("Review changes →"));
+    expect(chat().querySelector(".chat-panel")).toBeNull();
+    expect(side()?.getAttribute("aria-label")).toBe("All changes");
+    expect(cards()).toHaveLength(5);
+    expect(button("Apply")).toBeTruthy();
+  });
+
+  it("requires confirmation to clear shared messages", async () => {
+    const clear = vi.fn(async () => ({ ok: true as const, value: { projectId: "proj-payments", messages: [] } }));
+    await show({ port: { ...standing(null), clear } });
+    await press(button("Conversation"));
+    await press(button("Clear"));
+    await press(button("Keep"));
+    expect(clear).not.toHaveBeenCalled();
+    await press(button("Clear"));
+    await press(button("Clear conversation"));
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(chat().querySelectorAll(".message")).toHaveLength(0);
+  });
+
   it("starts with examples that only fill the box and focus it", async () => {
     const sent: string[] = [];
     await show({ port: { send: async (_project, text) => { sent.push(text); return { ok: false, message: "" }; } } });
@@ -590,6 +661,7 @@ describe("the conversation", () => {
     await press(button("Wait for green CI before the review."));
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 5)); });
     expect(box().value).toBe("Wait for green CI before the review.");
+    expect(button("Monitor").getAttribute("aria-pressed")).toBe("true");
     expect(document.activeElement).toBe(box());
     expect(sent).toEqual([]);
     await act(async () => root.render(null));
@@ -609,14 +681,14 @@ describe("the conversation", () => {
     const container = () => chat().querySelector<HTMLInputElement>(".agent-access input")!;
     expect(container().checked).toBe(true);
     await press(container());
-    expect(chat().textContent).toContain("Set the agent to Read with Use Container off.");
+    expect(chat().textContent).toContain("Set the agent to Read with Run Commands off.");
     const permission = chat().querySelector<HTMLSelectElement>(".agent-access select")!;
     await act(async () => { permission.value = "write"; permission.dispatchEvent(new Event("change", { bubbles: true })); });
     expect(container().checked && container().disabled).toBe(true);
-    expect(chat().textContent).toContain("Set the agent to Write with a required container.");
+    expect(chat().textContent).toContain("Set the agent to Write with Run Commands required.");
     expect(sent).toEqual([]);
     await press(button("Ask"));
-    expect(sent).toEqual(["Set the agent to Write with a required container."]);
+    expect(sent).toEqual(["Set the agent to Write with Run Commands required."]);
     await act(async () => root.render(null));
     await show({ ask: "new-agent" });
     expect(box().value).toBe("Add an agent that ");
@@ -764,4 +836,64 @@ describe("in the dashboard", () => {
     expect(did().querySelector("button")).toBeNull();
     store.stop();
   });
+});
+
+describe("workflow canvas", () => {
+  it("keeps live results, settings and log links together on the selected step", async () => {
+    await show();
+    expect(cards().at(-1)?.parentElement?.querySelector(".line-end")?.textContent).toBe("Yes · End");
+    expect(button("Monitor").getAttribute("aria-pressed")).toBe("true");
+    await open(0);
+    const tab = (name: string) => [...side()!.querySelectorAll<HTMLButtonElement>(".inspector-tabs button")].find(b => b.textContent === name)!;
+    expect(tab("Runs").getAttribute("aria-pressed")).toBe("true");
+    await press(tab("Logs"));
+    expect(side()!.querySelector('a[href="#/runs?project=proj-payments"]')).toBeTruthy();
+    await press(button("Edit"));
+    expect(tab("Settings").getAttribute("aria-pressed")).toBe("true");
+    const draft = side()!.querySelector<HTMLFormElement>(".workflow-draft")!;
+    draft.querySelector<HTMLSelectElement>('[name="no"]')!.value = "end";
+    await press(draft.querySelector("button")!);
+    expect(box().value).toContain('Change "PR review" (step 1).');
+    expect(box().value).toContain("On no, stop.");
+  });
+
+  it("drafts insertions with the source, answer and destination, preserving typed text", async () => {
+    await show();
+    await press(button("Edit"));
+    await write("Keep the existing checks.");
+    await press(host.querySelector<HTMLButtonElement>('[aria-label="Insert step before Merged to development"]')!);
+    expect(box().value).toContain('Keep the existing checks.\nInsert a step after "PR review" on yes, before "Merged to development"');
+    await act(async () => host.querySelector(".workflow-scene")!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })));
+    expect(box().value).toContain("Add a step that");
+  });
+
+  it("supports zoom, layout and folding without granting edit access", async () => {
+    await show({ admin: false });
+    expect(button("Edit")).toBeUndefined();
+    expect(host.querySelector(".edge-add, .group-add")).toBeNull();
+    await press(host.querySelector<HTMLButtonElement>('[aria-label="Zoom in"]')!);
+    expect(button("110%")).toBeTruthy();
+    await press(button("110%"));
+    expect(button("100%")).toBeTruthy();
+    await press(button("Auto layout"));
+    expect(host.querySelector(".workflow-scene")?.getAttribute("data-tight")).toBe("true");
+    const group = host.querySelector<HTMLDetailsElement>(".workflow-group")!;
+    await press(group.querySelector("summary")!);
+    expect(group.open).toBe(false);
+    await open(3);
+    expect(side()!.querySelector(".workflow-draft")).toBeNull();
+  });
+});
+
+it("fits an overflowing workflow and hides the overview on demand", async () => {
+  await show();
+  const viewport = host.querySelector<HTMLElement>(".workflow-lines")!;
+  Object.defineProperties(viewport, { clientWidth: { value: 800 }, clientHeight: { value: 600 } });
+  const scene = host.querySelector<HTMLElement>(".workflow-scene")!;
+  vi.spyOn(scene, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1600, 800));
+  await press(button("Fit"));
+  expect(button("50%")).toBeTruthy();
+  expect(host.querySelector(".canvas-map")).not.toBeNull();
+  await press(button("Map"));
+  expect(host.querySelector(".canvas-map")).toBeNull();
 });

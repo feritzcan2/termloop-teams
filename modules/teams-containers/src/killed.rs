@@ -140,6 +140,9 @@ impl RunContainer {
         command: &str,
         bounds: Bounds,
     ) -> Result<(Option<i32>, String, u64), RunCommandRefusal> {
+        if let Some(lease) = &self.managed {
+            return lease.execute(self, user, command, bounds);
+        }
         let began = (Instant::now(), self.waited());
         let first = self.execute_once(user, command, bounds, false)?;
         let Some(kill) = first.kill else {

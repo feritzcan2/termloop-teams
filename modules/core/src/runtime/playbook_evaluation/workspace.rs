@@ -254,6 +254,16 @@ pub trait EvaluationWorkspaceProvider: Send + Sync {
         Err(EvaluationWorkspaceFailure::RepositoryUnavailable)
     }
 
+    /// Optional deeper scan for tool requirements at the already fetched commit.
+    /// Keep these files out of the registry allowlist and normal run preparation.
+    fn runner_build_files(
+        &self,
+        _folder: &std::path::Path,
+        _commit: &str,
+    ) -> Option<termloop_gitio::TreeFiles> {
+        None
+    }
+
     /// The Project's repository on GitHub, as `owner/name`. Blocking: Git.
     fn github_repository(&self, _project_folder: &std::path::Path) -> Option<String> {
         None
@@ -340,8 +350,6 @@ pub(super) struct Lease {
     kind: ContainerRunKind,
     /// How a warm-up or setup ended, with the end of what failed.
     ended_as: Option<(String, Option<String>)>,
-    /// The cache volume the run reads or fills, which stays until then.
-    pub(super) cache: Option<String>,
     /// Taken when the run ends; the lease then lasts until it is removed.
     pub(super) container: Option<Arc<RunContainer>>,
     /// Its container is being removed.
@@ -358,7 +366,6 @@ impl Lease {
         slot: usize,
         commit: EvaluationCommit,
         environment: ProjectRunEnvironment,
-        cache: String,
         kind: ContainerRunKind,
     ) -> Self {
         Self {
@@ -370,7 +377,6 @@ impl Lease {
             run: Some(environment),
             kind,
             ended_as: None,
-            cache: Some(cache),
             container: None,
             ending: false,
             commands: PlaybookRunCommands::default(),
@@ -400,7 +406,6 @@ pub(crate) struct EvaluationWorkspacePool {
     pub(crate) journals: RunJournals,
     /// Containers of ended runs, until the server takes them to remove them.
     pub(super) ended_containers: Vec<EndedRunContainer>,
-    pub(super) caches: super::cache_warm_up::RunCaches,
     pub(super) set_up: Option<super::environment_setup::set_up::RunningSetup>,
     pub(super) automatic: super::environment_setup::automation::AutomaticSetups,
     pub(super) engine: EnginePlaces,
@@ -474,11 +479,11 @@ pub struct EvaluationWorkspacePlan {
 }
 
 /// The container a leased run gets.
+#[derive(Clone)]
 pub(super) struct RunContainerPlan {
+    registries: crate::package_registries::PackageRegistries,
     pub(super) containers: Arc<ContainerRuntime>,
     pub(super) environment: ProjectRunEnvironment,
-    pub(super) cache: RunCacheMount,
-    pub(super) tree: KeptTree,
     /// The Project's jobs get a Docker of their own.
     pub(super) has_docker: bool,
 }
@@ -487,6 +492,61 @@ pub(super) struct RunContainerPlan {
 /// not read.
 pub(super) struct WatchedFeedbackPlan {
     source: Option<Arc<dyn PullRequestWatchSource>>,
+}
+
+impl RunContainerPlan {
+    fn start(
+        &self,
+        provider: &dyn EvaluationWorkspaceProvider,
+        request: &EvaluationWorkspaceRequest,
+        workspace: &EvaluationWorkspace,
+        docker: OwnDocker,
+        proof: bool,
+    ) -> Result<PreparedRun, RunContainerFailure> {
+        let project = &request.project_id;
+        // Never learn allowed feeds from the PR, its worktree, or an arbitrary target branch.
+        let branch = request
+            .tracked_branches
+            .iter()
+            .find(|b| b.as_str() == request.branch())
+            .or_else(|| request.tracked_branches.first());
+        let named = branch
+            .filter(|_| docker == OwnDocker::Started && self.containers.manages(project))
+            .and_then(|branch| {
+                provider
+                    .read_branch(project, &request.project_folder, branch)
+                    .ok()
+            })
+            .map(|(_, files)| termloop_teams_registry::named::NamedRegistries::of(&files));
+        let access = named.map(|named| self.registries.access_for_branch(project, named));
+        let run = self.containers.start_with_packages(
+            &RunContainerRequest {
+                run_id: request.run_id.clone(),
+                environment: self.environment.clone(),
+                source: PathBuf::from(&workspace.directory),
+                git: self
+                    .containers
+                    .noting_no_git(provider.git_for_a_copy(request, workspace)),
+                cache: RunCacheMount::Empty,
+                makes_image: false,
+                tree: KeptTree::None,
+                docker,
+            },
+            access.clone().flatten(),
+            proof,
+        )?;
+        if let Some(access) = access {
+            let failed = run.setup.iter().find(|cmd| {
+                cmd.outcome != termloop_invocation::PlaybookEvaluatorSetupOutcome::Exited(0)
+            });
+            self.registries.settle(
+                project,
+                access.as_deref(),
+                failed.map(|cmd| cmd.output.as_str()),
+            );
+        }
+        Ok(run)
+    }
 }
 
 impl EvaluationWorkspacePlan {
@@ -544,20 +604,7 @@ impl EvaluationWorkspacePlan {
         };
         let run = self
             .run
-            .map(|run| {
-                run.containers.start(&RunContainerRequest {
-                    run_id: self.request.run_id.clone(),
-                    environment: run.environment,
-                    source: PathBuf::from(&workspace.directory),
-                    git: run
-                        .containers
-                        .noting_no_git(self.provider.git_for_a_copy(&self.request, &workspace)),
-                    cache: run.cache,
-                    makes_image: false,
-                    tree: run.tree,
-                    docker,
-                })
-            })
+            .map(|run| run.start(&*self.provider, &self.request, &workspace, docker, false))
             .transpose()
             .map_err(EvaluationWorkspaceFailure::Run)?;
         Ok(PreparedEvaluation {
@@ -683,10 +730,9 @@ impl CoreRuntime {
                         .map(EvaluationWorkspaceStep::Answered);
                 };
                 Some(RunContainerPlan {
+                    registries: self.package_registries.clone(),
                     containers,
                     environment,
-                    cache: self.run_cache_mount(&capability.project_id),
-                    tree: self.kept_tree(&capability.project_id),
                     has_docker: self.gives_docker_to_jobs(&capability.project_id),
                 })
             }
@@ -745,9 +791,6 @@ impl CoreRuntime {
                 run: run.as_ref().map(|run| run.environment.clone()),
                 kind: ContainerRunKind::Run,
                 ended_as: None,
-                cache: run
-                    .as_ref()
-                    .and_then(|run| run.cache.volume().map(str::to_owned)),
                 container: None,
                 ending: false,
                 commands: PlaybookRunCommands::default(),

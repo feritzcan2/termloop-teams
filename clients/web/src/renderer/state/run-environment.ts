@@ -1,8 +1,8 @@
-import type { ContainerRuntimeDto, ProjectAgentDockerDto, ProjectEnvironmentAutomationAnswer, ProjectEnvironmentAutomationDto, ProjectRunCacheDto, ProjectRunEnvironmentDto, ProjectRunEnvironmentSetUpDto } from "@termloop/contract/current";
+import type { RunnerPackageCheckResult, ContainerRuntimeDto, ManagedRunnerDto, ProjectRunnerPrepareParams, RunnerControlDto, ProjectAgentDockerDto, ProjectEnvironmentAutomationAnswer, ProjectEnvironmentAutomationDto, ProjectRunCacheDto, ProjectRunEnvironmentDto, ProjectRunEnvironmentSetUpDto } from "@termloop/contract/current";
 
 /** Where one Project's agents build and test, and how far the server is with
     preparing it. `automation` is absent where it prepares nothing. */
-export type RunEnvironmentStatus = Readonly<{ configuration: ProjectRunEnvironmentDto; runtime: ContainerRuntimeDto; automation?: ProjectEnvironmentAutomationDto; /** The newest setup. */ setUp?: ProjectRunEnvironmentSetUpDto; /** Whether its jobs get a Docker of their own; absent on an older server. */ agentDocker?: ProjectAgentDockerDto; /** What is kept for its runs. */ cache?: ProjectRunCacheDto }>;
+export type RunEnvironmentStatus = Readonly<{ configuration: ProjectRunEnvironmentDto; runtime: ContainerRuntimeDto; managedRunner?: ManagedRunnerDto; runnerControl?: RunnerControlDto; automation?: ProjectEnvironmentAutomationDto; /** The newest setup. */ setUp?: ProjectRunEnvironmentSetUpDto; /** Whether its jobs get a Docker of their own; absent on an older server. */ agentDocker?: ProjectAgentDockerDto; /** What is kept for its runs. */ cache?: ProjectRunCacheDto }>;
 
 export type RunEnvironmentResult<T> = Readonly<{ ok: true; value: T }> | Readonly<{ ok: false; message: string }>;
 
@@ -12,6 +12,8 @@ export type AgentRules = Pick<ProjectRunEnvironmentDto, "protectedPaths" | "fixe
 
 /** Everyone reads it; the daemon refuses the rest for a read-only device. */
 export interface RunEnvironmentPort {
+  checkPackages?(projectId: string): Promise<RunEnvironmentResult<RunnerPackageCheckResult>>;
+  prepareRunner?(request: ProjectRunnerPrepareParams): Promise<RunEnvironmentResult<boolean>>;
   read(projectId: string): Promise<RunEnvironmentResult<RunEnvironmentStatus>>;
   /** Has the server prepare the Project anew. */
   retry(projectId: string, takeOver: boolean): Promise<RunEnvironmentResult<ProjectEnvironmentAutomationAnswer>>;

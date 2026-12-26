@@ -21,7 +21,7 @@ export const ENVIRONMENT_SECTION_ID = "run-environment";
 /** Before that nobody wonders whether to do something. */
 const LONG_MS = 60_000;
 
-const works = (status: RunEnvironmentStatus) => environmentState(status)?.working === true;
+const works = (status: RunEnvironmentStatus) => status.runnerControl?.state === "preparing" || status.runnerControl?.state === "running" || environmentState(status)?.working === true;
 
 /** Reads it, and again by itself; sooner while the server works on it. */
 export function useRunEnvironment(projectId: string, { port, connected }: RunEnvironmentAccess, changed: unknown) {
@@ -46,7 +46,7 @@ export function EnvironmentLine(props: { projectId: string; access: RunEnvironme
     if (before.current && !shown && document.activeElement === document.body) document.getElementById("content")?.focus({ preventScroll: true });
     before.current = shown;
   }, [shown]);
-  if (!state || !shown) return null;
+  if (!state || !shown || (status.kind === "ready" && (status.value.managedRunner || status.value.runnerControl))) return null;
   return <div className="environment-line">
     <p role="status" tabIndex={-1} ref={place}>{password.told ?? state.line}{password.others ? ` ${password.others}` : null}{password.button ? <> <button type="button" className="link-button" aria-expanded={password.button.open} aria-controls={password.button.controls} onClick={password.button.toggle}>{password.button.label}</button></> : null}{state.why && !password.told ? <> <button type="button" className="link-button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>Why?</button></> : null}<DockerLink state={state} /></p>
     {password.form}
@@ -72,6 +72,20 @@ export function EnvironmentSection(props: { projectId: string; access: RunEnviro
   }, [opened, known]);
   const state = status.kind === "ready" ? environmentState(status.value) : null;
   const password = useRegistryPassword(state?.registry ?? null, access, section, props.onChanged, true);
+  if (status.kind === "ready" && status.value.managedRunner) {
+    const { configuration, managedRunner: runner, agentDocker } = status.value;
+    return <section id={ENVIRONMENT_SECTION_ID} className="setting-group" tabIndex={-1} ref={section}>
+      <h3>Building and testing</h3>
+      <div className="setting"><div className="setting-words">
+        <p className="setting-status" role="status">Managed Runner · {runner.reserved ? "Reserved" : "Idle"}</p>
+        <p>Ubuntu · {runner.cpus} CPUs · {runner.memoryGib} GiB RAM · {runner.diskGib} GiB disk</p>
+        <p>One trusted run at a time. Each run gets a fresh workspace. Installed tools and package caches persist.</p>
+        {!configuration.enabled || configuration.network !== "open" || !agentDocker?.on
+          ? <p className="access-error">Commands require an enabled environment, open network access and Docker for agents.</p> : null}
+      </div></div>
+      {agentDocker ? <AgentDockerSetting managed docker={agentDocker} preparing={false} projectId={props.projectId} access={access} onChanged={props.onChanged} /> : null}
+    </section>;
+  }
   if (status.kind === "ready" && !state) return null;
   return <section id={ENVIRONMENT_SECTION_ID} className="setting-group" tabIndex={-1} ref={section}>
     <h3>Building and testing</h3>

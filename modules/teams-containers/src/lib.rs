@@ -1,11 +1,6 @@
-//! The containers that run an evaluator's commands. The pull request's code
-//! is untrusted, so it runs only here: in a container of its own for each
-//! run, without any credential, with the commit mounted read-only and copied
-//! to a private folder that goes away with it. The agent itself stays outside.
-//!
-//! Core drives an OCI command line program and never its socket API. Every
-//! value reaches it as one argument of an argument vector; nothing passes a
-//! shell on the server. All calls block, so none is made under the core lock.
+//! Teams runs project commands inside dedicated Ubuntu VMs. The host owns
+//! credentials and the Git checkout. The VM receives an isolated copy.
+//! Legacy engine records remain readable for existing installations.
 
 #![forbid(unsafe_code)]
 
@@ -52,6 +47,8 @@ pub mod images;
 pub mod journals;
 pub mod kept_tree;
 pub mod killed;
+mod managed;
+pub use managed::control::{RunnerBuild, RunnerRequest};
 pub mod measures;
 pub mod memory_gate;
 pub mod own_docker;
@@ -270,87 +267,29 @@ pub trait ContainerCli: Send + Sync {
     }
 }
 
-/// The program found on the server's `PATH`.
-struct HostCli {
-    program: ContainerProgram,
-    path: Mutex<Option<PathBuf>>,
-}
-
-impl HostCli {
-    fn path(&self) -> Option<PathBuf> {
-        let mut path = lock(&self.path);
-        if path.as_ref().is_none_or(|path| !path.is_file()) {
-            *path = termloop_platform::resolve_executable(self.program.name())
-                .ok()
-                .map(|executable| executable.path().to_owned());
-        }
-        path.clone()
+// Saved history and older control clients still use the engine DTOs.
+// Production has no host Docker/Podman adapter.
+struct NoHostEngine;
+impl ContainerCli for NoHostEngine {
+    fn call(&self, _: &[String], _: Duration, _: usize) -> Option<ContainerAnswer> {
+        None
     }
-
-    fn request(&self, arguments: &[String]) -> Option<CommandRequest> {
-        let mut request = CommandRequest::new(self.path()?).args(arguments);
-        for variable in ENGINE_VARIABLES {
-            if let Some(value) = std::env::var_os(variable) {
-                request = request.environment(variable, value);
-            }
-        }
-        Some(request)
-    }
-}
-
-impl ContainerCli for HostCli {
-    fn call(
-        &self,
-        arguments: &[String],
-        timeout: Duration,
-        output_max_bytes: usize,
-    ) -> Option<ContainerAnswer> {
-        self.call_with(
-            arguments,
-            None,
-            &Cancellation::default(),
-            timeout,
-            output_max_bytes,
-        )
-    }
-
     fn call_with(
         &self,
-        arguments: &[String],
-        input: Option<&[u8]>,
-        cancelled: &Cancellation,
-        timeout: Duration,
-        output_max_bytes: usize,
+        _: &[String],
+        _: Option<&[u8]>,
+        _: &Cancellation,
+        _: Duration,
+        _: usize,
     ) -> Option<ContainerAnswer> {
-        let (head_max, tail_max) = split(output_max_bytes);
-        let mut request = self
-            .request(arguments)?
-            .timeout(timeout)
-            .cancelled_by(cancelled)
-            .output_limit(head_max);
-        if let Some(input) = input {
-            request = request.stdin(input.to_vec());
-        }
-        let (outcome, stdout_tail) =
-            termloop_platform::run_command_keeping_tail(request, tail_max).ok()?;
-        Some(ContainerAnswer {
-            code: match outcome.termination {
-                CommandTermination::Exited { code } => Some(code),
-                _ => None,
-            },
-            stdout: outcome.stdout,
-            stdout_tail,
-            stderr: outcome.stderr,
-        })
-    }
-
-    fn converse(&self, arguments: &[String]) -> Option<(PipedProcess, ChildStdin, ChildStdout)> {
-        termloop_platform::spawn_piped(&self.request(arguments)?).ok()
+        None
     }
 }
 
 /// This server's access to its container engine.
 pub struct ContainerRuntime {
+    managed: Vec<Arc<managed::Machine>>,
+    runners: managed::control::Registry,
     program: ContainerProgram,
     cli: Arc<dyn ContainerCli>,
     identity_path: PathBuf,
@@ -380,14 +319,7 @@ pub struct ContainerRuntime {
 
 impl ContainerRuntime {
     pub fn new(program: ContainerProgram, state_directory: &Path) -> Self {
-        Self::with_cli(
-            program,
-            state_directory,
-            Arc::new(HostCli {
-                program,
-                path: Mutex::default(),
-            }),
-        )
+        Self::with_cli(program, state_directory, Arc::new(NoHostEngine))
     }
 
     pub fn with_cli(
@@ -403,6 +335,8 @@ impl ContainerRuntime {
         Self {
             program,
             cli,
+            managed: vec![],
+            runners: Default::default(),
             identity_path: state_directory.join(SERVER_IDENTITY_FILE),
             name_prefix: NAME_PREFIX,
             proxy_image: proxy::RUN_PROXY_IMAGE_DEFAULT.to_owned(),
@@ -606,6 +540,7 @@ impl ContainerRuntime {
             folders.push(own_docker::DATA_FOLDER);
         }
         let container = Arc::new(RunContainer {
+            managed: None,
             runtime: self.clone(),
             run_id: request.run_id.clone(),
             name,
@@ -922,6 +857,7 @@ impl RunState {
 
 /// One run's container. Only that run's evaluation holds it.
 pub struct RunContainer {
+    managed: Option<managed::Lease>,
     runtime: Arc<ContainerRuntime>,
     run_id: String,
     name: String,
@@ -1038,7 +974,7 @@ impl RunContainer {
     /// No container of this run can exist any more, even when nothing could
     /// be asked: it ends by itself.
     pub fn has_ended_by_itself(&self) -> bool {
-        self.ends_at.elapsed() > CONTAINER_LIFETIME_GRACE + RUN_WAITS_MAX
+        self.managed.is_none() && self.ends_at.elapsed() > CONTAINER_LIFETIME_GRACE + RUN_WAITS_MAX
     }
 
     fn set_up(&self) -> Vec<termloop_invocation::PlaybookEvaluatorSetupCommand> {
@@ -1069,6 +1005,9 @@ impl RunContainer {
                 let left = ends_at.saturating_duration_since(Instant::now());
                 let ran = (!stopped && left >= Duration::from_secs(1) && !self.is_closed())
                     .then(|| {
+                        if let Some(lease) = &self.managed {
+                            lease.setting_up(&self.run_id, command);
+                        }
                         let timeout = left.min(self.command_timeout());
                         self.execute(command, timeout, output_max_bytes).ok()
                     })
@@ -1321,6 +1260,12 @@ impl RunContainer {
     /// it cannot be killed there, the container goes, and with it every
     /// further command of this run.
     fn kill_commands(&self) {
+        if let Some(lease) = &self.managed {
+            if !lease.quiesce() {
+                self.close();
+            }
+            return;
+        }
         // Neither user may end what the other began.
         let users: &[&[&str]] = if self.installs_programs {
             &[&[], &["--user", "0:0"]]
@@ -1385,6 +1330,9 @@ impl RunContainer {
     /// Removes the container and its volumes. False when that could not be confirmed.
     pub fn remove(&self) -> bool {
         self.close();
+        if let Some(lease) = &self.managed {
+            return lease.finish();
+        }
         self.note_killed();
         let removed = self.runtime.remove_run(&self.parts);
         if removed {

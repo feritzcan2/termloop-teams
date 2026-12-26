@@ -100,7 +100,7 @@ impl Help {
         })
     }
 
-    fn apply(&mut self) -> (Value, Option<CacheWarmUpPlan>) {
+    fn apply(&mut self) -> Value {
         let id = self.view()["proposal"]["id"].as_str().unwrap().to_owned();
         self.run
             .runtime
@@ -348,9 +348,9 @@ fn numbers_take_effect_for_every_project_when_an_admin_applies_them() {
         shown["before"],
         json!({ "memoryMb": before.memory_mb, "jobsAtOnce": 4 })
     );
-    let (answer, warm_up) = help.apply();
+    let answer = help.apply();
     assert_eq!(answer["accepted"], true, "{answer}");
-    assert!(warm_up.is_none());
+
     assert_eq!(help.view()["proposal"]["state"], "applied");
     let now = help.limits_now();
     assert_eq!((now.memory_mb, now.jobs_at_once), (wanted, 2));
@@ -360,7 +360,7 @@ fn numbers_take_effect_for_every_project_when_an_admin_applies_them() {
     // What the Project itself has saved is not touched.
     assert_eq!(help.saved(), saved);
     // Once.
-    assert_eq!(help.apply().0["refusal"], "notOpen");
+    assert_eq!(help.apply()["refusal"], "notOpen");
 }
 
 #[test]
@@ -377,7 +377,7 @@ fn a_proposal_for_limits_that_changed_is_not_applied() {
         .set_run_limits(json!({ "limits": changed }))
         .unwrap();
     assert_eq!(help.view()["proposal"]["stale"], true);
-    assert_eq!(help.apply().0["refusal"], "movedOn");
+    assert_eq!(help.apply()["refusal"], "movedOn");
     assert_eq!(help.limits_now(), changed);
 }
 
@@ -429,41 +429,18 @@ fn a_job_at_the_shared_limit_leads_to_one_proposal() {
         help.view()["proposal"]["limits"],
         json!({ "diskMb": 61_440 })
     );
-    assert_eq!(help.apply().0["accepted"], true);
+    assert_eq!(help.apply()["accepted"], true);
     assert_eq!(help.limits_now().disk_mb, 61_440);
 }
 
 #[test]
-fn a_cache_and_a_setup_go_their_own_known_way() {
-    let mut help = Help::new();
-    let project = help.run.project.clone();
-    help.run.save(ProjectRunEnvironment {
-        warm_up_commands: Some(vec!["npm ci --cache /cache".into()]),
-        ..configuration(&project)
-    });
-    install_fake_for(&mut help.run.runtime, &project);
-    help.change("send", json!({ "text": "The cache is old" }));
-    help.start();
-    let proposal = json!({ "title": "Prepare it", "projectId": project, "kind": "warmCache" });
-    assert_eq!(help.propose(proposal)["status"], "delivered");
-    // All places are taken: it stays open, and a later try can work.
-    occupy_with_containers(&mut help.run.runtime, 4, &configuration("elsewhere"));
-    let (answer, warm_up) = help.apply();
-    assert_eq!(answer["refusal"], "invalid");
-    assert_eq!(answer["detail"], "evaluationCapacity");
-    assert!(warm_up.is_none());
-    assert_eq!(help.view()["proposal"]["state"], "open");
-    help.run.runtime.free_all_workspaces();
-    let (answer, warm_up) = help.apply();
-    assert_eq!(answer["accepted"], true, "{answer}");
-    assert_eq!(warm_up.unwrap().project_id(), project);
-
+fn a_setup_opens_the_project() {
     let mut help = Help::asked("Start again");
     let project = help.run.project.clone();
     let proposal = json!({ "title": "Set up", "projectId": project, "kind": "setUp" });
     assert_eq!(help.propose(proposal)["status"], "delivered");
     let before = help.saved();
-    assert_eq!(help.apply().0["setUpProjectId"], json!(project));
+    assert_eq!(help.apply()["setUpProjectId"], json!(project));
     assert_eq!(help.saved(), before);
 }
 
@@ -516,9 +493,9 @@ fn the_engine_is_changed_only_as_far_as_it_can_be() {
         .note_engine_resize(ResizeRange::possible(6_144, 9_216));
     assert_eq!(help.view()["proposal"]["stale"], true);
     assert_eq!(help.run.runtime.engine_proposal(&id).unwrap(), None);
-    assert_eq!(help.apply().0["refusal"], "movedOn");
+    assert_eq!(help.apply()["refusal"], "movedOn");
     help.run.runtime.note_engine_resize(possible);
-    assert_eq!(help.apply().0["accepted"], true);
+    assert_eq!(help.apply()["accepted"], true);
 }
 
 #[test]

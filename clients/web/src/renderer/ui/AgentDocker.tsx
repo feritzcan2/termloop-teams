@@ -7,7 +7,7 @@ import type { RunEnvironmentAccess } from "./EnvironmentState.js";
 const WHAT = "Each job can get an empty Docker of its own, for tests that start containers. It is removed with the job, and has wider rights on the server than the job itself. Never for changes from people outside the repository.";
 
 /** Whether the Project's jobs get a Docker of their own. */
-export function AgentDockerSetting(props: { docker: ProjectAgentDockerDto; /** The Project is being prepared. */ preparing: boolean; projectId: string; access: RunEnvironmentAccess; onChanged: () => Promise<void> }) {
+export function AgentDockerSetting(props: { managed?: boolean; docker: ProjectAgentDockerDto; /** The Project is being prepared. */ preparing: boolean; projectId: string; access: RunEnvironmentAccess; onChanged: () => Promise<void> }) {
   const { docker, projectId, access } = props;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,8 +30,8 @@ export function AgentDockerSetting(props: { docker: ProjectAgentDockerDto; /** T
     <div className="setting-words">
       <p id={id} className="setting-title">Docker for agents</p>
       {asks ? <p className="setting-problem">{docker.need?.kind === "testcontainers" ? "Tests here need Docker." : "Tests here may need Docker."}</p> : null}
-      <p id={`${id}-hint`}>{cleanLine(docker.explanation, 800)}</p>
-      <p className="setting-note">{WHAT}</p>
+      <p id={`${id}-hint`}>{props.managed ? "Only trusted changes can run commands on this VM. Turning Docker off blocks new command runs." : cleanLine(docker.explanation, 800)}</p>
+      <p className="setting-note">{props.managed ? "Build scripts have administrator access inside the VM and can reach the private network. Docker images persist across runs." : WHAT}</p>
     </div>
     {!access.admin ? <span className="quiet">{state}</span>
       : asks ? <button type="button" className="button" aria-describedby={`${id} ${id}-hint`} aria-busy={busy || undefined} disabled={!access.connected || busy} onClick={() => change(true)}>Allow</button>

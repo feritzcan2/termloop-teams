@@ -1,9 +1,9 @@
-use serde_json::json;
-use termloop_domain::{ProjectRunEnvironment, RunNetwork};
+
+
 
 use super::*;
 use crate::EvaluationWorkspaceStep;
-use crate::runtime::playbook_evaluation::run_commands::tests::{Run, configuration};
+use crate::runtime::playbook_evaluation::run_commands::tests::{Run,configuration};
 use crate::runtime::playbook_evaluation::workspace::tests::occupy_with_containers;
 
 fn folders(run: &Run) -> ProjectWorkFolders {
@@ -58,23 +58,3 @@ fn a_check_without_a_place_waits_until_it_is_asked_again() {
     assert_eq!(folders(&run).waiting, 0);
 }
 
-#[test]
-fn a_cache_warm_up_has_a_place_and_no_run() {
-    let mut run = Run::new("read");
-    let project = run.project.clone();
-    run.claim("check-1");
-    run.save(ProjectRunEnvironment {
-        network: RunNetwork::None,
-        warm_up_commands: Some(vec!["npm ci --cache /cache".into()]),
-        warm_up_network: Some(RunNetwork::Open),
-        ..configuration(&project)
-    });
-    let planned = run
-        .runtime
-        .begin_cache_warm_up(&json!({"projectId": project}))
-        .unwrap();
-    assert!(planned.is_ok());
-    let place = folders(&run).busy.remove(0);
-    assert!(place.warm_up);
-    assert_eq!((place.run, place.step), (RunLabel::default(), None));
-}

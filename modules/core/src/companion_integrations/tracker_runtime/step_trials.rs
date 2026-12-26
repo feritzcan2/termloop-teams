@@ -506,7 +506,7 @@ fn why_it_cannot_start(reason: &str) -> &'static str {
         "containerRuntimeUnavailable" => "The server cannot run containers now.",
         "runDiskLimit" => "The agent's commands used more disk space than this Project allows.",
         reason if reason.starts_with("run") => {
-            "The container for the agent's commands could not be prepared. An admin should check the Project's run environment."
+            "The runner could not prepare the workspace. Check the runner logs in Project settings."
         }
         _ => "The agent could not start. An admin should look at the server log.",
     }

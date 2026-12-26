@@ -157,6 +157,8 @@ impl ContainerRuntime {
             ..SetupLimits::default()
         };
         Some(Arc::new(Self {
+            managed: Vec::new(),
+            runners: Default::default(),
             program: self.program,
             cli: Arc::new(LimitedCli {
                 cli: self.cli.clone(),

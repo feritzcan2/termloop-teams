@@ -26,7 +26,7 @@ impl CoreRuntime {
         let mut found = json!({
             "configuration": self.shown_run_environment(configuration),
             "stateRevision": self.store.revision(),
-            "cache": self.run_cache_status(&project_id),
+            "cache": json!({"branches":self.tracked_branches(&project_id)}),
         });
         if let Some(set_up) = self.environment_set_up_status(&project_id) {
             found["setUp"] = set_up;
@@ -36,6 +36,18 @@ impl CoreRuntime {
         }
         if let Some(docker) = self.agent_docker_status(&project_id) {
             found["agentDocker"] = docker;
+        }
+        if let Some(runner) = self
+            .run_containers()
+            .and_then(|runtime| runtime.managed_runner(&project_id))
+        {
+            found["managedRunner"] = runner;
+        }
+        if let Some(control) = self
+            .run_containers()
+            .and_then(|runtime| runtime.runner_control(&project_id))
+        {
+            found["runnerControl"] = control;
         }
         Ok(found)
     }

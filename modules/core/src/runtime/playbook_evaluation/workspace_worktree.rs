@@ -190,6 +190,35 @@ impl EvaluationWorkspaceProvider for EvaluationWorktrees {
         .map(|repository| format!("{}/{}", repository.owner, repository.name))
     }
 
+    fn runner_build_files(&self, folder: &Path, commit: &str) -> Option<TreeFiles> {
+        let runner = GitRunner::discover()
+            .ok()?
+            .with_absolute_timeout(Duration::from_secs(30))
+            .ok()?;
+        let repository = runner.inspect_repository(folder).ok()?;
+        let commit = ObjectId::from_hex(commit.as_bytes().to_vec()).ok()?;
+        runner
+            .tree_files(
+                &repository.resolved_path,
+                &commit,
+                termloop_gitio::TreeFileLimits {
+                    depth: 6,
+                    folders: 512,
+                    files: 256,
+                    file_bytes: 128 * 1024,
+                },
+                files::enters,
+                |name| {
+                    files::is_dotnet_project(name)
+                        || matches!(
+                            name,
+                            "Directory.Build.props" | "Directory.Build.targets" | "package.json"
+                        )
+                },
+            )
+            .ok()
+    }
+
     fn source_size(&self, project_folder: &Path, commit: &str) -> Option<SourceSize> {
         let runner = GitRunner::discover()
             .and_then(|runner| runner.with_absolute_timeout(PREPARATION_DEADLINE))

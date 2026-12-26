@@ -1,3 +1,4 @@
+import { ProblemsView } from "./Problems.js";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { ContainerCapacityDto, PlaybookStepActionKind } from "@termloop/contract/current";
 import { attentionMarks, NO_MARKS, type AttentionNotes } from "../model/attention.js";
@@ -79,7 +80,7 @@ export function App(props: { source: ProjectionSource; account?: AccountInfo; te
       else if (route.view === "addProject" || route.view === "github" || route.view === "slack" || route.view === "packages" || route.view === "health" || route.view === "docker" || route.view === "runs" || isTeamRoute(route)) window.location.hash = routeHref(homeRoute(projectId));
       else if (route.view === "workflow" && route.taskId) window.location.hash = workflowPlace(route);
       else if (route.view === "request") window.location.hash = routeHref({ view: "requests", projectId: route.projectId });
-      else if (route.view === "requests" || route.view === "change" || route.view === "projectSettings" || route.view === "developers" || route.view === "workflow") window.location.hash = routeHref(homeRoute(route.projectId));
+      else if (route.view === "requests" || route.view === "change" || route.view === "projectSettings" || route.view === "problems" || route.view === "developers" || route.view === "workflow") window.location.hash = routeHref(homeRoute(route.projectId));
       else if (route.view === "board") window.location.hash = routeHref({ view: "overview" });
     };
     window.addEventListener("keydown", onKey);
@@ -263,6 +264,7 @@ function RoutedView(props: { snapshot: TeamsSnapshot; route: Exclude<Route, { vi
     </StatePanel></PanelPage>;
   }
   if (route.view === "board") return <BoardView board={projectBoard(project)} attentionOnly={route.attentionOnly} layout={route.layout ?? "board"} step={route.step} now={now} onCheckAgain={checkAgain} />;
+  if (route.view === "problems") return <ProblemsView key={route.projectId} project={project} team={props.team} agents={snapshot.teamAgents?.agents ?? []} />;
   if (route.view === "projectSettings") return <ProjectSettingsView key={project.project.id} changed={snapshot.observedAtEpochMs} project={project} edit={props.settings} setup={props.setup} runEnvironment={props.runEnvironment} github={props.github} openAt={route.section} now={now} />;
   if (route.view === "developers") return <DevelopersView project={project} unread={snapshot.unavailable?.some((part) => part.method === "developer.list" && part.projectIds.includes(route.projectId)) ?? false} edit={props.developers} now={now} />;
   const requests = { project, access: props.requests, changed: snapshot.observedAtEpochMs, now };

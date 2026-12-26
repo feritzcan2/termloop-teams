@@ -436,3 +436,120 @@ fn a_real_nuget_gets_a_private_package_and_no_password() {
         }
     );
 }
+
+#[test]
+#[ignore = "Requires Lima and a fresh TERMLOOP_TEST_LIMA_HOME"]
+fn managed_private_restore_and_parallel_proof() {
+    use base64::Engine as _;
+    let basic = base64::engine::general_purpose::STANDARD.encode(format!("token:{PASSWORD}"));
+    let expired = Arc::new(AtomicBool::new(false));
+    let is_expired = expired.clone();
+    let registry = StandInRegistry::start("pkgs.acme.example", move |asked, port| {
+        if is_expired.load(Ordering::Relaxed) {
+            return StandInAnswer::new(401, "text/plain", "expired");
+        }
+        if let Some(refused) = refuses(asked, &format!("Basic {basic}")) {
+            return refused;
+        }
+        match asked.path.as_str() {
+            "/acme/nuget/v3/index.json" => StandInAnswer::new(
+                200,
+                "application/json",
+                format!(
+                    r#"{{"version":"3.0.0","resources":[{{"@id":"https://pkgs.acme.example:{port}/elsewhere/flat/","@type":"PackageBaseAddress/3.0.0"}}]}}"#
+                ),
+            ),
+            "/elsewhere/flat/acme.greeting/index.json" => {
+                StandInAnswer::new(200, "application/json", r#"{"versions":["1.0.0"]}"#)
+            }
+            "/elsewhere/flat/acme.greeting/1.0.0/acme.greeting.1.0.0.nupkg" => {
+                StandInAnswer::new(200, "application/octet-stream", NUGET_PACKAGE)
+            }
+            _ => StandInAnswer::new(404, "text/plain", "nothing"),
+        }
+    });
+    // A port of its own, as on a private network.
+    let address = format!("pkgs.acme.example:{}", registry.port());
+    let configuration = format!(
+        r#"<configuration><packageSources><clear /><add key="acme" value="https://{address}/acme/nuget/v3/index.json" /></packageSources></configuration>"#
+    );
+    let files = [
+        ("nuget.config", configuration.as_str()),
+        (
+            "app.csproj",
+            r#"<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup><ItemGroup><PackageReference Include="Acme.Greeting" Version="1.0.0" /></ItemGroup></Project>"#,
+        ),
+    ];
+
+    let home = PathBuf::from(std::env::var_os("TERMLOOP_TEST_LIMA_HOME").unwrap());
+    assert!(home.is_absolute() && home.read_dir().unwrap().next().is_none());
+    let f = Folders::new();
+    for (name, body) in files {
+        std::fs::write(f.source().join(name), body).unwrap();
+    }
+    let (runtime, project) = crate::managed::tests::two_slots(&f, &home);
+    let mut req = request(&f, super::configuration(project));
+    req.docker = OwnDocker::Started;
+    req.environment.setup_commands =
+        vec!["dotnet restore --disable-parallel -p:NuGetAudit=false".into()];
+    let given = Arc::new(access(&files, registry.client("pkgs.acme.example")));
+    let first = runtime
+        .start_with_packages(&req, Some(given.clone()), false)
+        .unwrap();
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        assert_eq!(
+            first.setup[0].outcome,
+            PlaybookEvaluatorSetupOutcome::Exited(0),
+            "{:?}",
+            first.setup
+        );
+        assert!(given.uses().values().any(|u| u.accepted));
+        let out=first.container.run_command(&format!("set -e; test -f $NUGET_PACKAGES/acme.greeting/1.0.0/content/hello.txt; touch /workspace/private; docker info >/dev/null; set +e; {}",search()),Some(90),CommandUser::Own).unwrap();
+        assert_eq!(out.exit_code, Some(0), "{out:?}");
+        let mut proof = req.clone();
+        proof.run_id = "proof".into();
+        proof.environment.setup_commands =
+            vec!["test ! -e /workspace/private || exit 1; timeout 2 docker info >/dev/null; test $? = 124".into()];
+        let second = runtime.start_workspace(&proof).unwrap();
+        assert!(first.container.release_runner_docker());
+        let next =
+            second
+                .container
+                .run_command("docker info >/dev/null", Some(30), CommandUser::Own);
+        assert!(second.container.remove());
+        assert_eq!(next.unwrap().exit_code, Some(0));
+        assert_eq!(
+            second.setup[0].outcome,
+            PlaybookEvaluatorSetupOutcome::Exited(0)
+        );
+        assert_eq!(
+            first
+                .container
+                .run_command(
+                    "test -f /workspace/private && docker info >/dev/null",
+                    None,
+                    CommandUser::Own
+                )
+                .unwrap()
+                .exit_code,
+            Some(0)
+        );
+    }));
+    assert!(first.container.remove());
+    if let Err(e) = result {
+        std::panic::resume_unwind(e);
+    }
+    let probe = Arc::new(access(&files, registry.client("pkgs.acme.example")));
+    runtime
+        .check_runner_packages(project, probe.clone())
+        .unwrap();
+    assert!(probe.uses().values().any(|u| u.accepted));
+    req.run_id = "cached".into();
+    req.environment.setup_commands=vec!["test -f $NUGET_PACKAGES/acme.greeting/1.0.0/content/hello.txt && test -z \"$SSL_CERT_FILE\"".into()];
+    let again = runtime.start_workspace(&req).unwrap();
+    assert!(again.container.remove());
+    assert_eq!(
+        again.setup[0].outcome,
+        PlaybookEvaluatorSetupOutcome::Exited(0)
+    );
+}

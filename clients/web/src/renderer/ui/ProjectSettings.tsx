@@ -7,6 +7,7 @@ import { setUpProject, type ProjectSetupPort } from "../state/project-setup.js";
 import type { TeamsProjectSnapshot } from "../state/teams-snapshot.js";
 import type { GitHubAppAccess } from "./GitHubApp.js";
 import { PageHead } from "./parts.js";
+import { Runner } from "./Runner.js";
 import { AgentRulesSection } from "./AgentRules.js";
 import { EnvironmentSection, useRunEnvironment, type RunEnvironmentAccess } from "./EnvironmentState.js";
 import { StatusIcon } from "./icons.js";
@@ -39,7 +40,8 @@ export function ProjectSettingsView(props: { project: TeamsProjectSnapshot; edit
     <PageHead crumbs={[{ label: "Project settings" }]} />
     <div className="project-settings">
       <h2 className="visually-hidden">Project settings</h2>
-      {access.port ? <EnvironmentSection projectId={project.id} access={access} status={read} opened={props.openAt === "runEnvironment"} onChanged={again} now={props.now} /> : null}
+      {environment?.runnerControl ? <Runner key={project.id + environment.runnerControl.generation} projectId={project.id} access={access} status={environment} control={environment.runnerControl} onChanged={again} /> : null}
+      {access.port && !environment?.runnerControl ? <EnvironmentSection projectId={project.id} access={access} status={read} opened={props.openAt === "runEnvironment"} onChanged={again} now={props.now} /> : null}
       <section className="setting-group">
         <h3>Pull requests</h3>
         {unfinished ? <FinishSetUp key={project.id} projectId={project.id} followed={sources.length > 0} setup={unfinished} connected={props.edit?.connected ?? false} /> : null}

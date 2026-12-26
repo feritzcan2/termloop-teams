@@ -20,7 +20,7 @@ import { stepGroups } from "../model/step-groups.js";
 import { stepLearning } from "../model/step-learning.js";
 import { actionHasTrial, actionTrials, stepHasTrial, stepTrials, trialChanges } from "../model/step-trials.js";
 import { stepActions } from "../model/workflow-actions.js";
-import { stepLabel } from "../model/workflow-exits.js";
+import { stepLabel, yesTarget } from "../model/workflow-exits.js";
 import { STEP_ENTRIES_DEFAULT } from "../model/workflow-facts.js";
 import { environmentUse, proposedFlow } from "../model/workflow-proposal.js";
 import { isWorkflowSubject, routeHref, type WorkflowAsk, type WorkflowSubject } from "../state/route.js";
@@ -37,6 +37,7 @@ import type { SetTrial } from "./StepLearning.js";
 import type { RunActionTrial, RunStepTrial } from "./RunTrial.js";
 import type { RequestsAccess } from "./Requests.js";
 import { hasRequests, LinesHeading, RequestLine, useRequestFlow } from "./RequestFlow.js";
+import { WorkflowCanvas } from "./WorkflowCanvas.js";
 import { WorkflowHistory } from "./WorkflowHistory.js";
 import { FollowedChange, WorkflowLines } from "./WorkflowLines.js";
 import { SentMessages } from "./SentMessages.js";
@@ -86,13 +87,21 @@ function useWorkflowReads(project: TeamsProjectSnapshot, access: WorkflowAccess)
 
 /** What the Project's environment allows, or null while that is not
     known. */
-function useEnvironment(projectId: string, access: RunEnvironmentAccess | undefined, changed: unknown): Readonly<{ enabled: boolean; ownDocker: boolean; attempts: number | null }> | null {
-  const [known, setKnown] = useState<Readonly<{ enabled: boolean; ownDocker: boolean; attempts: number | null }> | null>(null);
+function useEnvironment(projectId: string, access: RunEnvironmentAccess | undefined, changed: unknown): Readonly<{ enabled: boolean; managed: boolean; ownDocker: boolean; attempts: number | null }> | null {
+  const [known, setKnown] = useState<Readonly<{ enabled: boolean; managed: boolean; ownDocker: boolean; attempts: number | null }> | null>(null);
   const port = access?.connected ? access.port : null;
   useEffect(() => {
     if (!port) return;
     let current = true;
-    void port.read(projectId).then((result) => { if (current && result.ok) setKnown({ enabled: result.value.configuration.enabled, ownDocker: result.value.agentDocker?.on ?? false, attempts: result.value.configuration.fixerAttemptsMax ?? null }); });
+    void port.read(projectId).then((result) => {
+      if (!current || !result.ok) return;
+      const { configuration, managedRunner, agentDocker, runnerControl } = result.value;
+      const ownDocker = agentDocker?.on ?? false;
+      setKnown({
+        enabled: configuration.enabled && (!runnerControl || !!managedRunner) && (!managedRunner || (configuration.network === "open" && ownDocker)),
+        managed: !!managedRunner || !!runnerControl, ownDocker, attempts: configuration.fixerAttemptsMax ?? null,
+      });
+    });
     return () => { current = false; };
     // The server may have prepared it meanwhile.
   }, [port, projectId, changed]);
@@ -113,6 +122,9 @@ export function WorkflowView(props: { project: TeamsProjectSnapshot; agents: rea
   const { project, playbook: saved } = props.project;
   const playbook = saved?.milestones.length ? saved : null;
   const { jobs, conversation, show } = useWorkflowReads(props.project, access);
+  const [edit, setEdit] = useState(Boolean(props.ask || !playbook));
+  const [history, setHistory] = useState(false);
+  const [foldPR, setFoldPR] = useState(false);
   const [asCurrent, setAsCurrent] = useState(false);
   const [text, setText] = useState(props.ask === "new-agent" ? NEW_AGENT_REQUEST : "");
   const [subject, setSubject] = useState<WorkflowSubject | null>(typeof props.ask === "object" ? props.ask : null);
@@ -141,8 +153,6 @@ export function WorkflowView(props: { project: TeamsProjectSnapshot; agents: rea
   const under = proposal?.id ?? null;
   const details: Details | null = opened.under === under ? opened.details : under ? { kind: "changes" } : opened.details?.kind === "changes" ? null : opened.details;
   const setDetails = (next: Details | null) => setOpened({ under, details: next });
-  // It is what the conversation was about.
-  useEffect(() => { if (under) setTalking(false); }, [under]);
 
   const run = (what: () => Promise<AssistantResult>, then?: () => void) => {
     if (busy) return;
@@ -162,7 +172,7 @@ export function WorkflowView(props: { project: TeamsProjectSnapshot; agents: rea
   const facts: PathFacts = assistant ? { history: assistant.changeHistory ?? null, mismatch: assistant.changePathMismatch ?? null, counting: countingNow(assistant.turn), failure: failedCount(assistant.turn) } : NONE;
   // One question at a time: while one is answered nothing else starts.
   const findPath = port && access.connected && assistant && !busy && !turnRuns(assistant.turn) ? () => run(() => port.findChangePath(project.id)) : null;
-  const ask = (about: WorkflowSubject) => { setAccessDraft(null); setNewAgent(false); setSubject(about); setFocus((value) => value + 1); };
+  const ask = (about: WorkflowSubject) => { setEdit(true); setAccessDraft(null); setNewAgent(false); setSubject(about); setFocus((value) => value + 1); };
   const nameOf = ({ kind, id }: WorkflowSubject) => cleanLine(kind === "step" ? playbook?.milestones.find((step) => step.id === id)?.title
     : agents.find((value) => value.id === id)?.name, 120) || null;
   // Something that is not there (any more) is not asked about.
@@ -175,14 +185,26 @@ export function WorkflowView(props: { project: TeamsProjectSnapshot; agents: rea
       <label>Permission <select value={choice.write ? "write" : "read"} onChange={(event) => setAccessDraft({ ...choice, write: event.target.value === "write" })}>
         <option value="read">Read</option><option value="write">Write</option>
       </select></label>
-      <label><input type="checkbox" checked={choice.write || choice.container} disabled={choice.write} onChange={(event) => setAccessDraft({ ...choice, container: event.target.checked })} /> Use Container{choice.write ? " (required)" : ""}</label>
+      <label><input type="checkbox" checked={choice.write || choice.container} disabled={choice.write} onChange={(event) => setAccessDraft({ ...choice, container: event.target.checked })} /> Run Commands{choice.write ? " (required)" : ""}</label>
     </>,
-    request: !accessDraft ? "" : choice.write ? "Set the agent to Write with a required container." : `Set the agent to Read with Use Container ${choice.container ? "on" : "off"}.`,
+    request: !accessDraft ? "" : choice.write ? "Set the agent to Write with Run Commands required." : `Set the agent to Read with Run Commands ${choice.container ? "on" : "off"}.`,
   } : null;
   /** Added to what is being written; only the person sends it. */
-  const request = (value: string) => { setText((known) => known.trim() ? `${known.trimEnd()}\n${value}` : value); setError(null); setFocus((count) => count + 1); };
+  const appendDraft = (value: string) => {
+    setText(known => known.trim() ? `${known.trimEnd()}\n${value}` : value);
+    setError(null);
+    setFocus(count => count + 1);
+  };
+  const request = (value: string) => { setEdit(true); appendDraft(value); };
 
   const shown = proposed && !asCurrent ? proposed : null;
+  const mode = edit && port && !props.taskId ? "edit" : "monitor";
+  const addStep = port && access.connected && !shown && !props.taskId ? (draft: string) => {
+    setSubject(null);
+    setNewAgent(false);
+    setAccessDraft(null);
+    request(draft);
+  } : null;
   const drawn = shown?.playbook ?? playbook;
   // A step a proposal removes is told as it is now.
   const found = (id: string) => [drawn, playbook].flatMap((from) => {
@@ -199,6 +221,10 @@ export function WorkflowView(props: { project: TeamsProjectSnapshot; agents: rea
   const names = useMemo(() => shown ? [...proposal?.content.teamAgents ?? [], ...agents] : agents, [agents, proposal, shown]);
   const attempts = environment?.attempts ?? null;
   const rows = useMemo(() => drawn && lineRows({ playbook: drawn, proposed: shown, agents: names, path, place: environment, attempts }), [drawn, shown, names, path, environment, attempts]);
+  const ends = useMemo(() => new Set(drawn?.milestones.flatMap((step, index) => {
+    const target = yesTarget(drawn.milestones, index, drawn.independentLines);
+    return target.kind === "done" || target.kind === "lineDone" ? [step.id] : [];
+  })), [drawn]);
   const all = useMemo(() => projectChanges(props.project), [props.project]);
   const counts = useMemo(() => lineCounts(all), [all]);
   const followed = useMemo(() => {
@@ -212,6 +238,7 @@ export function WorkflowView(props: { project: TeamsProjectSnapshot; agents: rea
   const side = useRef<HTMLElement>(null);
   const choosesTrial = details?.kind === "step" && details.trial !== undefined;
   const open = (next: Details) => {
+    setHistory(false);
     setDetails(next);
     // On a phone the details are far below what opens them.
     requestAnimationFrame(() => {
@@ -239,29 +266,39 @@ export function WorkflowView(props: { project: TeamsProjectSnapshot; agents: rea
     <FlowNotices {...pathProps} changes={null} projectId={project.id} />
     <PathStory {...pathProps} />
   </div>;
-  const title = !details ? null : details.kind === "start" ? "How changes travel" : details.kind === "changes" ? "All changes" : acting ? acting.title : step ? stepLabel(step.steps, step.index) : null;
+  const title = !details ? null : details.kind === "start" ? history ? "Workflow history" : "How changes travel" : details.kind === "changes" ? "All changes" : acting ? acting.title : step ? stepLabel(step.steps, step.index) : null;
   return <>
     <PageHead crumbs={[{ label: "Workflow" }]}>
       {drawn && changes ? <p className="flow-counts"><span>{changes.moving} {changes.moving === 1 ? "change" : "changes"} under way{changes.needs ? ", " : ""}</span>{changes.needs ? <a href={routeHref({ view: "board", projectId: project.id, attentionOnly: true, layout: "list" })}>{changes.needs} {changes.needs === 1 ? "needs" : "need"} you</a> : null}</p> : null}
     </PageHead>
     <h2 className="visually-hidden">Workflow</h2>
-    <div className="workflow">
+    <div className="workflow" data-mode={mode}>
+      {rows ? <div className="workflow-toolbar">
+        {port && !props.taskId ? <div className="segmented" role="group" aria-label="Workflow mode">
+          <button type="button" aria-pressed={mode === "monitor"} onClick={() => setEdit(false)}>Monitor</button>
+          <button type="button" aria-pressed={mode === "edit"} onClick={() => setEdit(true)}>Edit</button>
+        </div> : null}
+        <span className="canvas-help">{mode === "edit" ? "Double-click empty space to draft a step" : "Select a step for details"} · Space + drag to pan</span>
+        {mode === "edit" && addStep ? <button type="button" className="button small" onClick={() => addStep("Add a step that ")}>+ Step</button> : null}
+        {port ? <button type="button" className="button quiet small" onClick={() => { open({ kind: "start" }); setHistory(true); }}>History</button> : null}
+        <a className="button quiet small" href={routeHref({ view: "projectSettings", projectId: project.id })} aria-label="Project settings"><Glyph name="settings" /></a>
+      </div> : null}
       {everyoneOff(props.project) ? <EveryoneOff projectId={project.id} /> : null}
       {rows ? <FlowNotices {...pathProps} changes={changes} projectId={project.id} /> : null}
       <div className="workflow-stage">
-        {rows || line ? <div className="workflow-lines">
+        {rows || line ? <WorkflowCanvas onAdd={mode === "edit" && addStep ? () => addStep("Add a step that ") : null}>
           {line}
-          {line ? <LinesHeading count={changes?.moving ?? 0}>Pull requests</LinesHeading> : null}
+          {line ? <LinesHeading folded={foldPR} onToggle={() => setFoldPR(!foldPR)} count={changes?.moving ?? 0}>Pull requests</LinesHeading> : null}
           {followed ? <FollowedChange change={followed} note={changeNote(followed)} />
             : props.taskId !== undefined ? <p className="lines-head" role="status">This Project has no change with that link. <a href={routeHref({ view: "workflow", projectId: project.id })}>Show all changes</a></p> : null}
           {rows ? <WorkflowLines
-            rows={rows} label={shown ? "Workflow as proposed" : "Workflow"} change={followed} counts={counts} flow={changes} now={now}
+            ends={ends} folded={!!line && foldPR} rows={rows} label={shown ? "Workflow as proposed" : "Workflow"} change={followed} counts={counts} flow={changes} now={now}
             selected={acting ? null : selected?.id ?? null} selectedAct={acting && selected ? { stepId: selected.id, ...act! } : null} onAct={(id, act) => open({ kind: "step", id, act })} startOpen={details?.kind === "start"} panelId={PANEL_ID} onSelect={(id) => open({ kind: "step", id })} onCounted={(id, only) => open({ kind: "step", id, only })} onSent={(id, sent) => open({ kind: "step", id, sent })} onStart={() => open({ kind: "start" })}
             onChooseTrial={(id, act) => open({ kind: "step", id, ...act ? { act } : {}, trial: (details?.kind === "step" ? details.trial ?? 0 : 0) + 1 })}
-            onAdd={canAsk && !shown ? request : null}
+            onAdd={addStep}
             {...shown ? {} : { onTrialOff: props.onSetTrial ? (id: string, act: ActRef | null) => props.onSetTrial!({ projectId: project.id, milestoneId: id, act, on: false }) : null }}
           /> : none}
-        </div> : none}
+        </WorkflowCanvas> : none}
         {details && title !== null ? <aside
           id={PANEL_ID} className="workflow-side" aria-label={title} ref={side} key={details.kind === "step" ? `${details.id}${acting ? `:${act!.answer}:${act!.kind}` : ""}:${details.trial ?? ""}` : details.kind}
           onKeyDown={(event) => { if (event.key === "Escape" && !event.defaultPrevented) { event.preventDefault(); setDetails(null); } }}
@@ -271,6 +308,7 @@ export function WorkflowView(props: { project: TeamsProjectSnapshot; agents: rea
             <button type="button" className="icon-button" aria-label="Close details" onClick={() => setDetails(null)}><Glyph name="close" /></button>
           </header>
           {step && acting ? <ActionPanel
+            editing={mode === "edit"}
             details={acting} answer={act!.answer} step={stepLabel(step.steps, step.index)} onStep={() => setDetails({ kind: "step", id: selected!.id })} projectId={project.id}
             actions={actionGroups(all, selected!.id, standingPath, act)} onActAgain={props.onActAgain ?? null}
             groups={act!.kind === "fixer" ? stepGroups(all, changes?.at.get(selected!.id) ?? [], counts.steps.get(selected!.id), selected!.id, standingPath).filter((group) => group.key === "fixing") : []}
@@ -283,6 +321,10 @@ export function WorkflowView(props: { project: TeamsProjectSnapshot; agents: rea
             {...counted} projectId={project.id} onAll={() => setDetails({ kind: "step", id: selected!.id })}
             onTry={number!.key === "unchecked" && props.onCheckAgain ? (taskId) => props.onCheckAgain!({ projectId: project.id, taskId, milestoneId: selected!.id }) : null}
           /> : step ? <StepPanel
+            editing={mode === "edit"}
+            onDraft={mode === "edit" ? addStep : null}
+            onAgent={canAsk && standing?.teamAgentId && !shown ? () => ask({ kind: "teamAgent", id: standing.teamAgentId! }) : null}
+            agent={names.find(agent => agent.id === selected!.teamAgentId)}
             {...step} agents={names} place={environment} attempts={attempts} readingOnly={readingOnly} projectId={project.id} path={path}
             followed={followed && playbook?.milestones.some((value) => value.id === selected!.id) ? { taskId: followed.taskId, label: followed.title, answer: changeAnswer(followed, selected!.id, changes?.at.get(selected!.id)?.find((value) => value.taskId === followed.taskId)?.text) } : null}
             actions={actionGroups(all, selected!.id, standingPath)} onActAgain={props.onActAgain ?? null}
@@ -296,8 +338,8 @@ export function WorkflowView(props: { project: TeamsProjectSnapshot; agents: rea
             {jobs.kind === "failed" && (proposal?.content.jobs?.length || proposal?.content.removedJobIds?.length) ? <p className="access-error" role="alert">{jobs.message}</p> : null}
             <ProposalChanges proposal={proposal!} base={base} />
           </> : <>
-            <PathStory {...pathProps} />
-            {port ? <WorkflowHistory projectId={project.id} port={port} connected={access.connected} now={now} changed={playbook?.revision} /> : null}
+            {!history ? <PathStory {...pathProps} /> : null}
+            {port ? <WorkflowHistory showEmpty={history} projectId={project.id} port={port} connected={access.connected} now={now} changed={playbook?.revision} /> : null}
           </>}
         </aside> : null}
       </div>
@@ -315,11 +357,12 @@ export function WorkflowView(props: { project: TeamsProjectSnapshot; agents: rea
           <button type="button" aria-pressed={asCurrent} onClick={() => setAsCurrent(true)}>Current</button>
         </span> : null}</ProposalBar> : null}
         <AssistantChat
+          onReview={() => { setTalking(false); setAsCurrent(false); open({ kind: "changes" }); }}
           conversation={conversation} error={error} now={now} examples={playbook ? EXAMPLE_REQUESTS : FIRST_WORKFLOW_REQUESTS} open={talking} onOpen={setTalking}
           composer={port ? {
             text, focus, agentAccess, subject: subjectName, disabled: busy || !access.connected,
             onText: (value) => { setText(value); setError(null); },
-            onExample: (value) => { setNewAgent(false); setAccessDraft(null); setText(value); setFocus((count) => count + 1); },
+            onExample: appendDraft,
             onDropSubject: () => { setAccessDraft(null); setSubject(null); },
             onSend: (message) => send(message, subjectName ? subject : null, () => { setNewAgent(false); setAccessDraft(null); setText(""); setSubject(null); }),
             onCancel: (turnId) => run(() => port.cancel(project.id, turnId)),

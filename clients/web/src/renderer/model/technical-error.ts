@@ -37,7 +37,7 @@ const WAIT_REASONS: Partial<Record<NonNullable<PlaybookEvaluationDto["reason"]>,
   runEnvironmentMissing: "its agent runs commands, and this Project is not ready for that",
   containerRuntimeUnavailable: "the server cannot run containers now",
   runImageMissing: "the Project's tools are not on the server",
-  runContainerFailed: "the container for its commands could not be started",
+  runContainerFailed: "the runner could not prepare a workspace",
   runDiskLimit: "its run used more disk than a job may use and was stopped; an admin can raise that on the Docker page",
   runCacheMissing: "the Project's packages are gone from the server; an admin prepares it again in the Project's settings",
   runNetworkUnavailable: "the server's container engine cannot limit its run to the allowed hosts; it needs Docker 28 or newer",
@@ -54,6 +54,10 @@ function noAccessTo(reference: string | null | undefined): string {
 export function technicalErrorOf(progress: PlaybookStepProgressDto | undefined, evaluation: PlaybookEvaluationDto | undefined): TechnicalError | null {
   const told = (message: string, cause = message): TechnicalError => ({ message, cause });
   const reported = progress?.verdict === "passed" ? undefined : progress?.technicalError;
+  // Older servers saved a container-specific message under this same code.
+  if (evaluation?.reason === "runContainerFailed" && !reported?.needs && progress?.verdict !== "passed") {
+    return told("The runner could not prepare a workspace. Check the runner logs in Project settings, then retry the step.", "runner workspace unavailable");
+  }
   const missing = evaluation?.reason === "runEnvironmentMissing" || evaluation?.reason === "runCacheMissing" ? { remedy: "runEnvironment" as const } : {};
   if (reported) return { ...missing, ...told(cleanText(reported.message, 600) || "no reason was given", reported.needs ? noAccessTo(reported.needs) : cleanLine(reported.message, 600) || "no reason was given") };
   const waits = evaluation?.reason ? WAIT_REASONS[evaluation.reason] : undefined;

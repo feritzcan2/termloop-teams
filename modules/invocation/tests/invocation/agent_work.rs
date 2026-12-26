@@ -245,6 +245,24 @@ fn an_agent_that_cannot_build_is_told_so_and_never_claims_it() {
 }
 
 #[test]
+fn managed_jobs_install_then_retry_as_an_unprivileged_user() {
+    let mut managed = context();
+    managed.run_environment.network = termloop_domain::RunNetwork::Open;
+    managed.run_environment.docker = OwnDockerContext::Managed;
+    let launch = launch("claude", "plan", &managed).unwrap();
+    let prompt = launch
+        .delivered_prompt()
+        .unwrap()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(prompt.contains("asRoot: true"));
+    assert!(prompt.contains("retry the failed command once"));
+    assert!(prompt.contains("Root commands are serialized"));
+    assert!(!prompt.contains("Do not change the VM configuration"));
+}
+
+#[test]
 fn an_agent_with_the_internet_may_install_and_sends_nothing_out() {
     let mut open = context();
     open.run_environment.network = termloop_domain::RunNetwork::Internet;

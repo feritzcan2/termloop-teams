@@ -29,7 +29,7 @@ const WAITS: Record<RequestBuildWaitReason, string> = {
   runEnvironmentMissing: "Agents cannot write or test code in this Project yet.",
   containerRuntimeUnavailable: "The server cannot run containers now.",
   runImageMissing: "The Project's tools are not on the server.",
-  runContainerFailed: "The container it works in could not be started.",
+  runContainerFailed: "The runner could not prepare a workspace. Check the runner logs in Project settings.",
   runDiskLimit: "Its container needs more disk than a job may use. An admin can raise that on the Docker page.",
   runCacheMissing: "The Project's packages are gone from the server. An admin prepares it again in the Project's settings.",
   runNetworkUnavailable: "The server's container engine cannot limit it to the allowed hosts. It needs Docker 28 or newer.",

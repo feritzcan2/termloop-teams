@@ -1,3 +1,4 @@
+import { projectProblems } from "../model/problems.js";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { activeWork, runningCounts } from "../model/active-work.js";
 import { missingFor, needWords, NO_MARKS, type AttentionMarks, type AttentionNotes, type Need } from "../model/attention.js";
@@ -14,12 +15,12 @@ import { MenuStatus, useCalm } from "./MenuStatus.js";
 import { NeedsDot, ProjectSwitch } from "./ProjectSwitch.js";
 
 /** The rows of the menu. The route decides which one is open. */
-export type Place = "overview" | "changes" | "requests" | "workflow" | "developers" | "runs" | "settings" | "agents" | "server";
+export type Place = "overview" | "changes" | "requests" | "workflow" | "developers" | "problems" | "runs" | "settings" | "agents" | "server";
 
 /** The row a page belongs to; null for one that has none. */
 export function placeOf(route: Route): Place | null {
   switch (route.view) {
-    case "overview": case "workflow": case "developers": case "requests":
+    case "overview": case "problems": case "workflow": case "developers": case "requests":
       return route.view;
     case "board": case "change":
       return "changes";
@@ -57,7 +58,7 @@ type Row = Readonly<{
 }>;
 
 /** What there is to see of the chosen Project, or of all of them. */
-function projectRows(state: ProjectionState, model: Overview | null, projectId: string | null, settingUp: boolean, addedDevelopers: number, marks: AttentionMarks): readonly Row[] {
+function projectRows(state: ProjectionState, model: Overview | null, projectId: string | null, settingUp: boolean, addedDevelopers: number, marks: AttentionMarks, problems: number): readonly Row[] {
   const runs: Row = { place: "runs", label: "Runs", href: routeHref(runsRoute(projectId)), glyph: "list" };
   if (projectId === null) {
     const needs = model?.needsPerson.length ?? 0;
@@ -72,6 +73,9 @@ function projectRows(state: ProjectionState, model: Overview | null, projectId: 
     { place: "workflow", label: "Workflow", href: routeHref({ view: "workflow", projectId }), glyph: "workflow" },
     { place: "developers", label: "Developers", href: routeHref({ view: "developers", projectId }), glyph: "people", count: developers?.onlyEnabled ? { value: developers.developers.length, words: `${developers.developers.length} opened a pull request` } : undefined, added: addedDevelopers, needs: needs?.developers },
     runs,
+    { place: "problems", label: "Problems", href: routeHref({ view: "problems", projectId }), glyph: "attention", inMenuOnly: true,
+      count: problems ? { value: problems, words: problems === 1 ? "1 open problem" : problems + " open problems" } : undefined,
+      needs: problems ? "Workflow problems need attention" : null },
     { place: "settings", label: "Project settings", href: routeHref({ view: "projectSettings", projectId }), glyph: "settings", inMenuOnly: true, needs: needs?.settings },
   ];
 }
@@ -181,7 +185,9 @@ export function Shell(props: { state: ProjectionState; route: Route; /** The cho
   const looking = place === "developers";
   const addedDevelopers = useMemo(() => looking || !developers ? 0 : newDevelopers(developers).size, [looking, developers]);
   useEffect(() => { if (looking && developers) markDevelopersSeen(developers); }, [looking, developers]);
-  const rows = projectRows(state, model, projectId, props.canAddProject && model?.projects.length === 0, addedDevelopers, marks);
+  const selectedProject = state.snapshot?.projects.find(item => item.project.id === projectId);
+  const problems = useMemo(() => selectedProject ? projectProblems(selectedProject).length : 0, [selectedProject]);
+  const rows = projectRows(state, model, projectId, props.canAddProject && model?.projects.length === 0, addedDevelopers, marks, problems);
   const shared = sharedRows(tabs, marks);
   const hidden = [...rows, ...shared].filter((row) => row.needs && (!narrow || row.inMenuOnly || shared.includes(row))).map((row) => `${row.label}: ${row.needs}`).join(". ");
   const running = useMemo(() => notes ? runningCounts(notes) : new Map<string, number>(), [notes]);

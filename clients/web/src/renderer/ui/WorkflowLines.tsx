@@ -31,6 +31,8 @@ export function WorkflowLines(props: LinesProps) {
     go: (id) => {
       const target = [...root.current?.querySelectorAll<HTMLElement>("[data-step]") ?? []].find((value) => value.dataset.step === id);
       if (!target) return;
+      const group = target.closest("details");
+      if (group) group.open = true;
       const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
       (target.closest(".line-card") ?? target).scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: still ? "auto" : "smooth" });
       target.focus({ preventScroll: true });
@@ -42,7 +44,7 @@ export function WorkflowLines(props: LinesProps) {
     const card = (event.target as Element).closest(".line-card");
     if (card) requestAnimationFrame(() => card.scrollIntoView?.({ block: "nearest", inline: "nearest" }));
   };
-  return <div className="lines" role="group" aria-label={props.label} ref={root} onClick={keepInView}>
+  return <div hidden={props.folded} className="lines" role="group" aria-label={props.label} ref={root} onClick={keepInView}>
     {props.rows.map((row, at) => <Line key={row.line.key} row={row} at={at} pointing={pointing} {...props} />)}
   </div>;
 }
@@ -57,7 +59,17 @@ function Line(props: LinesProps & Readonly<{ row: LineRow; at: number; pointing:
   const standing = (stepId: string) => props.flow?.at.get(stepId)?.find((value) => value.taskId === change?.taskId)?.text;
   const answerOf = (stepId: string): CardAnswer | null => change && changeAnswer(change, stepId, standing(stepId));
   const releases = change || line.branch === null ? [] : props.flow?.releases.get(line.branch) ?? [];
-  return <section className={`line ${line.start === null ? "opens" : "merges"}${started ? "" : " off"}`} aria-labelledby={id}>
+  const totals = row.cards.reduce((sum, card) => {
+    const n = props.counts.steps.get(card.step.id);
+    return sum + (n ? n.checking + n.fixing : 0);
+  }, 0);
+  return <details className="workflow-group" open>
+    <summary><span>{line.start === null ? "Pull request opened" : line.name}</span>
+      <span>{row.cards.length} {row.cards.length === 1 ? "step" : "steps"}</span>
+      {!change && totals ? <span className="says-run">{totals} running</span> : null}
+    </summary>
+    {props.onAdd ? <button type="button" className="group-add link-button" onClick={() => props.onAdd!(lineRequest(line) + "add a step that ")}>+ Step</button> : null}
+    <section className={`line ${line.start === null ? "opens" : "merges"}${started ? "" : " off"}`} aria-labelledby={id}>
     <div className="line-event">
       <h3 id={id}><Glyph name={line.start === null ? "pullRequest" : "branch"} /><button
         type="button" data-step={line.start ?? undefined} aria-controls={props.panelId} aria-describedby={`${id}-said`}
@@ -73,7 +85,7 @@ function Line(props: LinesProps & Readonly<{ row: LineRow; at: number; pointing:
     <div className="line-scroll">
       <WorkflowTree {...props} branches={lineTree(row)} answerOf={answerOf} followed={followed} empty={<p className="line-empty">{props.onAdd ? <button type="button" onClick={() => props.onAdd!(lineRequest(line))}>Add a step<span className="visually-hidden"> once {line.event}</span></button> : "No steps"}</p>} />
     </div>
-  </section>;
+  </section></details>;
 }
 
 /** When the line started for one change, and what no card says about it. */

@@ -215,7 +215,7 @@ describe("on the pages", () => {
   it("offers a viewer no link to turn the developer on", async () => {
     await open("viewer", "#/projects/proj-catalog/changes/task-catalog-tags");
     expect(main().querySelector(".detail-head")!.textContent).toContain("until an admin turns its developer on");
-    expect(main().querySelector(".detail-head a")).toBeNull();
+    expect(main().querySelector('.detail-head a[href*="developers"]')).toBeNull();
   });
 });
 

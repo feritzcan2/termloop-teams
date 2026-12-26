@@ -434,6 +434,66 @@ impl CoreRuntime {
         Ok(answer)
     }
 
+    // A manual check is claimed before workspace preparation. Its evaluation
+    // record takes over the same key once the agent starts.
+    fn preparing_trials(&self, project: &str, runs: &ProjectRuns<'_>) -> Vec<Value> {
+        let Some(book) = self.store.playbook_for_project(project) else {
+            return vec![];
+        };
+        let mut rows = Vec::new();
+        for step in &book.milestones {
+            for trial in &step.trials {
+                if !trial.by_hand
+                    || trial.action.is_some()
+                    || trial.state != termloop_domain::PlaybookStepTrialState::Running
+                {
+                    continue;
+                }
+                let (Some(id), Some(task)) = (trial.runs.last(), trial.task_id.as_deref()) else {
+                    continue;
+                };
+                if runs.runs.contains_key(&(AgentRunKind::Check, id.as_str()))
+                    || !self.step_check_is_claimed(&step.routine_id, id)
+                {
+                    continue;
+                }
+                let phase = self
+                    .run_containers()
+                    .and_then(|c| c.runner_preparation(project, id))
+                    .unwrap_or_else(|| {
+                        if self.runs_with_workspace().any(|(key, _)| key == id) {
+                            "workspace"
+                        } else {
+                            "queued"
+                        }
+                    });
+                let mut row = json!({
+                    "id":id,"kind":"check","projectId":project,"taskId":task,
+                    "stepTitle":bounded_excerpt(&step.title, ROW_TEXT_MAX_BYTES),
+                    "atEpochMs":trial.since_epoch_ms, "startedAtEpochMs": trial.since_epoch_ms,
+                    "result":"running", "preparation":phase,
+                    "outcome": if phase=="queued" {"queued"} else {"preparing"}
+                });
+                row[if trial.only_shown { "trial" } else { "first" }] = json!(true);
+                if let Some(title) = self.task_title(task) {
+                    row["title"] = json!(bounded_excerpt(title, ROW_TEXT_MAX_BYTES));
+                }
+                if let Some(number) = self.own_pull_request_number(task) {
+                    row["pullRequestNumber"] = json!(number);
+                }
+                if let Some(agent_id) = step.team_agent_id.as_deref() {
+                    row["teamAgentId"] = json!(agent_id);
+                    if let Some(agent) = self.team_agent(Some(agent_id)) {
+                        row["agentName"] = json!(bounded_excerpt(&agent.name, ROW_TEXT_MAX_BYTES));
+                        row["provider"] = json!(agent.provider);
+                    }
+                }
+                rows.push(row);
+            }
+        }
+        rows
+    }
+
     fn list_agent_runs(&mut self, params: Value) -> Result<Value, CoreError> {
         let params: ListParams = serde_json::from_value(params)
             .map_err(|_| CoreError::InvalidParams("agent runs".into()))?;
@@ -466,7 +526,24 @@ impl CoreRuntime {
             .collect::<Vec<_>>();
         let mut current = Vec::new();
         let mut over = Vec::new();
-        for runs in &projects {
+        let mut preparing = Vec::new();
+        for (project, runs) in project_ids.iter().zip(&projects) {
+            if after.is_none() && params.result.is_none_or(|r| r == RunResult::Running) {
+                preparing.extend(
+                    self.preparing_trials(project, runs)
+                        .into_iter()
+                        .filter(|row| {
+                            params
+                                .task_id
+                                .as_deref()
+                                .is_none_or(|id| row["taskId"] == id)
+                                && params
+                                    .team_agent_id
+                                    .as_deref()
+                                    .is_none_or(|id| row["teamAgentId"] == id)
+                        }),
+                );
+            }
             for run in runs.runs.values().copied() {
                 let listed = if run.is_over() {
                     after.is_none_or(|after| place(run) < after)
@@ -493,7 +570,9 @@ impl CoreRuntime {
                 }
             }
         }
-        let total = after.is_none().then(|| current.len() + over.len());
+        let total = after
+            .is_none()
+            .then(|| current.len() + preparing.len() + over.len());
         // Those at work first, then those that wait for their turn.
         current.sort_by_key(|(_, run)| (run.is_queued(), Reverse(place(*run))));
         current.truncate(CURRENT_MAX);
@@ -506,7 +585,18 @@ impl CoreRuntime {
                 .map(|(runs, run)| self.agent_run_row(runs, *run))
                 .collect::<Vec<_>>()
         };
-        let mut page = json!({"current": rows(&current), "entries": rows(&over)});
+        let mut active = rows(&current);
+        if !preparing.is_empty() {
+            active.append(&mut preparing);
+            active.sort_by_key(|row| {
+                (
+                    row["outcome"] == "queued",
+                    Reverse(row["atEpochMs"].as_u64()),
+                )
+            });
+            active.truncate(CURRENT_MAX);
+        }
+        let mut page = json!({"current": active, "entries": rows(&over)});
         if let Some(total) = total {
             page["total"] = json!(total);
         }
@@ -527,11 +617,17 @@ impl CoreRuntime {
         self.store.read_run_history(&params.project_id);
         let turns = self.turns_of_state(&params.project_id);
         let runs = self.project_runs(&params.project_id, &turns);
-        let run = runs
-            .runs
-            .get(&(params.kind, params.id.as_str()))
-            .copied()
-            .ok_or(CoreError::NotFound)?;
+        let Some(run) = runs.runs.get(&(params.kind, params.id.as_str())).copied() else {
+            if params.kind == AgentRunKind::Check
+                && let Some(row) = self
+                    .preparing_trials(&params.project_id, &runs)
+                    .into_iter()
+                    .find(|row| row["id"] == params.id)
+            {
+                return Ok(json!({"run":row}));
+            }
+            return Err(CoreError::NotFound);
+        };
         // An old link to an action leads to the work it asked for.
         let run = match run {
             AgentRun::Action(action) if agent_acted(action) => action

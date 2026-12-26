@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { WorkflowAssistantDto, WorkflowAssistantMessageDto, WorkflowAssistantTurnDto } from "@termloop/contract/current";
 import { COUNTING, countingNow } from "../model/change-history.js";
 import { messageAuthor, proposalStanding, turnFailure, turnNeedsGitHub, turnNeedsRuntimes, turnRuns } from "../model/assistant-model.js";
@@ -30,6 +30,7 @@ export type Composer = Readonly<{
     is open, the conversation. */
 export function AssistantChat(props: {
   conversation: Loaded<WorkflowAssistantDto>; composer: Composer | null; examples: readonly string[]; error: string | null; now: number;
+  onReview: () => void;
   open: boolean; onOpen: (open: boolean) => void;
 }) {
   const { conversation, composer, now, open, onOpen } = props;
@@ -39,51 +40,139 @@ export function AssistantChat(props: {
   const log = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const id = useId();
-  // The newest is at the bottom, where the line is.
-  useEffect(() => { log.current?.scrollTo?.({ top: log.current.scrollHeight }); }, [open, messages.length, assistant?.turn?.state]);
+  const [expanded, setExpanded] = useState(false);
+  const [search, setSearch] = useState<string | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [away, setAway] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
+  const query = search?.trim().toLowerCase();
+  const visible = query ? messages.filter(message => [
+    cleanText(message.text, 9000), messageAuthor(message), cleanLine(message.subject?.name, 120),
+  ].some(text => text.toLowerCase().includes(query))) : messages;
+  const latest = () => {
+    const current = log.current;
+    if (current) current.scrollTop = current.scrollHeight;
+    setAway(false);
+  };
+  const close = () => {
+    onOpen(false);
+    toggle.current?.focus();
+  };
+  useEffect(() => {
+    if (!open) {
+      setSearch(null);
+      setConfirmClear(false);
+      setAway(false);
+    }
+  }, [open]);
+  useEffect(() => {
+    if (running) setConfirmClear(false);
+  }, [running]);
+  // Keep the header reachable even above a multi-line draft or a proposal.
+  useLayoutEffect(() => {
+    const element = panel.current;
+    const footer = element?.closest(".workflow-foot");
+    if (!element || !footer) return;
+    const measure = () => {
+      element.style.setProperty("--chat-room", Math.max(130, footer.getBoundingClientRect().top - 20) + "px");
+    };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(footer);
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", measure);
+    };
+  }, [open]);
+  useLayoutEffect(() => {
+    if (open && !away && !query && log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [open, messages.at(-1)?.id, assistant?.turn?.state, expanded, away, query]);
   const turn = assistant?.turn ? <Turn turn={assistant.turn} message={messages.find((message) => message.id === assistant.turn!.messageId)} composer={composer} /> : null;
-  return <section
-    className="chat" aria-label="Assistant"
-    onKeyDown={(event) => {
+  return <section className="chat" aria-label="Assistant"
+    onKeyDown={event => {
       if (event.key !== "Escape" || !open || event.defaultPrevented) return;
-      // Escape would leave the page.
       event.preventDefault();
-      onOpen(false);
-      toggle.current?.focus();
-    }}
-  >
-    {open ? <div id={id} className="chat-panel">
+      if (confirmClear) setConfirmClear(false);
+      else if (search !== null) setSearch(null);
+      else close();
+    }}>
+    {open ? <div id={id} ref={panel} className="chat-panel" data-expanded={expanded}>
       <header>
-        <h3>Assistant</h3>
-        {composer && messages.length && !running ? <button type="button" className="button quiet small" disabled={composer.disabled} onClick={composer.onClear}>Clear</button> : null}
-        <button type="button" className="icon-button" aria-label="Close the conversation" onClick={() => onOpen(false)}><Glyph name="close" /></button>
+        <span className="chat-mark"><Glyph name="agent" /></span>
+        <h3>Workflow assistant</h3>
+        {messages.length ? <button type="button" className="button quiet small" aria-pressed={search !== null}
+          onClick={() => { setSearch(search === null ? "" : null); setAway(false); }}>Search</button> : null}
+        {composer && messages.length && !running ? <button type="button" className="button quiet small" disabled={composer.disabled}
+          aria-expanded={confirmClear} onClick={() => setConfirmClear(!confirmClear)}>Clear</button> : null}
+        <button type="button" className="icon-button" aria-label={expanded ? "Compact conversation" : "Expand conversation"}
+          aria-pressed={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? "↙" : "↗"}</button>
+        <button type="button" className="icon-button" aria-label="Close the conversation" onClick={close}><Glyph name="close" /></button>
       </header>
-      <div className="chat-log" ref={log} role="log" aria-label="Conversation" tabIndex={0}>
-        {conversation.kind === "loading" ? <p className="quiet">Loading…</p> : null}
-        {assistant && !messages.length ? composer
-          ? <div className="chat-start">
-            <p>Say what should happen to a pull request. You see the change before it is applied.</p>
-            <ul>{props.examples.map((example) => <li key={example}><button type="button" onClick={() => composer.onExample(example)}>{example}</button></li>)}</ul>
-          </div>
-          : <p className="quiet">Nobody has asked for a change yet.</p> : null}
-        {messages.map((message) => <Message key={message.id} message={message} assistant={assistant!} now={now} />)}
-        {turn}
+      {confirmClear && composer && !running ? <div className="chat-confirm">
+        <span>Clear this conversation for everyone?</span>
+        <button type="button" className="button small quiet" onClick={() => setConfirmClear(false)}>Keep</button>
+        <button type="button" className="button small" disabled={composer.disabled} onClick={() => {
+          setConfirmClear(false); setSearch(null); composer.onClear();
+        }}>Clear conversation</button>
+      </div> : null}
+      {search !== null ? <div className="chat-search">
+        <input type="search" autoFocus aria-label="Search conversation" placeholder="Search messages, people or steps"
+          value={search} onChange={event => { setSearch(event.target.value); setAway(false); if (log.current) log.current.scrollTop = 0; }} />
+        <span role="status">{visible.length} of {messages.length}</span>
+      </div> : null}
+      <div className="chat-thread">
+        <div className="chat-log" ref={log} role="log" aria-label="Conversation" tabIndex={0}
+          onScroll={event => {
+            const el = event.currentTarget;
+            setAway(el.scrollHeight - el.scrollTop - el.clientHeight > 40);
+          }}>
+          {conversation.kind === "loading" ? <p className="quiet">Loading…</p> : null}
+          {assistant && !messages.length ? composer
+            ? <div className="chat-start">
+              <h4>What should your workflow do?</h4>
+              <p>Start with an example or write your own request. Review the proposal before applying it.</p>
+              <ul>{props.examples.map(example => <li key={example}><button type="button" onClick={() => composer.onExample(example)}>{example}</button></li>)}</ul>
+            </div>
+            : <p className="quiet">Nobody has asked for a change yet.</p> : null}
+          {query && !visible.length ? <p className="quiet">No matching messages.</p> : null}
+          {visible.map(message => <Message key={message.id} message={message} assistant={assistant!} now={now}
+            onReview={props.onReview} onInsert={composer ? () => composer.onExample(cleanText(message.text, 9000)) : null} />)}
+        </div>
+        {away && !query ? <button type="button" className="button small chat-latest" onClick={latest}>↓ Latest</button> : null}
       </div>
+      {turn}
     </div> : turn}
     {conversation.kind === "failed" ? <p className="access-error" role="alert">{conversation.message}</p> : null}
     <div className="chat-line">
-      <button ref={toggle} type="button" className="button chat-toggle" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => onOpen(!open)}><Glyph name="comment" />{messages.length ? "Conversation" : composer ? "Examples" : "Conversation"}</button>
-      {composer ? <ChatBox composer={composer} running={running} error={props.error} placeholder="What should change?" hint="Everyone on this server can read it" /> : <p className="chat-viewer">Only an admin can ask for changes.</p>}
+      <button ref={toggle} type="button" className="button chat-toggle" data-count={messages.length || undefined} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => onOpen(!open)}><Glyph name="agent" />{messages.length ? "Conversation" : composer ? "Examples" : "Conversation"}</button>
+      {composer ? <ChatBox workflow composer={composer} running={running} error={props.error} placeholder="Ask the assistant to change your workflow…" hint="Everyone on this server can read it" /> : <p className="chat-viewer">Only an admin can ask for changes.</p>}
     </div>
   </section>;
 }
 
-function Message(props: { message: WorkflowAssistantMessageDto; assistant: WorkflowAssistantDto; now: number }) {
+function Message(props: { onReview: () => void; onInsert: (() => void) | null; message: WorkflowAssistantMessageDto; assistant: WorkflowAssistantDto; now: number }) {
   const { message, assistant } = props;
+  const [copied, setCopied] = useState<"Copy" | "Copied" | "Copy failed">("Copy");
+  useEffect(() => {
+    if (copied === "Copy") return;
+    const timer = setTimeout(() => setCopied("Copy"), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
   const proposal = message.proposalId && assistant.proposal?.id === message.proposalId ? assistant.proposal : null;
   return <ChatMessage message={message} now={props.now} about={message.subject ? cleanLine(message.subject.name, 120) : null}>
-    {proposal ? <p className="message-proposal"><strong>{cleanLine(proposal.title, 200)}</strong><span>{proposalStanding(proposal)}</span></p>
+    {proposal ? <p className="message-proposal" data-state={proposal.state}><strong>{cleanLine(proposal.title, 200)}</strong><span>{proposalStanding(proposal)}</span>
+      {proposal.state === "open" ? <button type="button" className="link-button" onClick={props.onReview}>Review changes →</button> : null}</p>
       : message.proposalId ? <p className="message-proposal"><span>Earlier proposal, replaced</span></p> : null}
+    <div className="message-tools">
+      <button type="button" className="link-button" aria-live="polite" onClick={async () => {
+        try { await navigator.clipboard.writeText(cleanText(message.text, 9000)); setCopied("Copied"); }
+        catch { setCopied("Copy failed"); }
+      }}>{copied}</button>
+      {message.author === "admin" && props.onInsert ? <button type="button" className="link-button" onClick={props.onInsert}>Add to draft</button> : null}
+    </div>
   </ChatMessage>;
 }
 
@@ -133,6 +222,7 @@ export function ChatTurn(props: {
 
 /** The line a message is written in. */
 export function ChatBox(props: {
+  workflow?: boolean;
   composer: Pick<Composer, "text" | "subject" | "focus" | "disabled" | "onText" | "onDropSubject" | "onSend" | "agentAccess">; running: boolean; error: string | null; placeholder: string; /** Who reads it. */ hint: string;
 }) {
   const { composer, running } = props;
@@ -149,7 +239,8 @@ export function ChatBox(props: {
     return () => clearTimeout(timer);
   }, [composer.focus]);
   const message = [composer.text.trim(), composer.agentAccess?.request].filter(Boolean).join("\n");
-  const over = new TextEncoder().encode(message).length > MESSAGE_MAX_BYTES;
+  const bytes = new TextEncoder().encode(message).length;
+  const over = bytes > MESSAGE_MAX_BYTES;
   const blocked = composer.disabled || running || over || !message;
   return <form className="chat-box" onSubmit={(event) => { event.preventDefault(); if (!blocked) composer.onSend(message); }}>
     {props.error ? <p className="access-error" role="alert">{props.error}</p> : null}
@@ -171,6 +262,8 @@ export function ChatBox(props: {
       />
       <button type="submit" className="button" disabled={blocked}>Ask</button>
     </div>
-    <p id={`${id}-hint`} className={`field-hint${over ? " over" : ""}`}>{over ? "This message is too long." : props.hint}</p>
+    <p id={`${id}-hint`} className={`field-hint${over ? " over" : ""}`}>{over ? "This message is too long." : props.hint}
+      {props.workflow ? <span className="chat-keys">{bytes >= MESSAGE_MAX_BYTES * .8 ? `${bytes} / ${MESSAGE_MAX_BYTES} bytes` : "Enter to send · Shift + Enter for a new line"}</span> : null}
+    </p>
   </form>;
 }

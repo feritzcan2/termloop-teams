@@ -15,7 +15,6 @@ use termloop_domain::{
 use super::{BUSY, INVALID, MOVED_ON, NOT_OPEN, READ_PERMISSION, messages_value, open_proposal};
 use crate::container_engine::for_agent::ContainerFacts;
 use crate::container_engine::resize::{ResizeRange, ResizeRefusal};
-use crate::runtime::playbook_evaluation::cache_warm_up::CacheWarmUpPlan;
 use crate::session_launch::workflow_assistant::{
     CONTAINER_ASSISTANT_NAME, CONTAINER_ASSISTANT_PROVIDER,
 };
@@ -74,16 +73,14 @@ impl CoreRuntime {
         }
     }
 
-    /// The one way a proposal takes effect: an admin's own request. A cache
-    /// that is to be prepared is returned for the server to do it.
     pub fn apply_container_proposal(
         &mut self,
         proposal_id: &str,
         actor: PlaybookDecisionActor,
-    ) -> Result<(Value, Option<CacheWarmUpPlan>), CoreError> {
+    ) -> Result<Value, CoreError> {
         let mut conversation = self.assistant_conversation(CONVERSATION)?;
         let refused = |core: &Self, refusal, detail| {
-            Ok((core.assistant_refusal(CONVERSATION, refusal, detail), None))
+            Ok(core.assistant_refusal(CONVERSATION, refusal, detail))
         };
         // The agent may be replacing this proposal right now.
         if conversation.is_busy() {
@@ -117,35 +114,20 @@ impl CoreRuntime {
                 self.store
                     .commit_transaction(&self.write_authority, transaction)
                     .map_err(store_error)?;
-                Ok((self.assistant_acceptance(CONVERSATION), None))
+                Ok(self.assistant_acceptance(CONVERSATION))
             }
-            ContainerChangeKind::WarmCache => {
-                // Kept first: a warm-up that began always has its record.
-                self.keep_conversation(conversation)?;
-                let begun = self.begin_cache_warm_up(&json!({ "projectId": change.project_id }));
-                match begun {
-                    Ok(Ok(plan)) => Ok((self.assistant_acceptance(CONVERSATION), Some(plan))),
-                    Ok(Err(reason)) => {
-                        self.open_proposal_again()?;
-                        refused(self, INVALID, Some(reason))
-                    }
-                    Err(error) => {
-                        self.open_proposal_again()?;
-                        Err(error)
-                    }
-                }
-            }
+            ContainerChangeKind::WarmCache => refused(self, INVALID, None),
             // The admin goes on with that setup's own proposal and button.
             ContainerChangeKind::SetUp => {
                 self.keep_conversation(conversation)?;
                 let mut answer = self.assistant_acceptance(CONVERSATION);
                 answer["setUpProjectId"] = json!(change.project_id);
-                Ok((answer, None))
+                Ok(answer)
             }
             // Already under way: see `engine_proposal`.
             ContainerChangeKind::ResizeEngine => {
                 self.keep_conversation(conversation)?;
-                Ok((self.assistant_acceptance(CONVERSATION), None))
+                Ok(self.assistant_acceptance(CONVERSATION))
             }
         }
     }
@@ -172,14 +154,6 @@ impl CoreRuntime {
         let mut answer = self.assistant_refusal(CONVERSATION, refusal.code(), None);
         answer["otherContainers"] = others;
         answer
-    }
-
-    fn open_proposal_again(&mut self) -> Result<(), CoreError> {
-        let mut conversation = self.assistant_conversation(CONVERSATION)?;
-        if let Some(proposal) = &mut conversation.proposal {
-            proposal.state = WorkflowProposalState::Open;
-        }
-        self.keep_conversation(conversation)
     }
 
     fn set_limits(&mut self, change: &ContainerChange) -> Result<(), CoreError> {
@@ -349,13 +323,7 @@ impl CoreRuntime {
             (_, Some(_), _) if draft.kind != ContainerChangeKind::Limits => {
                 return Err("proposal.limits: only for the kind limits".into());
             }
-            (ContainerChangeKind::WarmCache, None, environment)
-                if !environment
-                    .as_ref()
-                    .is_some_and(|environment| environment.enabled && environment.has_cache()) =>
-            {
-                return Err("proposal: this Project has no cache that can be prepared".into());
-            }
+            (ContainerChangeKind::WarmCache, ..) => return Err("Runner caches are managed by the VM.".into()),
             _ => {}
         }
         Ok(ContainerChange {
@@ -443,7 +411,6 @@ impl CoreRuntime {
                     Some(environment) => {
                         row["runEnvironment"] =
                             json!(self.shown_run_environment(environment.clone()));
-                        row["cache"] = json!(self.run_cache_status(&project.id));
                     }
                     None => row["runEnvironment"] = Value::Null,
                 }

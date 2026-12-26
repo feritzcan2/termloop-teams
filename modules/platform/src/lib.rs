@@ -59,13 +59,14 @@ pub use env::{
     LaunchEnvironment, gemini_cli_system_defaults_path, gemini_cli_system_defaults_source_present,
 };
 pub use fs::{
-    SweptDirectory, append_private_line, atomic_replace_file_preserving_permissions,
-    atomic_replace_private_file, backup_and_atomic_replace_private_file, clear_directory_files,
-    create_private_file, ensure_private_directory, interrupted_replace_leftovers,
-    link_or_copy_private_file, plain_file_names_if_present, read_bounded_file,
-    read_bounded_file_if_present, read_file_tail_if_present, remove_dir_if_empty,
-    remove_file_if_present, runtime_directory, state_directory, sweep_directory_files,
-    take_bounded_file, write_mounted_file, write_private_file,
+    ExclusiveFileLock, SweptDirectory, append_private_line,
+    atomic_replace_file_preserving_permissions, atomic_replace_private_file,
+    backup_and_atomic_replace_private_file, clear_directory_files, create_private_file,
+    ensure_private_directory, interrupted_replace_leftovers, link_or_copy_private_file,
+    plain_file_names_if_present, read_bounded_file, read_bounded_file_if_present,
+    read_file_tail_if_present, remove_dir_if_empty, remove_file_if_present, runtime_directory,
+    state_directory, sweep_directory_files, take_bounded_file, try_lock_private_file,
+    write_mounted_file, write_private_file,
 };
 pub use home::user_home_directory;
 pub use host_addresses::host_ipv4_addresses;

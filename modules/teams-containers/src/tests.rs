@@ -114,8 +114,15 @@ pub(super) fn runtime(folders: &Folders, cli: Arc<FakeCli>) -> Arc<ContainerRunt
 /// This machine's own engine. Whatever it creates is named for a test and
 /// carries this state directory's own server label.
 pub(super) fn real_runtime(folders: &Folders) -> Arc<ContainerRuntime> {
-    let mut runtime = ContainerRuntime::new(ContainerProgram::Docker, &folders.0)
-        .with_warnings(|why| println!("warned: {why}"));
+    let mut runtime = ContainerRuntime::with_cli(
+        ContainerProgram::Docker,
+        &folders.0,
+        Arc::new(HostCli {
+            program: ContainerProgram::Docker,
+            path: Mutex::default(),
+        }),
+    )
+    .with_warnings(|why| println!("warned: {why}"));
     runtime.name_prefix = "termloop-test-";
     Arc::new(runtime)
 }
@@ -652,6 +659,7 @@ fn a_command_gets_no_more_time_than_the_project_and_the_run_allow() {
     // A minute and a bit before the end only that bit is left; after it the
     // agent is told to report.
     let ending = |left: Duration| RunContainer {
+        managed: None,
         is_background: false,
         is_a_run: true,
         asked_docker: OwnDocker::Off,
@@ -1101,4 +1109,83 @@ fn a_real_container_lists_and_reads_exactly_what_changed_in_it() {
         .unwrap();
     assert!(!left.output.contains("sleep 321"), "{}", left.output);
     drop(removed);
+}
+
+/// The program found on the server's `PATH`.
+struct HostCli {
+    program: ContainerProgram,
+    path: Mutex<Option<PathBuf>>,
+}
+
+impl HostCli {
+    fn path(&self) -> Option<PathBuf> {
+        let mut path = lock(&self.path);
+        if path.as_ref().is_none_or(|path| !path.is_file()) {
+            *path = termloop_platform::resolve_executable(self.program.name())
+                .ok()
+                .map(|executable| executable.path().to_owned());
+        }
+        path.clone()
+    }
+
+    fn request(&self, arguments: &[String]) -> Option<CommandRequest> {
+        let mut request = CommandRequest::new(self.path()?).args(arguments);
+        for variable in ENGINE_VARIABLES {
+            if let Some(value) = std::env::var_os(variable) {
+                request = request.environment(variable, value);
+            }
+        }
+        Some(request)
+    }
+}
+
+impl ContainerCli for HostCli {
+    fn call(
+        &self,
+        arguments: &[String],
+        timeout: Duration,
+        output_max_bytes: usize,
+    ) -> Option<ContainerAnswer> {
+        self.call_with(
+            arguments,
+            None,
+            &Cancellation::default(),
+            timeout,
+            output_max_bytes,
+        )
+    }
+
+    fn call_with(
+        &self,
+        arguments: &[String],
+        input: Option<&[u8]>,
+        cancelled: &Cancellation,
+        timeout: Duration,
+        output_max_bytes: usize,
+    ) -> Option<ContainerAnswer> {
+        let (head_max, tail_max) = split(output_max_bytes);
+        let mut request = self
+            .request(arguments)?
+            .timeout(timeout)
+            .cancelled_by(cancelled)
+            .output_limit(head_max);
+        if let Some(input) = input {
+            request = request.stdin(input.to_vec());
+        }
+        let (outcome, stdout_tail) =
+            termloop_platform::run_command_keeping_tail(request, tail_max).ok()?;
+        Some(ContainerAnswer {
+            code: match outcome.termination {
+                CommandTermination::Exited { code } => Some(code),
+                _ => None,
+            },
+            stdout: outcome.stdout,
+            stdout_tail,
+            stderr: outcome.stderr,
+        })
+    }
+
+    fn converse(&self, arguments: &[String]) -> Option<(PipedProcess, ChildStdin, ChildStdout)> {
+        termloop_platform::spawn_piped(&self.request(arguments)?).ok()
+    }
 }

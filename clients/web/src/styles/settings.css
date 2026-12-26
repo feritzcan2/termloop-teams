@@ -137,3 +137,20 @@
 @media (max-width: 40rem) {
   .settings-page .team-list li { grid-template-columns: minmax(0, 1fr); gap: .2857rem; }
 }
+
+.runner-form { display: grid; gap: .85rem; max-width: 39rem; }
+.runner-resources { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .85rem; }
+.runner-resources label { display: grid; gap: .4rem; min-width: 0; }
+.runner-resources input { min-width: 0; width: 100%; }
+.runner-form > label { display: flex; align-items: baseline; gap: .6rem; }
+.runner-form > .setting-note { margin: -.5rem 0 0 1.65rem; }
+.runner-panel pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-label); }
+
+.problems-page { max-width: 62rem; padding: 1.5rem var(--page-gutter) 3rem; }
+.workflow-problem { display: grid; gap: .55rem; padding: 1.3rem 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.problem-heading, .problem-links { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.problem-heading { justify-content: space-between; }
+.problem-heading h3 { font-size: var(--text-heading); }
+.workflow-problem > a { color: var(--link); width: fit-content; }
+.problem-advice { padding: .3rem 0 .3rem .85rem; border-left: 2px solid var(--border); }
+.problem-links { margin-top: .45rem; }

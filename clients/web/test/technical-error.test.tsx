@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { stepActionRuns } from "../src/renderer/model/action-model.js";
 import { changeView, candidatesByTask } from "../src/renderer/model/change-model.js";
 import { saidOf } from "../src/renderer/model/flow-words.js";
+import { projectProblems } from "../src/renderer/model/problems.js";
+import { connectionAdvice } from "../src/renderer/ui/Problems.js";
 import { technicalErrorOf } from "../src/renderer/model/technical-error.js";
 import { stepFacts } from "../src/renderer/model/workflow-facts.js";
 import { proposalAttention } from "../src/renderer/model/workflow-proposal.js";
@@ -24,6 +26,23 @@ const STEP = "no-errors";
 
 const view = (project: TeamsProjectSnapshot) => changeView(project.tasks.find((task) => task.id === TASK)!, project, candidatesByTask(project.pullRequestCandidates).get(TASK));
 const withProgress = (change: Partial<PlaybookStepProgressDto>): TeamsProjectSnapshot => ({ ...SEARCH, runtime: { ...SEARCH.runtime!, steps: SEARCH.runtime!.steps.map((step) => step.milestoneId !== STEP ? step : { ...step, progress: step.progress.map((given) => given.taskId === TASK ? { ...given, ...change } : given) }) } });
+
+describe("project problems", () => {
+  it("counts a missing service once and clears it after a successful check", () => {
+    const trial = { id: "try", taskId: TASK, taskTitle: "Check logs", milestoneId: STEP, outcome: "failed" as const, startedAtEpochMs: NOW, hasRun: false };
+    const project = { ...SEARCH, runtime: { ...SEARCH.runtime!, stepTrials: [trial] } };
+    expect(projectProblems(project).filter(row => row.stepId === STEP)).toMatchObject([{ service: "New Relic" }]);
+    const passed = withProgress({ verdict: "passed", decidedAtEpochMs: NOW + 1 });
+    expect(projectProblems({ ...passed, runtime: { ...passed.runtime!, stepTrials: [trial] } }).some(row => row.stepId === STEP)).toBe(false);
+  });
+
+  it("distinguishes a sign-in request from a failed connection", () => {
+    const service = { name: "claude.ai New Relic", tools: [] };
+    expect(connectionAdvice("New Relic", [{ ...service, status: "needsSignIn" }])).toContain("Sign in to New Relic");
+    expect(connectionAdvice("New Relic", [{ ...service, status: "failed" }])).toContain("could not connect");
+    expect(connectionAdvice("Other", [{ ...service, status: "needsSignIn" }])).toBeNull();
+  });
+});
 
 describe("a technical error", () => {
   it("is no answer, whatever verdict comes with it, and says what is missing", () => {
@@ -100,11 +119,29 @@ describe("in the dashboard", () => {
   const tries = () => [...host.querySelectorAll("button")].filter((button) => button.textContent === "Try again");
   const change = { view: "change", projectId: "proj-search", taskId: TASK } as const;
 
+  it("lists the affected change in Problems and links to the admin tools", async () => {
+    await open("admin", { view: "problems", projectId: "proj-search" });
+    const panel = host.querySelector(".problems-page")!;
+    expect(panel.textContent).toContain("New Relic");
+    expect(panel.querySelector('a[href="#/tools"]')).not.toBeNull();
+    expect(panel.querySelector(`a[href="${routeHref(change)}"]`)).not.toBeNull();
+    expect(host.querySelector('a[aria-current="page"][href="#/projects/proj-search/problems"] .nav-count')).not.toBeNull();
+  });
+
+  it("keeps admin tools out of the viewer's problem list", async () => {
+    await open("viewer", { view: "problems", projectId: "proj-search" });
+    expect(host.querySelector(".problems-page")!.textContent).toContain("New Relic");
+    expect(host.querySelector('.problems-page a[href="#/tools"]')).toBeNull();
+  });
+
   it("has the step asked again from the change's page", async () => {
     await open("admin", change);
     const step = () => host.querySelector(".path-step.current")!;
     expect(step().textContent).toContain("Technical error: New Relic is not connected");
-    await act(async () => step().querySelector<HTMLElement>(".step-error button")!.click());
+    expect(host.querySelector('.change-alert a[href="#/tools"]')).not.toBeNull();
+    expect(host.querySelectorAll(".change-alert button")).toHaveLength(1);
+    expect(step().querySelector("details")?.open).toBe(true);
+    await act(async () => host.querySelector<HTMLElement>(".change-alert button")!.click());
     await wait(250);
     expect(step().textContent).not.toContain("Technical error");
   });
@@ -112,6 +149,7 @@ describe("in the dashboard", () => {
   it("shows a viewer the same without the button", async () => {
     await open("viewer", change);
     expect(host.querySelector(".step-error")!.textContent).toContain("Technical error:");
+    expect(host.querySelector('.change-alert a[href="#/tools"]')).toBeNull();
     expect(tries()).toHaveLength(0);
   });
 
@@ -120,6 +158,7 @@ describe("in the dashboard", () => {
     expect(tries()).toHaveLength(1);
     await act(async () => tries()[0]!.click());
     await wait(250);
+    expect(host.querySelector('.change-alert a[href="#/tools"]')).toBeNull();
     expect(tries()).toHaveLength(0);
   });
 });

@@ -1,4 +1,4 @@
-import { useCallback, useId } from "react";
+import { useCallback, useId, useState } from "react";
 import { approverLines, builders, heldReasons, PARTS, requestCounts, type ProposedBuild, type RequestStep, type StepCount } from "../model/request-flow.js";
 import { agentHasIt } from "../model/request-model.js";
 import { channelLabel } from "../model/slack-model.js";
@@ -33,8 +33,8 @@ export function hasRequests({ flow, requests }: RequestFlowRead): boolean {
 }
 
 /** Over each part of the page, once there are two. */
-export function LinesHeading(props: { children: string; count: number }) {
-  return <h3 className="lines-section">{props.children} <span>{props.count} open</span></h3>;
+export function LinesHeading(props: { children: string; count: number; folded: boolean; onToggle: () => void }) {
+  return <h3 className="lines-section"><button type="button" aria-expanded={!props.folded} onClick={props.onToggle}>{props.children} <span>{props.count} open</span></button></h3>;
 }
 
 /** The way of a request, drawn like a line of the workflow. Its steps are
@@ -42,14 +42,15 @@ export function LinesHeading(props: { children: string; count: number }) {
 export function RequestLine(props: RequestFlowRead & Readonly<{ proposed: ProposedBuild | null }>) {
   const { flow, requests, proposed } = props;
   const id = useId();
+  const [folded, setFolded] = useState(false);
   const { steps, open } = requestCounts(requests);
   const agent = cleanLine(flow.agentName, 100) || "Unnamed agent";
   const builder = proposed ? proposed.build.teamAgentName : builders(flow, requests);
   const branch = cleanLine((proposed?.build ?? flow.build)?.baseBranch, 255);
   const card = (step: RequestStep) => ({ step, projectId: flow.projectId, counts: steps[step] });
   return <>
-    <LinesHeading count={open}>Requests</LinesHeading>
-    <section className="line" aria-labelledby={id}>
+    <LinesHeading folded={folded} onToggle={() => setFolded(!folded)} count={open}>Requests</LinesHeading>
+    <section hidden={folded} className="line" aria-labelledby={id}>
       <div className="line-event">
         <h3 id={id}><Mark mark="slack" /><span>{flow.channels.map((channel) => channelLabel(channel.channelName)).join(", ") || "Slack"}</span></h3>
         <p>{flow.channels.length ? "Starts when the bot is mentioned" : "No channel is linked any more"}</p>
@@ -75,7 +76,7 @@ function Step(props: Readonly<{ projectId: string; step: RequestStep; title: str
   const link = ({ part, count }: StepCount, text: React.ReactNode, tone?: string) => <a className={tone ? `says-${tone}` : undefined} href={routeHref({ view: "requests", projectId: props.projectId, only: part })} aria-label={`${count} ${PARTS[part].word}: ${PARTS[part].label}`}>{text}</a>;
   const failed = counts.find(({ part }) => PARTS[part].tone === "error");
   const others = counts.filter((value) => value !== failed);
-  return <ul className="line-ways" role="list"><li className="line-way">
+  return <ul className="line-ways" role="list"><li className="line-way" data-route={props.word}>
     {props.word ? <span className="line-word">{props.word}</span> : null}
     <ul className="line-leads" role="list"><li className="line-lead">
       <span className="line-tip" aria-hidden="true" />

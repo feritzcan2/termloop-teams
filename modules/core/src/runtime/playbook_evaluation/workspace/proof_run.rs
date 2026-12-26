@@ -1,15 +1,14 @@
-//! A second, clean container of the commit a workspace stands at, in which the
+//! A second, clean workspace of the commit a workspace stands at, in which the
 //! server itself repeats what an agent found out in the first one.
 
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use termloop_domain::{PlaybookStepLeftOut, PlaybookStepWay, PlaybookStepWayCommand};
 
 use super::{
-    ContainerRuntime, EvaluationWorkspace, EvaluationWorkspaceFailure, EvaluationWorkspacePlan,
-    EvaluationWorkspaceProvider, EvaluationWorkspaceRequest, KeptTree, OwnDocker,
-    PreparedEvaluation, ProjectRunEnvironment, RunCacheMount, RunContainerRequest,
+    EvaluationWorkspace, EvaluationWorkspaceFailure, EvaluationWorkspacePlan,
+    EvaluationWorkspaceProvider, EvaluationWorkspaceRequest, OwnDocker,
+    PreparedEvaluation, RunContainerPlan,
 };
 use termloop_teams_containers::{
     CommandUser, PreparedRun, RunCommandOutput, RunCommandRefusal, RunContainerFailure,
@@ -18,9 +17,8 @@ use termloop_teams_containers::{
 #[derive(Clone)]
 pub(crate) struct ProofRun {
     provider: Arc<dyn EvaluationWorkspaceProvider>,
-    containers: Arc<ContainerRuntime>,
-    environment: ProjectRunEnvironment,
-    cache: RunCacheMount,
+    plan: RunContainerPlan,
+    helper: Arc<termloop_teams_containers::RunContainer>,
     request: EvaluationWorkspaceRequest,
     workspace: EvaluationWorkspace,
     docker: OwnDocker,
@@ -37,37 +35,28 @@ pub(crate) enum Unproven {
 }
 
 impl EvaluationWorkspacePlan {
-    /// The preparation, and what repeats commands in a clean container of the
+    /// The preparation, and what repeats commands in a clean workspace of the
     /// same commit. Neither begins from a kept build: a way that leans on one
     /// would leave out what others have to run. Blocking, like `prepare`.
     pub(crate) fn prepare_to_prove(
-        mut self,
+        self,
     ) -> Result<(PreparedEvaluation, ProofRun), EvaluationWorkspaceFailure> {
-        if let Some(run) = &mut self.run {
-            run.tree = KeptTree::None;
-        }
         let provider = self.provider.clone();
         let mut request = self.request.clone();
-        let (containers, environment, cache, has_docker) = self
-            .run
-            .as_ref()
-            .map(|run| {
-                (
-                    run.containers.clone(),
-                    run.environment.clone(),
-                    run.cache.clone(),
-                    run.has_docker,
-                )
-            })
-            .ok_or(EvaluationWorkspaceFailure::Failed)?;
+        let plan = self.run.clone().ok_or(EvaluationWorkspaceFailure::Failed)?;
+        let has_docker = plan.has_docker;
         // Of its own, so it neither ends nor measures the agent's container.
         request.run_id = termloop_platform::generate_uuid_v4();
         let prepared = self.prepare()?;
         let proof = ProofRun {
             provider,
-            containers,
-            environment,
-            cache,
+            plan,
+            helper: prepared
+                .run
+                .as_ref()
+                .ok_or(EvaluationWorkspaceFailure::Failed)?
+                .container
+                .clone(),
             request,
             workspace: prepared.workspace.clone(),
             // Only what already landed runs here.
@@ -91,6 +80,9 @@ impl ProofRun {
     /// what is left out, which has to fail here as well. Blocking, for as long
     /// as they take.
     pub(crate) fn repeats(&self, way: &PlaybookStepWay) -> Result<(), Unproven> {
+        if !self.helper.release_runner_docker() {
+            return Err(Unproven::NotTried);
+        }
         let started = self.start().map_err(|_| Unproven::NotTried)?;
         let result = way
             .commands
@@ -103,22 +95,18 @@ impl ProofRun {
                     .try_for_each(|left_out| Self::fails_too(&started, left_out))
             });
         started.container.remove();
-        self.containers.take_measured(&self.request.run_id);
+        self.plan.containers.take_measured(&self.request.run_id);
         result
     }
 
     fn start(&self) -> Result<PreparedRun, RunContainerFailure> {
-        let git = self.provider.git_for_a_copy(&self.request, &self.workspace);
-        self.containers.start(&RunContainerRequest {
-            run_id: self.request.run_id.clone(),
-            environment: self.environment.clone(),
-            source: PathBuf::from(&self.workspace.directory),
-            git: self.containers.noting_no_git(git),
-            cache: self.cache.clone(),
-            makes_image: false,
-            tree: KeptTree::None,
-            docker: self.docker,
-        })
+        self.plan.start(
+            &*self.provider,
+            &self.request,
+            &self.workspace,
+            self.docker,
+            true,
+        )
     }
 
     fn repeat(
@@ -141,7 +129,7 @@ impl ProofRun {
             None => "was stopped at its time limit".into(),
         };
         Err(Unproven::Failed {
-            reason: format!("Command {number} {problem} in a clean container of the same commit."),
+            reason: format!("Command {number} {problem} in a clean workspace of the same commit."),
             output: Some(output.output),
         })
     }
@@ -153,7 +141,7 @@ impl ProofRun {
         let output = Self::run(run, &left_out.shown_by, CommandUser::OwnWithoutProxy, &what)?;
         let problem = match output.exit_code {
             Some(0) => {
-                "works in a clean container of the same commit, so nothing of it may be left out"
+                "works in a clean workspace of the same commit, so nothing of it may be left out"
             }
             Some(126 | 127) => "could not be started, which shows nothing about the tests",
             Some(_) => return Ok(()),
@@ -179,7 +167,7 @@ impl ProofRun {
                 RunCommandRefusal::NoRoot
                 | RunCommandRefusal::DiskLimit
                 | RunCommandRefusal::TimeLimit => Unproven::Failed {
-                    reason: format!("{what} did not run in a clean container: {refusal}"),
+                    reason: format!("{what} did not run in a clean workspace: {refusal}"),
                     output: None,
                 },
                 _ => Unproven::NotTried,

@@ -264,6 +264,16 @@ impl CoreRuntime {
             .capability
             .as_ref()
             .ok_or(CoreError::TrackerReportStale)?;
+        if reason == crate::outside_services::OUTSIDE_SERVICE_NOT_CONNECTED
+            && self.is_step_trial(&capability.check_id)
+            && let Some(service) = self
+                .assigned_team_agent_id(&capability.project_id, &claim.result)
+                .and_then(|id| self.team_agent(Some(id)))
+                .and_then(|agent| self.missing_outside_access(&agent))
+        {
+            self.stop_step_trial(&capability.check_id, &self.service_problem(&service));
+            return Ok(json!({"status":"idle"}));
+        }
         if self.step_trial_cannot_wait(&capability.check_id, reason) {
             return Ok(json!({"status": "idle"}));
         }
@@ -1227,12 +1237,11 @@ impl CoreRuntime {
     }
 }
 
-pub mod cache_packages;
-pub mod cache_warm_up;
+mod environment;
 pub(crate) mod change_comparison;
 pub(crate) mod commit_ci;
 pub mod environment_setup;
-pub mod kept_builds;
+
 pub(crate) mod pull_request_facts;
 pub(crate) mod repository_rules;
 pub(crate) mod review_feedback;

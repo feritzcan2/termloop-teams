@@ -59,6 +59,7 @@ export type Route =
   | Readonly<{ view: "board"; projectId: string; attentionOnly: boolean; layout?: "list"; step?: string }>
   | Readonly<{ view: "change"; projectId: string; taskId: string }>
   | Readonly<{ view: "projectSettings"; projectId: string; /** What the page opens at. */ section?: "runEnvironment" }>
+  | Readonly<{ view: "problems"; projectId: string }>
   | Readonly<{ view: "developers"; projectId: string }>
   | Readonly<{ view: "requests"; projectId: string; /** Only the open ones that wait for this. */ only?: RequestPart }>
   | Readonly<{ view: "request"; projectId: string; requestId: string }>
@@ -167,6 +168,7 @@ export function parseRoute(hash: string): Route {
   }
   if (segments[2] === "settings" && segments.length === 3) return { view: "projectSettings", projectId };
   if (segments[2] === "settings" && segments[3] === "run-environment" && segments.length === 4) return { view: "projectSettings", projectId, section: "runEnvironment" };
+  if (segments[2] === "problems" && segments.length === 3) return { view: "problems", projectId };
   if (segments[2] === "developers" && segments.length === 3) return { view: "developers", projectId };
   if (segments[2] === "requests" && segments.length <= 4) {
     const requestId = decode(segments[3] ?? "");
@@ -227,6 +229,8 @@ export function routeHref(route: Route): string {
       return `#/projects/${encodeURIComponent(route.projectId)}/changes/${encodeURIComponent(route.taskId)}`;
     case "projectSettings":
       return `#/projects/${encodeURIComponent(route.projectId)}/settings${route.section ? "/run-environment" : ""}`;
+    case "problems":
+      return `#/projects/${encodeURIComponent(route.projectId)}/problems`;
     case "developers":
       return `#/projects/${encodeURIComponent(route.projectId)}/developers`;
     case "requests":

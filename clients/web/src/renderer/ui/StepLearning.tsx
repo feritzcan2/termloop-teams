@@ -21,10 +21,10 @@ export function TrialLine(props: { learning: StepLearning | null; /** Of the car
     ><Glyph name="close" /></button> : null}</p>
     {problem ? <p className="line-under access-error" role="alert">{problem}</p> : null}
   </>;
-  if (state === "running") return <p className="line-under"><button type="button" aria-label={`Trial running: ${props.name}`} onClick={props.onOpen}>Trial running…</button></p>;
+  if (state === "running") return <p className="line-under trial-running"><button type="button" aria-label={`Trial running: ${props.name}`} onClick={props.onOpen}>Trial running…</button></p>;
   return <>
-    {missing ? <p className="line-under line-missing"><StatusIcon tone="error" /><span>{missing}</span></p> : null}
-    {way || proposal ? <p className="line-under"><button type="button" onClick={props.onOpen}>{way ? "How it is done" : "Suggests a change"}</button></p> : null}
+    {missing ? <p className="line-under line-missing" title={missing}><StatusIcon tone="error" /><button type="button" onClick={props.onOpen}>Trial needs attention</button></p> : null}
+    {way || proposal ? <p className="line-under trial-info"><button type="button" onClick={props.onOpen}>{way ? "How it is done" : "Suggests a change"}</button></p> : null}
   </>;
 }
 

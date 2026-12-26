@@ -6,7 +6,7 @@ use serde::Serialize;
 
 pub(super) const PLAYBOOK_EVALUATOR_RUN_ENVIRONMENT_TEMPLATE: PromptTemplate = PromptTemplate {
     id: "builtin.agent.playbook-evaluator-run-environment",
-    version: 8,
+    version: 9,
     authored_body: include_str!(
         "../../../resources/prompts/builtin.agent.playbook-evaluator-run-environment.md"
     ),
@@ -143,11 +143,15 @@ pub enum OwnDockerContext {
     /// It is on and did not start.
     Unavailable,
     Running,
+    Managed,
 }
 
 /// How to use it, or whom to send to.
 pub(super) fn own_docker_text(docker: OwnDockerContext) -> &'static str {
     match docker {
+        OwnDockerContext::Managed => {
+            "Docker runs in this Project's trusted Linux VM. Commands execute directly in the VM in a fresh /workspace. Installed tools and package caches persist. Root commands are serialized for tool installation. Leave unrelated settings and services alone."
+        }
         OwnDockerContext::Running => {
             "this run has its own, empty at the start and removed with the run. `docker` and `docker compose` work, and so do tests that start containers. A published port is on `localhost`. Mount only folders below `/workspace` and `$HOME`; `--privileged` does not work. Images are downloaded each time, and containers share this run's memory and disk, so start only what you need."
         }

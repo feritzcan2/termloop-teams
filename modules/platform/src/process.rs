@@ -279,6 +279,11 @@ impl CommandRequest {
         Self::with_launch_environment(program, LaunchEnvironment::os_baseline())
     }
 
+    /// For an exact-path helper that must not inherit proxy, credential or agent sockets.
+    pub fn isolated(program: impl Into<OsString>) -> Self {
+        Self::with_launch_environment(program, LaunchEnvironment::isolated_process_baseline())
+    }
+
     /// Builds a request without consulting `os_baseline`, so the baseline's
     /// own construction can run a bounded command without recursing.
     pub(crate) fn with_launch_environment(

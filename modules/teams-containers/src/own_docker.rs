@@ -415,12 +415,18 @@ impl RunContainer {
 
     /// Whether commands may use one now.
     pub(crate) fn has_docker(&self) -> bool {
+        if self.managed.is_some() {
+            return self.asked_docker == OwnDocker::Started;
+        }
         self.docker
             .as_ref()
             .is_some_and(|beside| lock(&beside.state).share.is_some())
     }
 
     pub(super) fn docker_context(&self) -> OwnDockerContext {
+        if self.managed.is_some() {
+            return OwnDockerContext::Managed;
+        }
         match self.asked_docker {
             OwnDocker::Off => OwnDockerContext::Off,
             OwnDocker::ForMembersOnly => OwnDockerContext::ForMembersOnly,

@@ -82,6 +82,6 @@ export function serviceViews(list: Pick<OutsideToolListResult, "services" | "all
 }
 
 /** The account's own prefix and the way it is written say nothing. */
-function plainName(service: string): string {
+export function plainName(service: string): string {
   return service.replace(/^claude\.ai /i, "").replace(/[\s_-]+/g, "").toLowerCase();
 }

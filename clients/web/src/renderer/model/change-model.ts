@@ -63,6 +63,8 @@ export type StepView = Readonly<{
   approver: string | null;
   checkLabel: string | null;
   state: StepState;
+  skipped: boolean;
+  needsTool: boolean;
   isCurrent: boolean;
   evaluator: PlaybookStepEvaluator | null;
   evidence: string;
@@ -486,6 +488,10 @@ export function changeView(
       approver: milestone.approver ? cleanLine(milestone.approver, 80) : null,
       checkLabel: checkLabel(milestone),
       state,
+      // Core records a pass for steps inserted behind the current position.
+      skipped: state === "passed" && progress?.evaluator === "routine" && !progress.decidedBy &&
+        progress.evidence === "Added to the pipeline after this Task had already moved past it.",
+      needsTool: Boolean(error && (progress?.technicalError?.needs || progress?.waitingOn?.kind === "connector")),
       isCurrent,
       evaluator: progress?.evaluator ?? null,
       evidence: evidence === error?.message ? "" : evidence,

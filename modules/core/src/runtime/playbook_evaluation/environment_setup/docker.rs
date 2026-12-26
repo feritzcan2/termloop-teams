@@ -101,11 +101,11 @@ impl CoreRuntime {
 
     /// `None` where the server prepares nothing by itself.
     pub(crate) fn agent_docker_status(&self, project_id: &str) -> Option<Value> {
-        self.playbook_evaluation
-            .workspaces
-            .automatic
-            .is_on()
-            .then(|| status(&self.docker_of(project_id)))
+        (self.playbook_evaluation.workspaces.automatic.is_on()
+            || self
+                .run_containers()
+                .is_some_and(|runtime| runtime.manages(project_id)))
+        .then(|| status(&self.docker_of(project_id)))
     }
 
     /// Takes the end of a setup. `started` is `None` when it used none.
@@ -140,6 +140,12 @@ impl CoreRuntime {
         automation.docker.choose(on);
         let shown = status(&automation.docker);
         self.keep_automation(automation)?;
+        if self
+            .run_containers()
+            .is_some_and(|runtime| runtime.manages(&project_id))
+        {
+            return Ok((json!({ "agentDocker": shown }), None));
+        }
         if on {
             self.look_later(&project_id, 0, None);
         }

@@ -21,7 +21,7 @@ pub(super) const REMOVE_ATTEMPTS: usize = 3;
 /// Everything one run has on the engine, in the order it can be removed. The
 /// names are fixed before anything is created, so a creation without an
 /// answer is cleaned up like any other.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(super) struct RunParts {
     containers: Vec<String>,
     networks: Vec<String>,

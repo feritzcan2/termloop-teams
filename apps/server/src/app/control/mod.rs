@@ -1195,6 +1195,8 @@ mod tests {
             "project.runEnvironmentSetUpCancel",
             "project.runEnvironmentRetry",
             "project.agentDockerSet",
+            "project.runnerPrepare",
+            "project.runnerCheckPackages",
         ] {
             assert!(scope_allows_method(ClientScope::Full, method));
             for scope in [

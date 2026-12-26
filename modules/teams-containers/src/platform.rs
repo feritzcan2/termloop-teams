@@ -25,6 +25,13 @@ const NAMED_MAX: usize = 4;
 impl RunContainer {
     /// Whatever goes wrong here only leaves it unknown.
     pub(super) fn platform(&self) -> RunPlatform {
+        if let Some(lease) = &self.managed {
+            return lease
+                .inspect(ASK, &[], COPY_TIMEOUT, 8192)
+                .filter(|answer| answer.success())
+                .map(|answer| read(&String::from_utf8_lossy(&answer.stdout)))
+                .unwrap_or_default();
+        }
         self.runtime
             .call(
                 &["exec", "--", &self.name, "sh", "-c", ASK],
@@ -38,13 +45,15 @@ impl RunContainer {
     /// The runtimes for another processor that something was built for here.
     /// `None` when the container did not say.
     pub(super) fn built_for_others(&self) -> Option<Vec<String>> {
-        let answer = self
-            .runtime
-            .call(
+        let answer = if let Some(lease) = &self.managed {
+            lease.inspect(ASK_BUILT, &[], COPY_TIMEOUT, 8192)
+        } else {
+            self.runtime.call(
                 &["exec", "--", &self.name, "sh", "-c", ASK_BUILT],
                 COPY_TIMEOUT,
             )
-            .filter(|answer| answer.success())?;
+        }
+        .filter(|answer| answer.success())?;
         Some(read(&String::from_utf8_lossy(&answer.stdout)).foreign_runtimes)
     }
 }

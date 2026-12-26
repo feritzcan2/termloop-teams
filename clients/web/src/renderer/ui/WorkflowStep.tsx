@@ -1,3 +1,5 @@
+import { WorkflowDraft } from "./WorkflowDraft.js";
+import { WorkflowInspector } from "./WorkflowInspector.js";
 import { useState } from "react";
 import type { PlaybookMilestoneDto } from "@termloop/contract/current";
 import { READS_ONLY_HERE } from "../model/change-model.js";
@@ -30,6 +32,10 @@ const NAMED = 20;
 /** One step beside the flow: the changes there first, and folded below them
     what it does and what its agents are told in full. Changing it is asked for. */
 export function StepPanel(props: Readonly<{
+  editing: boolean;
+  agent: Pick<import("@termloop/contract/current").TeamAgentDto, "model" | "provider" | "name"> | undefined;
+  onDraft: ((value: string) => void) | null;
+  onAgent: (() => void) | null;
   steps: readonly PlaybookMilestoneDto[];
   index: number;
   agents: NamedAgents;
@@ -85,30 +91,37 @@ export function StepPanel(props: Readonly<{
     <p className="step-byline">{stepByline(step, agents, props.path)}</p>
     {reach ? <p className="quiet">{reach.permission} · {reach.detail}</p> : null}
     {props.readingOnly ? <p className="step-note"><StatusIcon tone="error" /><span>Cannot run tests here<WaitRemedyLink projectId={props.projectId} /></span></p> : null}
-    {props.followed && !listed ? <section className="step-followed">
-      <h4><a href={routeHref({ view: "change", projectId: props.projectId, taskId: props.followed.taskId })}>{props.followed.label}</a>{props.followed.answer.parts.length ? `: ${props.followed.answer.parts.map((part) => part.text).join(", ")}` : null}</h4>
-      {props.followed.answer.reason ? <p className="quiet">{props.followed.answer.reason}</p> : null}
-    </section> : null}
-    <StepLearned learning={props.learning} onAsk={props.onRequest} />
-    <StepTrials trials={props.trials} now={props.now} />
-    <StepActions groups={props.actions} projectId={props.projectId} onActAgain={props.onActAgain} />
-    <StepChanges groups={props.groups} projectId={props.projectId} />
-    {props.releases.map((release) => <ReleaseCarries key={release.number} release={release} projectId={props.projectId} />)}
-    <details className="step-how" open={explained}>
-      <summary>How this step works</summary>
-      <p className="step-story">{story.who}</p>
-      {props.readingOnly ? <p className="step-story">{READS_ONLY_HERE}</p> : null}
-      <dl className="step-exits">
-        <div className="yes"><dt>Yes</dt><dd>{story.yes}</dd></div>
-        <div className="no"><dt>{story.unclear === null ? "No" : "Work is missing"}</dt><dd>{story.no}</dd></div>
-        {story.unclear === null ? null : <div><dt>The agent cannot tell</dt><dd>{story.unclear}</dd></div>}
-      </dl>
-      {facts.filter(quoted).map((fact) => <details key={fact.label} className="step-told">
-        <summary>{heading(step, fact, agents)}</summary>
-        <p>{fact.text}</p>
-      </details>)}
-      <FactList facts={[...facts.filter((fact) => !quoted(fact)), { label: "At most", text: `A change comes to one step ${props.entries} ${props.entries === 1 ? "time" : "times"}, then it stops and waits for you` }]} />
-    </details>
+    <WorkflowInspector data={props} settings={<>
+      {props.agent ? <p>{props.agent.name} · {props.agent.provider} · {props.agent.model || "Default model"}</p> : null}
+      {props.onAgent ? <button type="button" className="link-button" onClick={props.onAgent}>Edit agent permissions</button> : null}
+      {props.onDraft ? <WorkflowDraft steps={steps} index={index} agents={agents} onDraft={props.onDraft} /> : null}
+      <details className="step-how" open={explained || props.editing}>
+        <summary>How this step works</summary>
+        <p className="step-story">{story.who}</p>
+        {props.readingOnly ? <p className="step-story">{READS_ONLY_HERE}</p> : null}
+        <dl className="step-exits">
+          <div className="yes"><dt>Yes</dt><dd>{story.yes}</dd></div>
+          <div className="no"><dt>{story.unclear === null ? "No" : "Work is missing"}</dt><dd>{story.no}</dd></div>
+          {story.unclear === null ? null : <div><dt>The agent cannot tell</dt><dd>{story.unclear}</dd></div>}
+        </dl>
+        {facts.filter(quoted).map((fact) => <details key={fact.label} className="step-told">
+          <summary>{heading(step, fact, agents)}</summary>
+          <p>{fact.text}</p>
+        </details>)}
+        <FactList facts={[...facts.filter((fact) => !quoted(fact)), { label: "At most", text: `A change comes to one step ${props.entries} ${props.entries === 1 ? "time" : "times"}, then it stops and waits for you` }]} />
+      </details>
+    </>}>
+      {props.followed && !listed ? <section className="step-followed">
+        <h4><a href={routeHref({ view: "change", projectId: props.projectId, taskId: props.followed.taskId })}>{props.followed.label}</a>{props.followed.answer.parts.length ? `: ${props.followed.answer.parts.map((part) => part.text).join(", ")}` : null}</h4>
+        {props.followed.answer.reason ? <p className="quiet">{props.followed.answer.reason}</p> : null}
+      </section> : null}
+      <StepLearned learning={props.learning} onAsk={props.onRequest} />
+      <StepTrials trials={props.trials} now={props.now} />
+      <StepActions groups={props.actions} projectId={props.projectId} onActAgain={props.onActAgain} />
+      <StepChanges groups={props.groups} projectId={props.projectId} />
+      {props.releases.map((release) => <ReleaseCarries key={release.number} release={release} projectId={props.projectId} />)}
+      {explained && !props.followed && !props.trials.length ? <p className="quiet">No runs yet.</p> : null}
+    </WorkflowInspector>
     {props.onAsk || props.add || props.runTrial ? <div className="step-asks">
       {props.runTrial ? <button type="button" className="button" aria-expanded={asksForTrial} onClick={() => setAsksForTrial(!asksForTrial)}>Run trial</button> : null}
       {props.onAsk ? <button type="button" className="button" onClick={props.onAsk}>Ask to change this</button> : null}

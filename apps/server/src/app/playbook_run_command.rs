@@ -11,63 +11,31 @@ use axum::response::{IntoResponse, Response};
 use serde_json::{Value, json};
 use termloop_contract::current::{PlaybookRunCommandParams, ProjectionTopic};
 use termloop_core::{
-    AllowListState, CacheWarmUpEnd, CacheWarmUpPlan, CommandUser, ContainerEngineWatch,
-    ContainerProgram, ContainerRuntime, ContainerRuntimeState, CoreError, RUN_COMMAND_MAX_BYTES,
-    RunCommandOutput, RunCommandRefusal,
+    AllowListState, CommandUser, ContainerEngineWatch, ContainerProgram, ContainerRuntime,
+    ContainerRuntimeState, CoreError, RUN_COMMAND_MAX_BYTES, RunCommandOutput, RunCommandRefusal,
 };
 
 use super::AppState;
 
 pub(super) const TOOL: &str = "playbook_run_command";
-/// Names the container program this server uses: `docker` or `podman`.
-const PROGRAM_SETTING: &str = "TERMLOOP_CONTAINER_RUNTIME";
-/// Names the image of the proxy that holds runs to an allow-list.
-const PROXY_IMAGE_SETTING: &str = "TERMLOOP_RUN_PROXY_IMAGE";
 /// How often a waiting agent hears that its command still runs.
 const KEEP_ALIVE: Duration = Duration::from_secs(15);
 /// The pause before a container that could not be removed is tried again.
 const REMOVAL_RETRY: Duration = Duration::from_secs(30);
 
-/// This server's container engine, as its environment sets it.
 pub(super) fn container_runtime(
     engine: &Arc<ContainerEngineWatch>,
     state_directory: &std::path::Path,
 ) -> Arc<ContainerRuntime> {
     let engine = engine.clone();
-    let program = match std::env::var(PROGRAM_SETTING) {
-        Err(std::env::VarError::NotPresent) => ContainerProgram::default(),
-        value => value
-            .ok()
-            .and_then(|value| ContainerProgram::parse(&value))
-            .unwrap_or_else(|| {
-                tracing::warn!("{PROGRAM_SETTING} must be docker or podman; using docker");
-                ContainerProgram::default()
-            }),
-    };
-    let runtime = ContainerRuntime::new(program, state_directory).with_warnings(move |reason| {
-        tracing::warn!(reason, "the container engine failed");
-        engine.keep_warning(reason, termloop_platform::current_epoch_ms());
-    });
-    Arc::new(match std::env::var(PROXY_IMAGE_SETTING) {
-        Err(std::env::VarError::NotPresent) => runtime,
-        Ok(image) if termloop_core::valid_image_reference(&image) => {
-            runtime.with_proxy_image(image)
-        }
-        _ => {
-            tracing::warn!("{PROXY_IMAGE_SETTING} must be an image reference; using the default");
-            runtime
-        }
-    })
-}
-
-/// Removes, once and in the background, what an earlier daemon left behind.
-/// A run needs that first, so a failure here is made up for before one starts.
-pub(super) fn sweep_orphans(runtime: Arc<ContainerRuntime>) {
-    tokio::task::spawn_blocking(move || {
-        if !runtime.sweep_orphans() {
-            tracing::warn!("run containers of an earlier daemon could not be removed yet");
-        }
-    });
+    Arc::new(
+        ContainerRuntime::new(ContainerProgram::default(), state_directory)
+            .with_warnings(move |reason| {
+                tracing::warn!(reason, "Runner failed");
+                engine.keep_warning(reason, termloop_platform::current_epoch_ms());
+            })
+            .with_managed_runners(state_directory),
+    )
 }
 
 pub(super) async fn run(
@@ -149,83 +117,6 @@ pub(super) async fn invalidate(state: &AppState, topics: Vec<ProjectionTopic>) {
     .await;
 }
 
-/// `project.runCacheWarm`: starts filling the Project's dependency cache in
-/// the background, or says why not.
-pub(super) async fn warm_cache(params: Value, state: &AppState) -> Result<Value, CoreError> {
-    let plan = match state.core.lock().await.begin_cache_warm_up(&params)? {
-        Ok(plan) => plan,
-        Err(reason) => return Ok(json!({ "started": false, "reason": reason })),
-    };
-    run_warm_up(plan, state).await;
-    Ok(json!({ "started": true }))
-}
-
-/// Fills the cache in the background and records how that ended.
-pub(super) async fn run_warm_up(plan: CacheWarmUpPlan, state: &AppState) {
-    let project_id = plan.project_id().to_owned();
-    let run_id = plan.run_id().to_owned();
-    invalidate(state, vec![ProjectionTopic::Project]).await;
-    let state = state.clone();
-    tokio::spawn(async move {
-        let end = tokio::task::spawn_blocking(move || plan.run())
-            .await
-            .unwrap_or_else(|_| CacheWarmUpEnd::lost());
-        let finished = state
-            .core
-            .lock()
-            .await
-            .finish_cache_warm_up(&project_id, &run_id, end);
-        if let Err(error) = finished {
-            tracing::warn!(%error, "the end of a cache warm-up could not be recorded");
-        }
-        invalidate(
-            &state,
-            vec![
-                ProjectionTopic::Project,
-                ProjectionTopic::Routine,
-                ProjectionTopic::Playbook,
-            ],
-        )
-        .await;
-        remove_ended_containers(&state).await;
-        state.tracker_runtime_wake.notify_one();
-    });
-}
-
-/// Removes the cache volumes nobody reads any more, in the background.
-async fn collect_caches(state: &AppState) {
-    if state.core.lock().await.cache_collection_is_due() {
-        let state = state.clone();
-        tokio::spawn(async move { remove_unneeded_caches(&state).await });
-    }
-}
-
-/// Whether none is left. One a container still uses is.
-pub(super) async fn remove_unneeded_caches(state: &AppState) -> bool {
-    let Some(runtime) = state.core.lock().await.run_containers() else {
-        return true;
-    };
-    let listing = runtime.clone();
-    let Ok(Some(listed)) = tokio::task::spawn_blocking(move || listing.kept_volumes()).await else {
-        return false;
-    };
-    // Asked after the listing, so a volume made meanwhile is not in it.
-    let unneeded = state.core.lock().await.unneeded_cache_volumes(listed);
-    let removed = tokio::task::spawn_blocking(move || {
-        unneeded.iter().fold(true, |gone, volume| {
-            runtime.remove_cache_volume(volume) && gone
-        })
-    })
-    .await
-    .unwrap_or(false);
-    if removed {
-        state.core.lock().await.cache_collection_succeeded();
-    } else {
-        tracing::warn!("a dependency cache nobody reads could not be removed yet");
-    }
-    removed
-}
-
 /// Answers as an event stream that starts at once. An agent's HTTP client
 /// gives up on an answer without headers long before a build ends. The work
 /// goes on when the client leaves, so its container is never left busy with
@@ -246,10 +137,8 @@ pub(super) fn streamed(work: impl Future<Output = Response> + Send + 'static) ->
         .into_response()
 }
 
-/// Removes the containers of runs that ended, then frees their workspaces.
-/// Also the regular look for dependency caches nobody reads any more.
+/// Stops each completed job before releasing its workspace.
 pub(super) async fn remove_ended_containers(state: &AppState) {
-    collect_caches(state).await;
     let ended = state.core.lock().await.take_ended_run_containers();
     for ended in ended {
         let state = state.clone();
@@ -292,6 +181,15 @@ pub(super) async fn get_environment(
         None => (
             ContainerProgram::default(),
             ContainerRuntimeState::ProgramMissing,
+            None,
+        ),
+        Some(_) if result["managedRunner"].is_object() => (
+            ContainerProgram::default(),
+            if result["runnerControl"]["state"] == "failed" {
+                ContainerRuntimeState::EngineNotAnswering
+            } else {
+                ContainerRuntimeState::Available
+            },
             None,
         ),
         Some(runtime) => {

@@ -44,7 +44,8 @@ describe("the first run of a step", () => {
     expect(under("Only text or settings?")).toEqual(["Run trial"]);
     expect(under("Code review")).toEqual(["Trial running…"]);
     expect(under("Do tests cover")).toEqual(["How it is done"]);
-    expect(under("Mails are delivered?")).toEqual(["The mail log can only be read with a password nobody gave the Project."]);
+    expect(under("Mails are delivered?")).toEqual(["Trial needs attention"]);
+    expect(card("Mails are delivered?").querySelector(".line-missing")?.getAttribute("title")).toContain("The mail log can only be read with a password");
     expect(under("Take it back")).toContain("Run trial");
     expect(under("Complaints looked at?")).toEqual([]);
     // TermLoop reads this one itself.
@@ -79,7 +80,7 @@ describe("the first run of a step", () => {
     expect(learned.textContent).toContain("Seen without any change at 4d4d4d4;");
     expect(learned.textContent).toContain("Usually 4m, 1.9 GB of memory");
     await press(button("Ask for this change", learned)!);
-    expect(host.querySelector("textarea")!.value).toBe("Say in the question whether a snapshot counts as a test.");
+    expect(host.querySelector<HTMLTextAreaElement>(".chat textarea")!.value).toBe("Say in the question whether a snapshot counts as a test.");
   });
 
   it("has a trial started for a change, says that it counts, and starts no second beside it", async () => {

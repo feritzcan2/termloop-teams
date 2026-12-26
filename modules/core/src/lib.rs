@@ -65,17 +65,15 @@ pub use runtime::outside_action::{
     RepositoryToolOutcome,
 };
 pub use runtime::playbook_evaluation::EVALUATION_REPORT_GUIDANCE_PREFIX;
-pub use runtime::playbook_evaluation::cache_packages::{PackageFetchEnd, PackageFetchPlan};
-pub use runtime::playbook_evaluation::cache_warm_up::{CacheWarmUpEnd, CacheWarmUpPlan};
 pub use runtime::playbook_evaluation::environment_setup::agent::{SeenWorkbench, Workbench};
 pub use runtime::playbook_evaluation::environment_setup::automation::AutomaticStep;
+pub use runtime::playbook_evaluation::environment_setup::runner::RunnerPlan;
 pub use runtime::playbook_evaluation::environment_setup::set_up::{
     EnvironmentSetupEnd, EnvironmentSetupPlan,
 };
 pub use runtime::playbook_evaluation::environment_setup::{
     DetectedEnvironment, EnvironmentDetection,
 };
-pub use runtime::playbook_evaluation::kept_builds::{KeptBuildEnd, KeptBuildPlan};
 pub use runtime::playbook_evaluation::run_commands::EndedRunContainer;
 pub use runtime::playbook_evaluation::workspace::run_record::EndedContainerRun;
 pub use runtime::playbook_evaluation::workspace::{

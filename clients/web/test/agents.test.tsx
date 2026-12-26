@@ -45,7 +45,7 @@ describe("the agents table", () => {
     await act(async () => root.render(createElement(AgentsView, { agents: AGENTS, runs: { port, connected: true }, changed: 1, now: NOW, askHref: null })));
     expect(asked.sort()).toEqual(AGENTS.map((agent) => `${agent.id}:1`).sort());
     const rows = () => [...host.querySelectorAll("tbody tr")].map((row) => row.textContent ?? "");
-    expect(rows()[0]).toMatch(/^PR Reviewer.*Working.*Read · Container.*1h ago41$/);
+    expect(rows()[0]).toMatch(/^PR Reviewer.*Working.*Read · Commands.*1h ago41$/);
     // What could not be read is not told as "never".
     expect(rows()[1]).toMatch(/——$/);
 

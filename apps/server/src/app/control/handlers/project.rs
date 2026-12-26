@@ -74,7 +74,12 @@ pub(in crate::app::control) async fn delete_project(
     };
     let commit = match commit {
         Ok(commit) => {
-            crate::app::project_leftovers::clear(state, Some(deleted_id));
+            let _ = state
+                .core
+                .lock()
+                .await
+                .cancel_environment_set_up(&deleted_id);
+            crate::app::playbook_evaluation::reap_obsolete_evaluators(state).await;
             commit
         }
         Err(error) => {

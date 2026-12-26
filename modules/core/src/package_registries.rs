@@ -142,7 +142,21 @@ impl PackageRegistries {
     /// for a registry its tracked branch names.
     pub(crate) fn access_of(&self, project_id: &str) -> Option<Arc<RegistryAccess>> {
         let live = lock(&self.live);
-        let named = live.named.get(project_id)?;
+        Self::access_named(&live, live.named.get(project_id)?)
+    }
+
+    pub(crate) fn access_for_branch(
+        &self,
+        project: &str,
+        named: NamedRegistries,
+    ) -> Option<Arc<RegistryAccess>> {
+        let mut live = lock(&self.live);
+        let access = Self::access_named(&live, &named);
+        live.named.insert(project.to_owned(), named);
+        access
+    }
+
+    fn access_named(live: &Live, named: &NamedRegistries) -> Option<Arc<RegistryAccess>> {
         let mut given = BTreeMap::new();
         let registries = named
             .registries

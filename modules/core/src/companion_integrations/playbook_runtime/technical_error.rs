@@ -48,9 +48,7 @@ fn told(reason: &str, needs: Option<&str>) -> Option<String> {
             "its agent runs commands, and the Project has no run environment turned on".into()
         }
         "runImageMissing" => "the run environment's image is not on the server".into(),
-        "runContainerFailed" => {
-            "the container for the agent's commands could not be started".into()
-        }
+        "runContainerFailed" => "the runner could not prepare the agent's workspace".into(),
         "runDiskLimit" => "the run used more disk than the run environment allows".into(),
         "runCacheMissing" => "the Project's dependency cache has to be warmed again".into(),
         "runNetworkUnavailable" | "runProxyImageMissing" | "runProxyFailed" => {
@@ -171,7 +169,11 @@ impl CoreRuntime {
         .flatten()
         .and_then(|id| self.team_agent(Some(id)))
         .and_then(|agent| self.missing_outside_access(&agent));
-        let Some(evidence) = told(reason, needs.as_deref()) else {
+        let evidence = match (reason, needs.as_deref()) {
+            (OUTSIDE_SERVICE_NOT_CONNECTED, Some(service)) => Some(self.service_problem(service)),
+            _ => told(reason, needs.as_deref()),
+        };
+        let Some(evidence) = evidence else {
             return false;
         };
         self.record_technical_error(

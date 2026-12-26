@@ -19,7 +19,7 @@ use super::agent::{AGENT_TIME, Judged, Next, SetupAgent, Workbench, environment_
 use super::configuration;
 use super::{DetectedEnvironment, Proposal, image_hash};
 use crate::package_registries::{PackageRegistries, RegistryNeed};
-use crate::runtime::playbook_evaluation::cache_warm_up::recorded;
+use crate::runtime::playbook_evaluation::environment::recorded;
 use crate::runtime::playbook_evaluation::run_commands::EndedRunContainer;
 use crate::runtime::playbook_evaluation::workspace::engine_places::ENGINE_RESTARTING;
 use crate::runtime::playbook_evaluation::workspace::{
@@ -776,7 +776,6 @@ impl CoreRuntime {
                 slot,
                 commit.clone(),
                 proposal.environment.for_warm_up(),
-                volume.clone(),
                 ContainerRunKind::SetUp,
             ),
         );
@@ -876,7 +875,7 @@ impl CoreRuntime {
             return Ok(false);
         };
         // Its volume, unless it is kept below, has to go.
-        pool.caches.look_again();
+
         let (outcome, output) = match &end.result {
             _ if running.cancelled.is_cancelled() => (EnvironmentSetupState::Cancelled, None),
             Ok(_) => (EnvironmentSetupState::Succeeded, None),
@@ -888,7 +887,7 @@ impl CoreRuntime {
         self.note_lease_outcome(run_id, outcome, output);
         let pool = &mut self.playbook_evaluation.workspaces;
         // Of two caches it may have left one that it could not remove.
-        pool.caches.look_again();
+
         if let Some(container) = end.leftover {
             pool.ended_containers
                 .push(EndedRunContainer::new(run_id, container));

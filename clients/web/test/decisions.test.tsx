@@ -108,7 +108,7 @@ describe("attribution in the change model", () => {
     expect(markup).toContain("Passed by Ayşe Demir");
     expect(markup).toContain("Ayşe Demir (by hand)");
     expect(markup).not.toContain("Decide by hand");
-    expect(markup).not.toContain("<button");
+    expect(markup).not.toContain('class="decide-actions"');
   });
 });
 

@@ -25,6 +25,14 @@ function useRuns(access: RunsAccess, filter: RunFilter, limit: number, changed: 
   const [runs, setRuns] = useState<LoadedRuns | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  // VM transitions happen outside the stored project snapshot.
+  const preparing = runs?.current.some((run) => run.preparation);
+  useEffect(() => {
+    if (!connected || !preparing) return;
+    const timer = setInterval(() => setRefresh((n) => n + 1), 3000);
+    return () => clearInterval(timer);
+  }, [connected, preparing]);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => {
@@ -36,7 +44,7 @@ function useRuns(access: RunsAccess, filter: RunFilter, limit: number, changed: 
       if (answer.ok) setRuns((known) => withNewest(known, answer.value));
     });
     return () => { current = false; };
-  }, [port, connected, asked, limit, changed]);
+  }, [port, connected, asked, limit, changed, refresh]);
   const next = runs?.next ?? null;
   const older = useCallback(() => {
     if (!port || !next) return;

@@ -25,11 +25,17 @@ export function RunPage(props: { run: RunKey; snapshot: TeamsSnapshot; access: R
   const { projectId, kind, id } = props.run;
   const [detail, setDetail] = useState<Loaded<AgentRunGetResult>>({ kind: "loading" });
   const [again, setAgain] = useState(0);
+  const preparing = detail.kind === "ready" && !!detail.value.run.preparation;
+  useEffect(() => {
+    if (!connected || !preparing) return;
+    const timer = setInterval(() => setAgain((n) => n + 1), 3000);
+    return () => clearInterval(timer);
+  }, [connected, preparing]);
   useEffect(() => {
     if (!port || !connected) return;
     let current = true;
     // What is shown stays when the server does not answer for once.
-    void port.get({ projectId, kind, id }).then((answer) => { if (current) setDetail((known) => !answer.ok && known.kind === "ready" ? known : loadedFrom(answer)); });
+    void port.get({ projectId, kind, id }).then((answer) => { if (current) setDetail((known) => !answer.ok && known.kind === "ready" && !known.value.run.preparation ? known : loadedFrom(answer)); });
     return () => { current = false; };
   }, [port, connected, projectId, kind, id, snapshot.observedAtEpochMs, again]);
   if (detail.kind !== "ready") {

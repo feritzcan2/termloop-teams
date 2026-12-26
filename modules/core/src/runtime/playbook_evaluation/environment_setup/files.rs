@@ -198,7 +198,7 @@ pub(super) fn is_solution(name: &str) -> bool {
     name.ends_with(".sln") || name.ends_with(".slnx")
 }
 
-pub(super) fn is_dotnet_project(name: &str) -> bool {
+pub(in crate::runtime::playbook_evaluation) fn is_dotnet_project(name: &str) -> bool {
     name.ends_with(".csproj") || name.ends_with(".fsproj")
 }
 

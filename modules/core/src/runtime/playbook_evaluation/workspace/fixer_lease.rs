@@ -164,7 +164,6 @@ impl CoreRuntime {
                 run: None,
                 kind: ContainerRunKind::Run,
                 ended_as: None,
-                cache: None,
                 container: None,
                 ending: false,
                 commands: PlaybookRunCommands::default(),
@@ -203,7 +202,6 @@ impl CoreRuntime {
         let ci_source = pool.ci_source.clone().filter(|_| task_id.is_some());
         let facts_source = pool.facts_source.clone();
         let slot = self.place_for_container(project_id)?;
-        let cache = self.run_cache_mount(project_id);
         let request = self
             .evaluation_workspace_request(
                 run_id,
@@ -224,7 +222,6 @@ impl CoreRuntime {
                 run: Some(environment.clone()),
                 kind: ContainerRunKind::Run,
                 ended_as: None,
-                cache: cache.volume().map(str::to_owned),
                 container: None,
                 ending: false,
                 commands: PlaybookRunCommands::default(),
@@ -238,10 +235,9 @@ impl CoreRuntime {
             feedback: None,
             request,
             run: Some(RunContainerPlan {
+                registries: self.package_registries.clone(),
                 containers,
                 environment,
-                cache,
-                tree: self.kept_tree(project_id),
                 has_docker: self.gives_docker_to_jobs(project_id),
             }),
             gives_rules: true,

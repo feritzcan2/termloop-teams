@@ -134,7 +134,7 @@ export function agentFacts(agent: Pick<TeamAgentDto, "description" | "provider" 
   const access = accessLabel({ tools: agent.outsideTools, outsideServices: agent.outsideServices });
   return [
     { label: "Permission", text: permissionLabel(agent.permission) },
-    { label: "Use Container", text: agent.permission === "write" ? "Required" : usesContainer(agent) ? "On" : "Off" },
+    { label: "Run Commands", text: agent.permission === "write" ? "Required" : usesContainer(agent) ? "On" : "Off" },
     ...optional(access, { label: "Reads outside TermLoop with", text: access }),
     { label: "Engine", text: engineLabel(agent) },
     { label: "Description", text: cleanLine(agent.description, 240) },

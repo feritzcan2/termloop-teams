@@ -26,7 +26,6 @@ mod agent_connections;
 mod agent_launch;
 mod agent_run;
 mod agent_work;
-mod background_work;
 mod companion_supervisor;
 mod container_engine;
 mod control;
@@ -48,7 +47,6 @@ mod playbook_fixer;
 mod playbook_run_command;
 mod playbook_watch;
 mod product;
-mod project_leftovers;
 mod repository_action;
 mod request;
 mod runtime_health;
@@ -157,7 +155,6 @@ struct AppState {
     tracker_report_capabilities: Arc<StdMutex<tracker_runtime::TrackerReportCapabilityRegistry>>,
     steward_launch_gate: StewardLaunchGate,
     tracker_runtime_wake: Arc<tokio::sync::Notify>,
-    environment_setup_wake: Arc<tokio::sync::Notify>,
     run_is_over: playbook_evaluation::RunIsOver,
     /// A request may have something to say in its thread.
     request_posts: Arc<tokio::sync::Notify>,
@@ -349,8 +346,7 @@ fn configure_teams(
             .into(),
     );
     let run_containers = playbook_run_command::container_runtime(container_engine, state_directory);
-    core.configure_run_containers(run_containers.clone());
-    playbook_run_command::sweep_orphans(run_containers);
+    core.configure_run_containers(run_containers);
     playbook_fixer::sweep_leftovers(state_directory);
     let resize = Arc::new(termloop_core::EngineResize::open(state_directory));
     // An earlier server was in the middle of it: nothing starts before that
@@ -363,9 +359,7 @@ fn run_teams(state: &AppState) {
     tokio::spawn(slack::run(state.clone()));
     server_health::watch(state);
     container_engine::watch(state);
-    environment_setup::watch(state);
     agent_run::watch(state);
-    project_leftovers::clear(state, None);
     engine_resize::recover(state);
     tokio::spawn(control::run_verdict_publications(state.clone()));
     tokio::spawn(playbook_action::run(state.clone()));
@@ -637,7 +631,6 @@ pub(crate) async fn run() -> Result<(), Box<dyn std::error::Error>> {
         )),
         steward_launch_gate: StewardLaunchGate::default(),
         tracker_runtime_wake: Arc::new(tokio::sync::Notify::new()),
-        environment_setup_wake: Arc::new(tokio::sync::Notify::new()),
         run_is_over: Default::default(),
         request_posts: Arc::default(),
         resume_shutdown,

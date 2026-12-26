@@ -74,5 +74,5 @@
   .line-way.gap .line-lead::before { border-style: dotted; }
   .line-main { width: auto; }
   /* Past the stub, from the card itself. */
-  .line-main:has(> .line-nothing) + .line-ways > .line-way:first-child > .line-word { margin-top: -1.7143rem; padding-top: 2.2857rem; }
+  .line-main:has(> .line-outcomes > .line-nothing) + .line-ways > .line-way:first-child > .line-word { margin-top: -1.7143rem; padding-top: 2.2857rem; }
 }

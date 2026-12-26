@@ -61,7 +61,7 @@ export function switchHref(route: Route, projectId: string | null): string {
   switch (route.view) {
     case "board":
       return routeHref({ view: "board", projectId, attentionOnly: route.attentionOnly, ...(route.layout ? { layout: route.layout } : {}) });
-    case "workflow": case "developers": case "projectSettings":
+    case "workflow": case "problems": case "developers": case "projectSettings":
       return routeHref({ view: route.view, projectId });
     case "requests": case "request":
       return routeHref({ view: "requests", projectId });

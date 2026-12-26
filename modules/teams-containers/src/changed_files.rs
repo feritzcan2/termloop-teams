@@ -165,14 +165,17 @@ impl ChangedFiles<'_> {
         .map(str::to_owned)
         .to_vec();
         arguments.extend_from_slice(values);
-        let answer = self
-            .container
-            .runtime
-            .cli
-            // The program keeps the start and the end of an answer; one that
-            // fits is both of them together.
-            .call(&arguments, timeout, max_bytes + 1)
-            .ok_or(ChangeReadFailure::Failed)?;
+        let answer = if let Some(lease) = &self.container.managed {
+            lease.inspect(script, values, timeout, max_bytes + 1)
+        } else {
+            self.container
+                .runtime
+                .cli
+                // The program keeps the start and the end of an answer; one that
+                // fits is both of them together.
+                .call(&arguments, timeout, max_bytes + 1)
+        }
+        .ok_or(ChangeReadFailure::Failed)?;
         if answer.code.is_none() {
             self.container.kill_commands();
         }

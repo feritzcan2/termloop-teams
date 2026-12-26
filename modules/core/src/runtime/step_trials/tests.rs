@@ -973,6 +973,48 @@ fn a_trial_by_hand_keeps_the_way_until_a_helper_proved_another() {
 }
 
 #[test]
+fn manual_trial_is_listed_before_launch_and_replaced_in_place() {
+    let mut learning = Learning::new();
+    learning.set(1, false).unwrap();
+    learning.sweep();
+    let step = learning.step_id(1);
+    let params = json!({"projectId":learning.run.project,"taskId":"pr-task","milestoneId":step});
+    let runtime = &mut learning.run.runtime;
+    let id = runtime.handle("playbook.tryStep", params).unwrap()["trialId"].clone();
+    let key = json!({"projectId":learning.run.project,"kind":"check","id":id});
+    let row = runtime.handle("agentRun.get", key.clone()).unwrap()["run"].clone();
+    assert_eq!(row["preparation"], "queued");
+    let list = runtime
+        .handle(
+            "agentRun.list",
+            json!({"taskId":"pr-task","result":"running"}),
+        )
+        .unwrap();
+    assert_eq!(list["current"][0], row);
+    let other = runtime
+        .handle("agentRun.list", json!({"result":"yes"}))
+        .unwrap();
+    assert_eq!(other["current"], json!([]));
+    let _plan = learning.requested();
+    let runtime = &mut learning.run.runtime;
+    let list = runtime.handle("agentRun.list", json!({})).unwrap();
+    assert_eq!(
+        list["current"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|r| r["id"] == id)
+            .count(),
+        1
+    );
+    assert!(
+        runtime.handle("agentRun.get", key).unwrap()["run"]
+            .get("preparation")
+            .is_none()
+    );
+}
+
+#[test]
 fn a_trial_elsewhere_is_repeated_with_the_way_and_moves_nothing() {
     let mut learning = Learning::new();
     learning.set(1, false).unwrap();

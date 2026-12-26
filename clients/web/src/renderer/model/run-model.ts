@@ -42,6 +42,15 @@ export type RunView = Readonly<{
   cancellable: AgentWorkState | null;
 }>;
 
+const PREPARATION: Record<NonNullable<AgentRunDto["preparation"]>, string> = {
+  queued: "Queued",
+  workspace: "Preparing workspace",
+  startingVm: "Starting VM",
+  restoringPackages: "Restoring packages",
+  runningSetup: "Running setup",
+  startingAgent: "Starting agent",
+};
+
 const OUTCOMES: Record<AgentRunOutcome, Readonly<{ label: string; tone: StatusTone }>> = {
   queued: { label: "Waits for its turn", tone: "waiting" },
   preparing: { label: "Getting ready", tone: "evaluating" },
@@ -101,6 +110,7 @@ export function outcomeOf(outcome: string): Readonly<{ label: string; tone: Stat
 export function runView(run: AgentRunDto, snapshot: TeamsSnapshot, now: number): RunView {
   const project = projectOf(snapshot, run.projectId);
   const outcome = outcomeOf(run.outcome);
+  const trialLabel = run.preparation ? PREPARATION[run.preparation] : run.outcome === "running" ? "Running agent" : outcome.label;
   const over = run.finishedAtEpochMs !== undefined;
   const cancellable = run.workState === "queued" || run.workState === "preparing" || run.workState === "working" ? run.workState : null;
   const key = { projectId: run.projectId, kind: run.kind, id: run.id };
@@ -116,7 +126,7 @@ export function runView(run: AgentRunDto, snapshot: TeamsSnapshot, now: number):
     pullRequest: run.pullRequestNumber === undefined ? null : `#${run.pullRequestNumber}`,
     taskId: run.taskId !== undefined && project?.tasks.some((task) => task.id === run.taskId) ? run.taskId : null,
     at: cleanLine(run.actionName, 120) || cleanLine(run.stepTitle, 120) || (run.channelName ? `Slack ${channelLabel(run.channelName)}` : run.kind === "containerHelp" ? "Docker setup" : ""),
-    label: run.trial || run.first ? `Trial: ${outcome.label}` : (run.requestFailure && REQUEST_FAILURES[run.requestFailure]) ?? (run.kind === "setup" && run.outcome === "waiting" ? "Needs a password" : outcome.label),
+    label: run.trial || run.first ? `Trial: ${trialLabel}` : (run.requestFailure && REQUEST_FAILURES[run.requestFailure]) ?? (run.kind === "setup" && run.outcome === "waiting" ? "Needs a password" : outcome.label),
     // Nobody has to act on an answer in a chat.
     tone: run.kind === "containerHelp" && run.outcome === "replied" ? "passed" : outcome.tone,
     over,

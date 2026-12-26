@@ -57,7 +57,6 @@ async fn change(method: &str, params: Value, state: &AppState) -> Result<Value, 
         _ => return Err(CoreError::MethodNotFound),
     };
     let answer = state.core.lock().await.registry_password_changed(changed)?;
-    state.environment_setup_wake.notify_one();
     publish_status(state);
     Ok(answer)
 }

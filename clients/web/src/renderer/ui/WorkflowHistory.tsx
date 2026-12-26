@@ -8,7 +8,7 @@ import { Elapsed, loadedFrom, type Loaded } from "./parts.js";
 
 /** Earlier workflows, for an admin. Restoring brings back the steps only:
     Jobs and agents stay as they are now. */
-export function WorkflowHistory(props: { projectId: string; port: WorkflowPort; connected: boolean; now: number; changed: unknown }) {
+export function WorkflowHistory(props: { showEmpty?: boolean; projectId: string; port: WorkflowPort; connected: boolean; now: number; changed: unknown }) {
   const { projectId, port, connected } = props;
   const [listed, setListed] = useState<Loaded<ConfigurationVersionListResult>>({ kind: "loading" });
   const [asking, setAsking] = useState<string | null>(null);
@@ -20,9 +20,9 @@ export function WorkflowHistory(props: { projectId: string; port: WorkflowPort; 
     void load()?.then((result) => { if (current) setListed(result); });
     return () => { current = false; };
   }, [load, props.changed]);
-  if (listed.kind === "loading") return null;
+  if (listed.kind === "loading") return props.showEmpty ? <p role="status">{connected ? "Loading history…" : "Disconnected"}</p> : null;
   const versions = listed.kind === "ready" ? listed.value.versions : [];
-  if (listed.kind === "ready" && !versions.length) return null;
+  if (listed.kind === "ready" && !versions.length) return props.showEmpty ? <p>No saved versions yet.</p> : null;
   const restore = (versionId: string, activeVersionId: string | null) => {
     setBusy(true);
     setError(null);

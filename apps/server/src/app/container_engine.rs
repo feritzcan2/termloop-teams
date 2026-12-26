@@ -5,9 +5,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use serde_json::{Value, json};
-use termloop_contract::current::{
-    ContainerAssistantProposalParams, ContainerEngineGetParams, ProjectionTopic,
-};
+use termloop_contract::current::{ContainerEngineGetParams, ProjectionTopic};
 use termloop_core::{
     ContainerEngineView, ContainerEngineWatch, ContainerRuntime, ContainerRuntimeState, CoreError,
     PlaybookDecisionActor, ServerHealthSpan,
@@ -200,15 +198,12 @@ pub(super) async fn assistant(
         return Ok(refused);
     }
     let mut core = state.core.lock().await;
-    let mut warm_up = None;
     let answer = match method {
         "containerAssistant.get" => return Ok(core.get_container_assistant()),
         "containerAssistant.apply" => {
-            let params = serde_json::from_value::<ContainerAssistantProposalParams>(params)
-                .expect("validated container proposal params");
-            let applied = core.apply_container_proposal(&params.proposal_id, actor)?;
-            warm_up = applied.1;
-            applied.0
+            return Err(CoreError::InvalidParams(
+                "Use Project settings to configure the runner.".into(),
+            ));
         }
         _ => core.change_container_assistant(method, params, actor, current_epoch_ms())?,
     };
@@ -219,9 +214,6 @@ pub(super) async fn assistant(
     if method == "containerAssistant.cancel" {
         // Its agent is gone, or on its way, when this answers.
         super::playbook_evaluation::reap_obsolete_evaluators(state).await;
-    }
-    if let Some(plan) = warm_up {
-        super::playbook_run_command::run_warm_up(plan, state).await;
     }
     // Checks that waited for a run environment are asked again after apply.
     let topics = vec![ProjectionTopic::Project, ProjectionTopic::Playbook];

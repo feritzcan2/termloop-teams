@@ -29,8 +29,30 @@ impl CoreRuntime {
         project_id: &str,
     ) -> Result<usize, &'static str> {
         let pool = &self.playbook_evaluation.workspaces;
+        if pool
+            .containers
+            .as_ref()
+            .is_some_and(|runtime| runtime.runner_preparing(project_id))
+        {
+            return Err(NO_FREE_WORKSPACE);
+        }
         if pool.engine.is_restarting {
             return Err(ENGINE_RESTARTING);
+        }
+        if let Some(runtime) = &pool.containers
+            && runtime.manages(project_id)
+            && pool
+                .leases
+                .values()
+                .filter(|lease| {
+                    lease.project_id == project_id
+                        && lease.run.is_some()
+                        && lease.slot != super::BACKGROUND_SLOT
+                })
+                .count()
+                >= runtime.runner_capacity(project_id)
+        {
+            return Err(NO_FREE_WORKSPACE);
         }
         pool.free_slot(project_id)
             .filter(|_| !pool.containers_are_full(self.run_limits().jobs_at_once))

@@ -39,10 +39,16 @@ impl Lease {
         &self,
         run_id: &str,
         measure: &RunMeasure,
+        runtime: Option<&termloop_teams_containers::ContainerRuntime>,
         engine_memory_mb: Option<u32>,
         now: u64,
     ) -> Option<ContainerRunRecord> {
         let environment: &ProjectRunEnvironment = self.run.as_ref()?;
+        let managed = runtime
+            .filter(|_| self.kind == super::ContainerRunKind::Run)
+            .and_then(|runtime| runtime.managed_environment(environment));
+        let engine_memory_mb = engine_memory_mb.filter(|_| managed.is_none());
+        let environment = managed.as_ref().unwrap_or(environment);
         let was_sampled = measure.samples > 0;
         let failed = |command: &&ContainerCommandRecord| command.exit_code != Some(0);
         let run = &self.used_for.run;
@@ -109,7 +115,13 @@ impl CoreRuntime {
             .and_then(|containers| containers.take_measured(run_id))
             .unwrap_or_default();
         let now = termloop_platform::current_epoch_ms();
-        let Some(record) = lease.record(run_id, &measure, self.engine_memory_mb(), now) else {
+        let Some(record) = lease.record(
+            run_id,
+            &measure,
+            pool.containers.as_deref(),
+            self.engine_memory_mb(),
+            now,
+        ) else {
             return;
         };
         self.learn_container_runs(std::slice::from_ref(&record), &[]);
@@ -156,7 +168,13 @@ impl CoreRuntime {
                     .as_ref()
                     .and_then(|containers| containers.measured(run_id))
                     .unwrap_or_default();
-                let mut record = lease.record(run_id, &measure, self.engine_memory_mb(), now)?;
+                let mut record = lease.record(
+                    run_id,
+                    &measure,
+                    pool.containers.as_deref(),
+                    self.engine_memory_mb(),
+                    now,
+                )?;
                 // Not in the list of runs before its agent started.
                 if self.outcome_of_run(&lease.used_for.run).is_none() {
                     record.run = None;

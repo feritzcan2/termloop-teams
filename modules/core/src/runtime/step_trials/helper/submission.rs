@@ -242,7 +242,7 @@ impl CoreRuntime {
             Err(unproven) => {
                 let (reason, output) = match unproven {
                     Unproven::NotTried => (
-                        "The server could not try it in a clean container now. Submit it again."
+                        "The server could not try it in a clean runner workspace now. Submit it again."
                             .to_owned(),
                         None,
                     ),
@@ -258,7 +258,7 @@ impl CoreRuntime {
                         &proof.run_id,
                         None,
                         submission,
-                        Err("What it found did not work in a clean container."),
+                        Err("What it found did not work in a clean runner workspace."),
                         now,
                     );
                 }

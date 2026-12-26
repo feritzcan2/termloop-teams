@@ -18,6 +18,8 @@ import { TrialLine } from "./StepLearning.js";
 /** The cards of a workflow's lines, and the words a way ends in. */
 
 export type LinesProps = Readonly<{
+  folded?: boolean;
+  ends?: ReadonlySet<string>;
   rows: readonly LineRow[];
   label: string;
   /** The change to follow, or null for all of them. */
@@ -65,7 +67,7 @@ export function Card(props: LinesProps & Readonly<{ card: CardView; /** Null for
   const answers = parts.filter((part) => part !== failed);
   const busy = answer ? [] : props.flow?.at.get(step.id)?.filter((value) => value.tone === "busy") ?? [];
   const told = answer ? answer.parts.length > 0 : parts.length > 0;
-  return <article className={`line-card${selected ? " selected" : ""}${props.pointing.id === step.id ? " pointed" : ""}${props.pointing.found === step.id ? " found" : ""}${mark ? ` is-${mark}` : ""}${counts?.unchecked ? " asks" : busy.length ? " live" : ""}`} aria-labelledby={`${id}-title`}>
+  return <article className={`line-card${selected ? " selected" : ""}${props.pointing.id === step.id ? " pointed" : ""}${props.pointing.found === step.id ? " found" : ""}${mark ? ` is-${mark}` : ""}${counts?.unchecked ? " asks" : busy.length || counts?.checking || counts?.fixing ? " live" : ""}`} aria-labelledby={`${id}-title`}>
     {mark ? <MarkWord mark={mark} /> : null}
     <h4><button type="button" id={`${id}-title`} className="stretched" data-step={step.id} aria-pressed={selected} aria-controls={props.panelId} aria-describedby={`${id}-who ${id}-said${told ? ` ${id}-answer` : ""}`} onClick={() => props.onSelect(step.id)}>{card.title}</button></h4>
     <p className="line-who" id={`${id}-who`}><Face kind={card.face} name={card.who} /><span>{card.who}<Uses tools={card.tools} beside={card.who} /></span><ProgramMark provider={card.provider} /></p>
@@ -74,7 +76,6 @@ export function Card(props: LinesProps & Readonly<{ card: CardView; /** Null for
     <p id={`${id}-said`} className="visually-hidden">{card.said}</p>
     {parts.length ? <div className="line-answer" id={`${id}-answer`}>
       {answers.length ? <ul className="line-counts">{answers.filter(({ key }) => key !== "waiting").map(({ key, count, word, tone }) => <li key={key}><button type="button" className={tone ? `says-${tone}` : undefined} onClick={() => props.onCounted(step.id, key)}><strong>{count}</strong> {word}</button></li>)}</ul> : null}
-      {answers.length ? <span className="line-bar" aria-hidden="true">{answers.map(({ key, count }) => <span key={key} className={`is-${key}`} style={{ flexGrow: count }} />)}</span> : null}
       {failed ? <p className="line-error"><StatusIcon tone="error" /><span><button type="button" onClick={() => props.onCounted(step.id, "unchecked")}>{failed.count} {failed.word}</button>{counts?.cause ? `: ${counts.cause}` : null}</span></p> : null}
       {/* No answer, so it stands apart from the yes and the no. */}
       {counts?.waiting ? <p className="line-later"><Glyph name="again" /><button type="button" onClick={() => props.onCounted(step.id, "waiting")}>{counts.waiting} not yet</button><span>, asked again</span></p> : null}
@@ -108,7 +109,7 @@ function Reaches({ reach }: { reach: Reach | null }) {
     <span className={reach.permission === "Write" ? "reach-write" : "reach-read"}>{reach.permission}</span>
     {reach.container === "off" ? null : <span className={unavailable ? "reach-warning" : "reach-container"}>
       {unavailable ? <StatusIcon tone="error" /> : <Glyph name="container" />}
-      {unavailable ? "Container unavailable" : "Container"}
+      {unavailable ? "Commands unavailable" : "Run Commands"}
     </span>}
   </p>;
 }
@@ -134,7 +135,7 @@ export function FixerCard(props: LinesProps & Readonly<{ stepId: string; exit: E
     <h4><button type="button" className="stretched line-act-name" aria-pressed={actOpen(props, FIXER)} aria-controls={props.panelId} onClick={() => props.onAct(props.stepId, FIXER)}>{fixer.job}</button></h4>
     <p className="line-who"><Face kind="named" name={fixer.name} /><span>{fixer.name}</span><ProgramMark provider={fixer.provider} /></p>
     <Reaches reach={fixer.reach} />
-    <p className="line-exit"><Leads exit={exit} pointing={props.pointing} /></p>
+    <p className="line-exit retry"><Leads exit={exit} pointing={props.pointing} /></p>
   </article>;
 }
 

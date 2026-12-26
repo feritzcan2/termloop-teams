@@ -314,6 +314,24 @@ pub fn link_or_copy_private_file(
     }
 }
 
+/// Held until dropped or the owning process exits. Never unlink the lock file.
+pub struct ExclusiveFileLock {
+    _file: fs::File,
+}
+
+pub fn try_lock_private_file(path: &Path) -> Result<ExclusiveFileLock, PlatformError> {
+    let mut options = fs::OpenOptions::new();
+    options.read(true).write(true).create(true).truncate(false);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600).custom_flags(libc::O_NOFOLLOW);
+    }
+    let file = options.open(path)?;
+    file.try_lock().map_err(io::Error::from)?;
+    Ok(ExclusiveFileLock { _file: file })
+}
+
 /// Creates one new private file without replacing an existing entry. This is
 /// the backup primitive for callers that must preserve the exact pre-mutation
 /// bytes before an atomic replacement.

@@ -9,7 +9,7 @@ export const RUN_ENVIRONMENT_READ_METHODS = ["project.runEnvironmentGet"] as con
 
 /** Kept apart from the dashboard's other lists so none widens another. Only
     a full-scope connection sends it, and the daemon refuses it for any other. */
-export const RUN_ENVIRONMENT_ADMIN_METHODS = ["project.runEnvironmentSet", "project.runEnvironmentRetry", "project.agentDockerSet"] as const;
+export const RUN_ENVIRONMENT_ADMIN_METHODS = ["project.runEnvironmentSet", "project.runEnvironmentRetry", "project.agentDockerSet", "project.runnerPrepare", "project.runnerCheckPackages"] as const;
 
 export type RunEnvironmentMethod = (typeof RUN_ENVIRONMENT_READ_METHODS)[number] | (typeof RUN_ENVIRONMENT_ADMIN_METHODS)[number];
 
@@ -41,10 +41,31 @@ export function daemonRunEnvironment(current: () => Live | null): RunEnvironment
       const live = current();
       if (!live) return NOT_CONNECTED;
       try {
-        const { configuration, runtime, automation, setUp, agentDocker, cache } = await live.connection.call("project.runEnvironmentGet", { projectId });
-        return { ok: true, value: { configuration, runtime, ...(automation ? { automation } : {}), ...(setUp ? { setUp } : {}), ...(agentDocker ? { agentDocker } : {}), ...(cache ? { cache } : {}) } };
+        const { configuration, runtime, automation, setUp, agentDocker, cache, managedRunner, runnerControl } = await live.connection.call("project.runEnvironmentGet", { projectId });
+        return { ok: true, value: { configuration, runtime, ...(automation ? { automation } : {}), ...(setUp ? { setUp } : {}), ...(agentDocker ? { agentDocker } : {}), ...(runnerControl ? { runnerControl } : {}), ...(managedRunner ? { managedRunner } : {}), ...(cache ? { cache } : {}) } };
       } catch (error) {
         return failure(error, "Reading how far the Project is");
+      }
+    },
+    checkPackages: async (projectId) => {
+      const live = current();
+      if (!live) return NOT_CONNECTED;
+      if (!runEnvironmentAllowed("project.runnerCheckPackages", live.connection.scope, live.identity)) return VIEWER;
+      try {
+        return { ok: true, value: await live.connection.call("project.runnerCheckPackages", { projectId }) };
+      } catch (error) {
+        return failure(error, "Checking package access");
+      }
+    },
+    prepareRunner: async (request) => {
+      const live = current();
+      if (!live) return NOT_CONNECTED;
+      if (!runEnvironmentAllowed("project.runnerPrepare", live.connection.scope, live.identity)) return VIEWER;
+      try {
+        const { accepted } = await live.connection.call("project.runnerPrepare", request);
+        return accepted ? { ok: true, value: true } : { ok: false, message: "Runner setup was declined." };
+      } catch (error) {
+        return failure(error, "Preparing the runner");
       }
     },
     retry: async (projectId, takeOver) => {
