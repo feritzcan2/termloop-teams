@@ -1,0 +1,12 @@
+{
+  "home": "/Users/teams/.tl-vm",
+  "projects": [
+    {
+      "id": "01234567-89ab-4cde-8123-456789abcdef",
+      "cpus": 4,
+      "memoryGib": 8,
+      "diskGib": 64,
+      "provision": "apt-get install -qy dotnet-sdk-8.0"
+    }
+  ]
+}
