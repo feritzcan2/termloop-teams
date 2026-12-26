@@ -90,8 +90,8 @@ impl AnswerFacts {
         // The setup's output and the cache differ between equal runs.
         let environment = context.run_environment.as_ref().map(|environment| {
             (
-                environment.network,
-                &environment.allowed_hosts,
+                environment.docker,
+                environment.memory_mb,
                 environment
                     .setup
                     .iter()

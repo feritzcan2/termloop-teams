@@ -42,7 +42,6 @@ const WAIT_RETRY_MS: u64 = 60 * 1_000;
 const FAILED_RETRY_MS: u64 = 5 * 60 * 1_000;
 
 const NOT_FOUND_OUT: &str = "The agent could not finish this step on the server, and no way around it was found. An admin should look at its run.";
-const NEEDS_ENVIRONMENT: &str = "The Project's environment has to be set up again";
 
 #[derive(Default)]
 pub(crate) struct StepHelpers {
@@ -132,7 +131,8 @@ impl StepHelpPreparation {
 impl CoreRuntime {
     /// The one that also works environments out: it has no shell on the server.
     pub(super) fn step_helper_agent(&self) -> Option<AgentLaunchSelection> {
-        self.environment_setup_agent()
+        self.container_assistant_agent()
+            .map(|(_, selection)| selection)
     }
 
     /// Where this agent of the step runs its commands, when it does.
@@ -220,7 +220,10 @@ impl CoreRuntime {
         place: Place,
         now: u64,
     ) -> Result<Option<StepHelpPreparation>, &'static str> {
-        if self.environment_is_being_made(&place.project_id) {
+        if self
+            .run_containers()
+            .is_some_and(|runtime| runtime.runner_preparing(&place.project_id))
+        {
             return Err(FIXER_WORKSPACE_FAILED);
         }
         let (step, trial) = self.trial_at(&place).ok_or(FIXER_WORKSPACE_FAILED)?;
@@ -632,36 +635,6 @@ impl CoreRuntime {
         }
     }
 
-    /// The Project's own setup goes to work; a helper begins again after it.
-    fn wait_for_the_setup(&mut self, run_id: &str, submission: &Submission, now: u64) {
-        let Some(run) = self.let_go_of_step_help(run_id) else {
-            return;
-        };
-        self.end_help_record(run_id, Ok(()), now);
-        let detail = submission
-            .environment_lacks
-            .as_deref()
-            .map(|lacks| sentence(&format!("{NEEDS_ENVIRONMENT}: {lacks}"), NEEDS_ENVIRONMENT));
-        let known = self
-            .store
-            .step_helps()
-            .iter()
-            .find(|help| help.id == run_id);
-        let Some(record) = known.cloned() else {
-            return;
-        };
-        let trials = self.changed_trials(&run.place, |trial| {
-            trial.asked_for_setup = true;
-            trial.begun = 0;
-        });
-        let record = StepHelpRecord { detail, ..record };
-        let _ = self
-            .store
-            .keep_step_help(&self.write_authority, record, trials);
-    }
-
-    /// Decides what comes of the trial now that its helper is done. Only here
-    /// a way is kept, and only here a step runs again for a trial.
     fn conclude(
         &mut self,
         place: &Place,

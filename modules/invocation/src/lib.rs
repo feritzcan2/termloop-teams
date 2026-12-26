@@ -6,10 +6,8 @@ mod agent_work;
 mod assistant;
 mod ci_results;
 mod developer_message;
-mod jira_task;
 pub use developer_message::{CommitAuthorFacts, MessageRecipient};
 mod container_assistant;
-mod environment_setup_agent;
 mod outside_action;
 mod outside_evidence;
 mod personal_agent;
@@ -28,10 +26,6 @@ pub use ci_results::{
 pub use container_assistant::{
     CONTAINER_ASSISTANT_INSTRUCTIONS_VERSION, CONTAINER_ASSISTANT_MCP_TOOLS,
     container_assistant_headless,
-};
-pub use environment_setup_agent::{
-    ENVIRONMENT_SETUP_MCP_TOOLS, EnvironmentSetupAttempt, EnvironmentSetupContext,
-    environment_setup_headless,
 };
 pub use outside_action::{
     EarlierWork, LandedChange, OUTSIDE_ACTION_REPORT_TOOL, OutsideActionContext,
@@ -66,10 +60,6 @@ pub use agent_fork::{
     interactive_agent_fork_for_conversation,
 };
 pub use agent_restart::{agent_restart_continue_prompt, agent_restart_continue_template};
-pub use jira_task::{
-    JIRA_TASK_PROPOSAL_FEEDBACK_MAX_CHARS, jira_task_intake_prompt,
-    jira_task_proposal_created_prompt, jira_task_proposal_revise_prompt,
-};
 pub use personal_agent::personal_agent_for_conversation;
 pub use project_workflow::{
     project_agent_with_workflow_for_conversation, project_workflow_step_prompt,
@@ -84,8 +74,8 @@ pub use review_feedback::{
     PlaybookReviewFeedback, PlaybookReviewFeedbackItem, PlaybookReviewFeedbackKind,
 };
 pub use run_environment::{
-    OwnDockerContext, PlaybookEvaluatorRunCache, PlaybookEvaluatorRunEnvironment,
-    PlaybookEvaluatorSetupCommand, PlaybookEvaluatorSetupOutcome, RunPlatform, UnbuiltReason,
+    OwnDockerContext, PlaybookEvaluatorRunEnvironment, PlaybookEvaluatorSetupCommand,
+    PlaybookEvaluatorSetupOutcome, RunPlatform, UnbuiltReason,
 };
 pub use step_helper::{
     STEP_HELPER_MCP_TOOLS, StepHelperCommand, StepHelperContext, StepHelperRun, StepHelperStep,
@@ -290,7 +280,6 @@ pub fn prompt_templates() -> &'static [PromptTemplate] {
         workflow_assistant::WORKFLOW_ASSISTANT_TEMPLATE,
         workflow_assistant::WORKFLOW_ASSISTANT_NEXT_MESSAGE_TEMPLATE,
         container_assistant::CONTAINER_ASSISTANT_TEMPLATE,
-        environment_setup_agent::ENVIRONMENT_SETUP_TEMPLATE,
         step_helper::STEP_HELPER_TEMPLATE,
         step_helper::STEP_WAY_TEMPLATE,
         container_assistant::CONTAINER_ASSISTANT_NEXT_MESSAGE_TEMPLATE,
@@ -317,9 +306,6 @@ pub fn prompt_templates() -> &'static [PromptTemplate] {
         ASK_TO_RESUME_TEMPLATE,
         STEWARD_AGENT_MESSAGE_TEMPLATE,
         AGENT_HANDOFF_TEMPLATE,
-        jira_task::JIRA_TASK_INTAKE_TEMPLATE,
-        jira_task::JIRA_TASK_PROPOSAL_REVISE_TEMPLATE,
-        jira_task::JIRA_TASK_PROPOSAL_CREATED_TEMPLATE,
         STEWARD_TASK_ASSIGNMENT_TEMPLATE,
         AGENT_TASK_KICKOFF_TEMPLATE,
         AGENT_TASK_WORKFLOW_TEMPLATE,

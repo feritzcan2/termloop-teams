@@ -2,7 +2,6 @@
 //! over: what it was, what it could use and used, and how it ended. The
 //! server writes it to its history, outside the core lock.
 
-use serde::Serialize;
 use termloop_domain::ProjectRunEnvironment;
 use termloop_observability::{ContainerCommandRecord, ContainerRunRecord};
 
@@ -52,7 +51,6 @@ impl Lease {
         let was_sampled = measure.samples > 0;
         let failed = |command: &&ContainerCommandRecord| command.exit_code != Some(0);
         let run = &self.used_for.run;
-        let (outcome, detail) = self.ended_as.clone().unzip();
         Some(ContainerRunRecord {
             id: run_id.to_owned(),
             kind: self.kind,
@@ -66,8 +64,8 @@ impl Lease {
             title: run.title.clone(),
             started_at_epoch_ms: self.used_for.since_epoch_ms,
             finished_at_epoch_ms: now.max(self.used_for.since_epoch_ms),
-            outcome,
-            detail: detail.flatten(),
+            outcome: None,
+            detail: None,
             image: environment.image.clone(),
             memory_limit_mb: environment.memory_mb,
             cpu_limit: environment.cpus,
@@ -92,21 +90,6 @@ impl CoreRuntime {
         Some(self.engine_machine()?.memory_mb)
     }
 
-    /// Notes how a warm-up or a setup ended, before its lease does.
-    pub(in crate::runtime::playbook_evaluation) fn note_lease_outcome(
-        &mut self,
-        run_id: &str,
-        outcome: impl Serialize,
-        detail: Option<String>,
-    ) {
-        if let Some(lease) = self.playbook_evaluation.workspaces.leases.get_mut(run_id)
-            && let Ok(serde_json::Value::String(outcome)) = serde_json::to_value(outcome)
-        {
-            lease.ended_as = Some((outcome, detail));
-        }
-    }
-
-    /// Keeps what is known of a lease that just ended, and learns from it.
     pub(super) fn note_ended_container_run(&mut self, run_id: &str, lease: &Lease) {
         let pool = &self.playbook_evaluation.workspaces;
         let measure = pool

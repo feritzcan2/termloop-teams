@@ -37,41 +37,112 @@ impl RunnerPlan {
             .map_err(|_| {
                 "Cannot read the tracked branch. Check repository access or turn off Auto Setup."
             })?;
-        let nested_node = requires_node(&tree);
-        let recipe = recognise(&Files::new(tree));
-        let mut packages = std::collections::BTreeSet::new();
-        for tool in &recipe.tools {
-            use EnvironmentTool::*;
-            let names: &[&str] = match tool.name {
-                Dotnet => match tool.version.split('.').next() {
-                    Some("8") => &["dotnet-sdk-8.0"],
-                    Some("9") => &["dotnet-9"],
-                    Some("10") => &["dotnet-10"],
-                    _ => return Err("The repository requests an unsupported .NET SDK."),
-                },
-                Node | Npm => &["nodejs", "npm"],
-                Pnpm => &["nodejs", "npm", "pnpm"],
-                Yarn => &["nodejs", "npm", "yarn"],
-                Rust => &["build-essential", "cargo", "rustc"],
-                Python | Pip | Uv => &["python3", "python3-pip", "python3-venv"],
-                Go => &["golang-go"],
-                Java => &["default-jdk"],
-                Maven => &["default-jdk", "maven"],
-                Gradle => &["default-jdk", "gradle"],
-            };
-            packages.extend(names.iter().map(|name| name.to_string()));
-        }
-        if !packages.contains("nodejs")
-            && (nested_node
-                || source
-                    .runner_build_files(&d.project_folder, &commit)
-                    .as_ref()
-                    .is_some_and(requires_node))
-        {
-            packages.extend(["nodejs".to_owned(), "npm".to_owned()]);
-        }
-        Ok(packages.into_iter().collect())
+        packages_for(
+            &tree,
+            source
+                .runner_build_files(&d.project_folder, &commit)
+                .as_ref(),
+        )
     }
+}
+fn packages_for(
+    tree: &termloop_gitio::TreeFiles,
+    nested: Option<&termloop_gitio::TreeFiles>,
+) -> Result<Vec<String>, &'static str> {
+    let mut packages = std::collections::BTreeSet::new();
+    let mut dotnet = false;
+    let mut framework = None;
+    let mut pinned = None;
+    for (path, content) in &tree.files {
+        let name = path.rsplit('/').next().unwrap_or_default();
+        let data = content.as_deref().unwrap_or_default();
+        let tools: &[&str] = match name {
+            "package.json" => {
+                if let Ok(manifest) = serde_json::from_slice::<Value>(data)
+                    && let Some(manager) = manifest["packageManager"]
+                        .as_str()
+                        .and_then(|v| v.split('@').next())
+                {
+                    match manager {
+                        "pnpm" => {
+                            packages.insert("pnpm");
+                        }
+                        "yarn" => {
+                            packages.insert("yarn");
+                        }
+                        _ => {}
+                    }
+                }
+                &["nodejs", "npm"]
+            }
+            "pnpm-lock.yaml" => &["nodejs", "npm", "pnpm"],
+            "yarn.lock" => &["nodejs", "npm", "yarn"],
+            "Cargo.toml" => &["build-essential", "cargo", "rustc"],
+            "pyproject.toml" | "requirements.txt" | "uv.lock" | "Pipfile" => {
+                &["python3", "python3-pip", "python3-venv"]
+            }
+            "go.mod" => &["golang-go"],
+            "pom.xml" => &["default-jdk", "maven"],
+            "build.gradle" | "build.gradle.kts" => &["default-jdk", "gradle"],
+            "global.json" if path == "global.json" => {
+                pinned = serde_json::from_slice::<Value>(data).ok().and_then(|v| {
+                    v["sdk"]["version"]
+                        .as_str()?
+                        .split('.')
+                        .next()?
+                        .parse::<u32>()
+                        .ok()
+                });
+                &[]
+            }
+            _ if files::is_dotnet_file(name) || name == "Directory.Build.props" => {
+                dotnet |= files::is_dotnet_file(name);
+                if let Ok(text) = std::str::from_utf8(data) {
+                    for element in text.split("<TargetFramework").skip(1) {
+                        let Some((tag, body)) =
+                            element.strip_prefix('s').unwrap_or(element).split_once('>')
+                        else {
+                            continue;
+                        };
+                        if !tag.is_empty() && !tag.starts_with(char::is_whitespace) {
+                            continue;
+                        }
+                        for target in body
+                            .split('<')
+                            .next()
+                            .unwrap_or_default()
+                            .split(';')
+                            .map(str::trim)
+                        {
+                            if let Some((major, _)) = target
+                                .strip_prefix("netcoreapp")
+                                .or_else(|| target.strip_prefix("net"))
+                                .and_then(|s| s.split_once('.'))
+                                && let Ok(n) = major.parse::<u32>()
+                            {
+                                framework = framework.max(Some(n));
+                            }
+                        }
+                    }
+                }
+                &[]
+            }
+            _ => &[],
+        };
+        packages.extend(tools.iter().copied());
+    }
+    if dotnet && let Some(major) = pinned.or(framework) {
+        packages.insert(match major {
+            8 => "dotnet-sdk-8.0",
+            9 => "dotnet-9",
+            10 => "dotnet-10",
+            _ => return Err("The repository requests an unsupported .NET SDK."),
+        });
+    }
+    if requires_node(tree) || nested.is_some_and(requires_node) {
+        packages.extend(["nodejs", "npm"]);
+    }
+    Ok(packages.into_iter().map(str::to_owned).collect())
 }
 
 // Treat project text as a hint only. Never execute commands read from it.
@@ -115,7 +186,38 @@ fn requires_node(tree: &termloop_gitio::TreeFiles) -> bool {
 
 #[test]
 fn detects_embedded_frontend_in_a_nested_dotnet_project() {
-    use super::tests::tree;
+    fn tree(inputs: &[(&str, &str)]) -> termloop_gitio::TreeFiles {
+        let mut tree = termloop_gitio::TreeFiles::default();
+        for &(name, data) in inputs {
+            tree.files
+                .insert(name.to_string(), Some(data.as_bytes().to_vec()));
+        }
+        tree
+    }
+    assert_eq!(
+        packages_for(
+            &tree(&[
+                (
+                    "app.csproj",
+                    "<TargetFrameworks>net8.0;net10.0</TargetFrameworks>"
+                ),
+                ("package.json", r#"{"packageManager":"pnpm@10.1"}"#)
+            ]),
+            None
+        )
+        .unwrap(),
+        ["dotnet-10", "nodejs", "npm", "pnpm"]
+    );
+    assert!(
+        packages_for(
+            &tree(&[
+                ("app.csproj", ""),
+                ("global.json", r#"{"sdk":{"version":"29.1.1"}}"#)
+            ]),
+            None
+        )
+        .is_err()
+    );
     let project = "services/Auth/src/Api/Api.csproj";
     assert!(requires_node(&tree(&[(
         project,
@@ -133,10 +235,8 @@ fn detects_embedded_frontend_in_a_nested_dotnet_project() {
 
 impl CoreRuntime {
     fn runner_in_use(&self, id: &str) -> bool {
-        self.sets_up_environment(id)
-            || self
-                .workspaces_in_use()
-                .any(|(project, _, _)| project == id)
+        self.workspaces_in_use()
+            .any(|(project, _, _)| project == id)
     }
     pub fn plan_runner(&self, params: Value) -> Result<RunnerPlan, CoreError> {
         let req: RunnerRequest = serde_json::from_value(params)

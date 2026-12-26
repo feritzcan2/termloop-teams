@@ -1,20 +1,15 @@
 //! A container program that only answers, for tests.
 
-use std::process::{ChildStdin, ChildStdout};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use termloop_platform::{Cancellation, CommandRequest, PipedProcess};
-
-use super::{ContainerAnswer, ContainerCli, RunContainer};
+use super::{ContainerAnswer, RunContainer};
 
 type Answer = dyn Fn(&[String]) -> Option<ContainerAnswer> + Send + Sync;
 
 /// Answers like a container program and keeps every argument vector.
 pub struct FakeCli {
     pub calls: Mutex<Vec<Vec<String>>>,
-    /// What each call was given on its standard input.
-    pub inputs: Mutex<Vec<String>>,
     pub(crate) timeouts: Mutex<Vec<Duration>>,
     answer: Box<Answer>,
 }
@@ -25,7 +20,6 @@ impl FakeCli {
     ) -> Arc<Self> {
         Arc::new(Self {
             calls: Mutex::default(),
-            inputs: Mutex::default(),
             timeouts: Mutex::default(),
             answer: Box::new(answer),
         })
@@ -43,15 +37,8 @@ impl FakeCli {
     }
 }
 
-impl ContainerCli for FakeCli {
-    /// A relay's container that is ready and never has a connection.
-    fn converse(&self, arguments: &[String]) -> Option<(PipedProcess, ChildStdin, ChildStdout)> {
-        self.calls.lock().unwrap().push(arguments.to_vec());
-        let ready = r"printf '\1\0\0\0\0\0\0\0\0'; exec cat > /dev/null";
-        termloop_platform::spawn_piped(&CommandRequest::new("/bin/sh").args(["-c", ready])).ok()
-    }
-
-    fn call(
+impl FakeCli {
+    pub(super) fn call(
         &self,
         arguments: &[String],
         timeout: Duration,
@@ -60,21 +47,6 @@ impl ContainerCli for FakeCli {
         self.calls.lock().unwrap().push(arguments.to_vec());
         self.timeouts.lock().unwrap().push(timeout);
         (self.answer)(arguments)
-    }
-
-    fn call_with(
-        &self,
-        arguments: &[String],
-        input: Option<&[u8]>,
-        _cancelled: &Cancellation,
-        timeout: Duration,
-        output_max_bytes: usize,
-    ) -> Option<ContainerAnswer> {
-        if let Some(input) = input {
-            let input = String::from_utf8(input.to_vec()).unwrap();
-            self.inputs.lock().unwrap().push(input);
-        }
-        self.call(arguments, timeout, output_max_bytes)
     }
 }
 
@@ -89,6 +61,103 @@ pub fn exited(code: i32, stdout: &str) -> Option<ContainerAnswer> {
 impl RunContainer {
     /// Ends the run as its watchdog would.
     pub fn go_over_disk_budget(&self) {
-        self.end_over_disk_budget();
+        let mut state = super::lock(&self.state);
+        state.closed = true;
+        state.over_disk_budget = true;
+    }
+}
+
+use super::{
+    Bounds, ContainerRuntime, PreparedRun, RunCommandRefusal, RunContainerFailure,
+    RunContainerRequest,
+};
+impl ContainerRuntime {
+    pub fn start(
+        self: &Arc<Self>,
+        req: &RunContainerRequest,
+    ) -> Result<PreparedRun, RunContainerFailure> {
+        let call = |action: &str| {
+            self.cli
+                .as_ref()
+                .ok_or(RunContainerFailure::RuntimeUnavailable)?
+                .call(
+                    &[action.into(), req.run_id.clone()],
+                    Duration::from_secs(1),
+                    1024,
+                )
+                .ok_or(RunContainerFailure::RuntimeUnavailable)
+        };
+        if !call("image")?.success() {
+            return Err(RunContainerFailure::ImageMissing);
+        }
+        if !call("run")?.success() {
+            return Err(RunContainerFailure::CreateFailed);
+        }
+        let total = Duration::from_secs(req.environment.total_seconds.into());
+        let container = Arc::new(RunContainer {
+            managed: None,
+            runtime: self.clone(),
+            run_id: req.run_id.clone(),
+            name: req.run_id.clone(),
+            environment: req.environment.clone(),
+            commands_max: super::RUN_COMMANDS_MAX,
+            ends_at_epoch_ms: termloop_platform::current_epoch_ms() + total.as_millis() as u64,
+            ends_at: std::time::Instant::now() + total,
+            state: Mutex::default(),
+        });
+        self.measures.begin(&req.run_id);
+        let setup = container.set_up();
+        Ok(PreparedRun {
+            container,
+            setup,
+            platform: Default::default(),
+        })
+    }
+}
+impl RunContainer {
+    pub(super) fn simulated_command(
+        &self,
+        command: &str,
+        bounds: Bounds,
+    ) -> Result<(Option<i32>, String, u64), RunCommandRefusal> {
+        let now = std::time::Instant::now();
+        let answer = self
+            .runtime
+            .cli
+            .as_ref()
+            .unwrap()
+            .call(
+                &["exec".into(), self.name.clone(), command.into()],
+                bounds.timeout,
+                bounds.output_max_bytes,
+            )
+            .ok_or(RunCommandRefusal::ContainerGone)?;
+        let (out, left) =
+            super::bounded_output(&answer.stdout, &answer.stdout_tail, bounds.output_max_bytes);
+        self.note_command(
+            (command, command),
+            (termloop_platform::current_epoch_ms(), now),
+            answer.code,
+            &out,
+            super::CommandMemory {
+                waited: Duration::ZERO,
+                expected_mb: self.environment.memory_mb,
+                was_killed: false,
+                peak_mb: None,
+            },
+        );
+        Ok((answer.code, out, left))
+    }
+    pub(super) fn simulated_remove(&self) -> bool {
+        self.runtime
+            .cli
+            .as_ref()
+            .unwrap()
+            .call(
+                &["rm".into(), self.name.clone()],
+                Duration::from_secs(1),
+                1024,
+            )
+            .is_some_and(|a| a.success())
     }
 }

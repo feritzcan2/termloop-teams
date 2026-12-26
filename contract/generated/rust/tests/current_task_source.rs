@@ -37,216 +37,29 @@ fn source() -> serde_json::Value {
 fn task_source_methods_are_strict_and_only_reads_join_read_only_scope() {
     for method in [
         "taskSource.list",
-        "taskSource.boardList",
-        "taskSource.boardListStored",
-        "taskSource.statusList",
-        "taskSource.statusListStored",
-        "taskSource.create",
-        "taskSource.update",
-        "taskSource.credentialsSet",
         "taskSource.delete",
         "taskSource.refresh",
         "taskSource.candidateList",
-        "taskSource.candidateImport",
-        "taskSource.candidateIgnore",
-        "taskSource.candidateUnignore",
     ] {
         assert!(METHODS.contains(&method));
     }
     assert!(READ_ONLY_METHODS.contains(&"taskSource.list"));
     assert!(READ_ONLY_METHODS.contains(&"taskSource.candidateList"));
-    assert!(!READ_ONLY_METHODS.contains(&"taskSource.boardList"));
-    assert!(!READ_ONLY_METHODS.contains(&"taskSource.boardListStored"));
-    assert!(!READ_ONLY_METHODS.contains(&"taskSource.statusList"));
-    assert!(!READ_ONLY_METHODS.contains(&"taskSource.statusListStored"));
-    assert!(!READ_ONLY_METHODS.contains(&"taskSource.create"));
-    assert!(!READ_ONLY_METHODS.contains(&"taskSource.credentialsSet"));
-
-    let assigned = json!({
-        "projectId": "project-1",
-        "name": "Assigned Jira work",
-        "siteBaseUrl": "https://example.atlassian.net",
-        "scopeKind": "assignedToMe",
-        "boards": [],
-        "statuses": [],
-        "jql": null,
-        "importPolicy": "review",
-        "autoImportActiveTaskLimit": 5,
-        "refreshIntervalSeconds": 900,
-        "expectedRevision": 0
-    });
-    assert!(validate_method_params("taskSource.create", &assigned));
-    let mut issue_key_branches = assigned.clone();
-    issue_key_branches["branchNaming"] = json!("issueKey");
-    assert!(validate_method_params(
-        "taskSource.create",
-        &issue_key_branches
-    ));
-    issue_key_branches["branchNaming"] = json!("ticket");
-    assert!(!validate_method_params(
-        "taskSource.create",
-        &issue_key_branches
-    ));
-    let mut assigned_with_jql = assigned.clone();
-    assigned_with_jql["jql"] = json!("project = TERM");
-    assert!(!validate_method_params(
-        "taskSource.create",
-        &assigned_with_jql
-    ));
-    let mut insecure_site = assigned.clone();
-    insecure_site["siteBaseUrl"] = json!("http://example.atlassian.net");
-    assert!(!validate_method_params("taskSource.create", &insecure_site));
-    assert!(validate_method_params(
-        "taskSource.create",
-        &json!({
-            "projectId":"project-1", "name":"JQL", "siteBaseUrl":"https://example.atlassian.net",
-            "scopeKind":"jql", "boards":[{"id":"84","name":"Payments"},{"id":"17","name":"Platform"}],
-            "statuses":[],
-            "jql":"project = TERM ORDER BY updated DESC",
-            "importPolicy":"review",
-            "autoImportActiveTaskLimit":5,
-            "refreshIntervalSeconds":900, "expectedRevision":0
-        })
-    ));
-    assert!(validate_method_params(
-        "taskSource.create",
-        &json!({
-            "projectId":"project-1", "name":"Payments", "siteBaseUrl":"https://example.atlassian.net",
-            "scopeKind":"assignedToMe", "boards":[{"id":"84","name":"Payments"}], "jql":null,
-            "statuses":[{"id":"1","name":"Open"},{"id":"3","name":"In Progress"}],
-            "importPolicy":"autoAdd",
-            "autoImportActiveTaskLimit":5,
-            "refreshIntervalSeconds":900, "expectedRevision":0
-        })
-    ));
-    assert!(validate_method_params(
-        "taskSource.create",
-        &json!({
-            "projectId":"project-1", "name":"All board issues", "siteBaseUrl":"https://example.atlassian.net",
-            "scopeKind":"all", "boards":[{"id":"84","name":"Payments"}], "jql":null,
-            "statuses":[],
-            "importPolicy":"review",
-            "autoImportActiveTaskLimit":5,
-            "refreshIntervalSeconds":900, "expectedRevision":0
-        })
-    ));
-    assert!(!validate_method_params(
-        "taskSource.create",
-        &json!({
-            "projectId":"project-1", "name":"Legacy", "siteBaseUrl":"https://example.atlassian.net",
-            "scopeKind":"board", "boards":[{"id":"84","name":"Payments"}], "jql":null,
-            "statuses":[],
-            "importPolicy":"review",
-            "autoImportActiveTaskLimit":5,
-            "refreshIntervalSeconds":900, "expectedRevision":0
-        })
-    ));
-    assert!(validate_method_params(
-        "taskSource.boardList",
-        &json!({
-            "siteBaseUrl":"https://example.atlassian.net",
-            "email":"ada@example.com", "apiToken":"secret", "boardId":null
-        })
-    ));
-    assert!(validate_method_params(
-        "taskSource.boardList",
-        &json!({
-            "siteBaseUrl":"https://example.atlassian.net",
-            "email":"ada@example.com", "apiToken":"secret", "boardId":"310"
-        })
-    ));
-    assert!(validate_method_result(
-        "taskSource.boardList",
-        &json!({
-            "boards":[{"id":"84","name":"Payments","kind":"scrum","locationName":"Money"}],
-            "truncated":false,"failureReason":null
-        })
-    ));
-    assert!(validate_method_params(
-        "taskSource.boardListStored",
-        &json!({
-            "sourceId":"source-1", "siteBaseUrl":"https://example.atlassian.net",
-            "expectedGeneration":1, "boardId":null
-        })
-    ));
-    assert!(validate_method_result(
-        "taskSource.boardListStored",
-        &json!({
-            "boards":[{"id":"84","name":"Payments","kind":"scrum","locationName":"Money"}],
-            "truncated":false,"failureReason":null
-        })
-    ));
-    assert!(validate_method_params(
-        "taskSource.statusList",
-        &json!({
-            "siteBaseUrl":"https://example.atlassian.net",
-            "email":"ada@example.com", "apiToken":"secret", "boardIds":["84","310"]
-        })
-    ));
-    assert!(validate_method_params(
-        "taskSource.statusListStored",
-        &json!({
-            "sourceId":"source-1", "siteBaseUrl":"https://example.atlassian.net",
-            "expectedGeneration":1, "boardIds":["84"]
-        })
-    ));
-    assert!(validate_method_result(
-        "taskSource.statusList",
-        &json!({
-            "statuses":[{"id":"1","name":"Open"},{"id":"3","name":"In Progress"}],
-            "failureReason":null
-        })
-    ));
-    let mut statuses_without_board = assigned.clone();
-    statuses_without_board["statuses"] = json!([{"id":"1","name":"Open"}]);
-    assert!(!validate_method_params(
-        "taskSource.create",
-        &statuses_without_board
-    ));
-    let mut invalid_active_task_limit = assigned.clone();
-    invalid_active_task_limit["autoImportActiveTaskLimit"] = json!(0);
-    assert!(!validate_method_params(
-        "taskSource.create",
-        &invalid_active_task_limit
-    ));
-    invalid_active_task_limit["autoImportActiveTaskLimit"] = json!(51);
-    assert!(!validate_method_params(
-        "taskSource.create",
-        &invalid_active_task_limit
-    ));
-    assert!(validate_method_params(
-        "taskSource.candidateImport",
-        &json!({
-            "sourceId":"source-1", "externalId":"10042",
-            "expectedGeneration":1, "expectedObservationSequence":1,
-            "expectedRevision":1, "worktreeIntent":"provision",
-            "worktreePrefix":"termloop", "baseRef":"refs/remotes/origin/development",
-            "agentId":"codex",
-            "model":"gpt-5.6-sol", "permission":"bypassPermissions",
-            "reasoning":"high", "kickoffMessage":"Implement and verify."
-        })
-    ));
-    assert!(validate_method_params(
-        "taskSource.candidateImport",
-        &json!({
-            "sourceId":"source-1", "externalId":"10042",
-            "expectedGeneration":1, "expectedObservationSequence":1,
-            "expectedRevision":1, "worktreeIntent":"none",
-            "worktreePrefix":null, "baseRef":null, "agentId":null,
-            "model":null, "permission":null, "reasoning":null, "kickoffMessage":null
-        })
-    ));
-    assert!(!validate_method_params(
-        "taskSource.candidateImport",
-        &json!({
-            "sourceId":"source-1", "externalId":"10042",
-            "expectedGeneration":1, "expectedObservationSequence":1,
-            "expectedRevision":1, "worktreeIntent":"none",
-            "worktreePrefix":null, "baseRef":null, "agentId":"codex",
-            "model":"gpt-5.6-sol", "permission":"bypassPermissions",
-            "reasoning":"high", "kickoffMessage":null
-        })
-    ));
+    let refresh = json!({"sourceId":"pr-1","expectedGeneration":1});
+    let delete = json!({"sourceId":"pr-1","expectedGeneration":1,"expectedRevision":3});
+    assert!(validate_method_params("taskSource.refresh", &refresh));
+    assert!(!validate_method_params("taskSource.refresh", &delete));
+    assert!(validate_method_params("taskSource.delete", &delete));
+    assert!(!validate_method_params("taskSource.delete", &refresh));
+    for method in [
+        "taskSource.refresh",
+        "taskSource.delete",
+        "taskSource.pullRequestCreate",
+        "taskSource.pullRequestUpdate",
+    ] {
+        assert!(METHODS.contains(&method));
+        assert!(!READ_ONLY_METHODS.contains(&method));
+    }
 }
 
 #[test]

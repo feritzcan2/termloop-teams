@@ -1,9 +1,15 @@
-use super::{AgentLaunchPlan, WorkflowLaunch};
-use crate::{CoreError, CoreRuntime, required_string};
+use super::AgentLaunchPlan;
+#[cfg(test)]
+use super::WorkflowLaunch;
+#[cfg(test)]
+use crate::required_string;
+use crate::{CoreError, CoreRuntime};
+#[cfg(test)]
 use serde_json::{Value, json};
 use termloop_domain::WorkflowExecutionPhase;
 
 impl CoreRuntime {
+    #[cfg(test)]
     pub fn preview_project_workflow_launch(&mut self, params: Value) -> Result<Value, CoreError> {
         let project_id = required_string(&params, "projectId")?;
         let workflow_id = required_string(&params, "workflowId")?;
@@ -124,7 +130,7 @@ mod tests {
                     json!({"name": "Project fixture", "folderPath": root}),
                 )
                 .unwrap();
-            let configuration = runtime.handle("workflow.configurationCreate", json!({
+            let configuration = runtime.create_workflow_configuration(json!({
                 "projectId": project["id"], "name": "Build and review", "coordinatorAgentId": "codex",
                 "model": "default", "permission": "acceptEdits", "reasoning": "default", "maxReviewCycles": 2,
                 "steps": [

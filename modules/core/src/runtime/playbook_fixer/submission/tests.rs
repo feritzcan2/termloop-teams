@@ -8,7 +8,6 @@ use termloop_gitio::test_support as git;
 use termloop_platform::{CommandRequest, CommandTermination};
 
 use super::*;
-use termloop_teams_containers::kept_tree::KeptTree;
 use termloop_teams_containers::test_support::{FakeCli, exited};
 use termloop_teams_containers::{
     ContainerAnswer, ContainerProgram, ContainerRuntime, RunContainerRequest,
@@ -230,8 +229,6 @@ impl Fixture {
             cli,
         ))
         .start(&RunContainerRequest {
-            makes_image: false,
-            tree: KeptTree::None,
             docker: Default::default(),
             run_id: "run".into(),
             environment: ProjectRunEnvironment {
@@ -241,7 +238,6 @@ impl Fixture {
             },
             source: self.root.join("source"),
             git: None,
-            cache: Default::default(),
         })
         .unwrap()
         .container

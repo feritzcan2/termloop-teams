@@ -32,7 +32,6 @@ mod control;
 mod core_lock;
 mod daemon_log;
 mod discovery;
-mod engine_resize;
 mod environment_setup;
 mod gates;
 mod health;
@@ -124,11 +123,10 @@ struct AppState {
     outside_tools: outside_action::LastReading,
     server_health: Arc<termloop_core::ServerHealth>,
     container_engine: Arc<termloop_core::ContainerEngineWatch>,
-    engine_resize: Arc<termloop_core::EngineResize>,
     secure_credentials: Arc<dyn termloop_platform::SecureCredentialStore>,
     task_source_credential_states:
         Arc<StdMutex<HashMap<String, control::TaskSourceCredentialPresence>>>,
-    task_source_refresh_observer: Arc<dyn termloop_core::TaskSourceJiraObserver>,
+    task_source_refresh_observer: Arc<dyn termloop_core::TaskSourceRefreshObserver>,
     /// Daemon-held Azure DevOps PAT shared with core's `az` client; never
     /// serialized, logged, or returned.
     azure_devops_credential: termloop_core::AzureDevOpsCredential,
@@ -145,7 +143,6 @@ struct AppState {
     health_demands: Arc<tokio::sync::Mutex<HealthDemandRegistry>>,
     git_observation_gate: FairObservationGate,
     git_host_query_scheduler: GitHostQueryScheduler,
-    repair_request_locks: Arc<StdMutex<HashMap<String, Weak<Mutex<()>>>>>,
     task_source_refresh_locks: Arc<StdMutex<HashMap<String, Weak<Mutex<()>>>>>,
     steward_task_start_locks: Arc<StdMutex<HashMap<String, Weak<Mutex<()>>>>>,
     agent_capabilities: Arc<StdMutex<Vec<termloop_core::DiscoveredAgentCapabilities>>>,
@@ -320,7 +317,7 @@ fn configure_teams(
     core: &mut termloop_core::CoreRuntime,
     container_engine: &Arc<termloop_core::ContainerEngineWatch>,
     state_directory: &std::path::Path,
-) -> Arc<termloop_core::EngineResize> {
+) {
     if let Err(error) = core.configure_github_app(state_directory) {
         tracing::warn!(%error, "GitHub work as this server's App fails until the App is removed");
     }
@@ -348,11 +345,6 @@ fn configure_teams(
     let run_containers = playbook_run_command::container_runtime(container_engine, state_directory);
     core.configure_run_containers(run_containers);
     playbook_fixer::sweep_leftovers(state_directory);
-    let resize = Arc::new(termloop_core::EngineResize::open(state_directory));
-    // An earlier server was in the middle of it: nothing starts before that
-    // is over.
-    core.hold_containers(resize.is_working());
-    resize
 }
 
 fn run_teams(state: &AppState) {
@@ -360,7 +352,6 @@ fn run_teams(state: &AppState) {
     server_health::watch(state);
     container_engine::watch(state);
     agent_run::watch(state);
-    engine_resize::recover(state);
     tokio::spawn(control::run_verdict_publications(state.clone()));
     tokio::spawn(playbook_action::run(state.clone()));
 }
@@ -531,7 +522,7 @@ pub(crate) async fn run() -> Result<(), Box<dyn std::error::Error>> {
         claude_mcp_config_path: claude_mcp_config_path.display().to_string(),
     });
     let container_engine = Arc::new(termloop_core::ContainerEngineWatch::new(&state_directory));
-    let engine_resize = configure_teams(&mut core, &container_engine, &state_directory);
+    configure_teams(&mut core, &container_engine, &state_directory);
     let azure_devops_credential = core.azure_devops_credential();
     let agent_runtime_signals = core
         .take_agent_runtime_signals()
@@ -569,7 +560,7 @@ pub(crate) async fn run() -> Result<(), Box<dyn std::error::Error>> {
         512 * 1024,
     )?;
     let skill_manager = termloop_platform::SkillManager::discover();
-    let task_source_refresh_observer: Arc<dyn termloop_core::TaskSourceJiraObserver> =
+    let task_source_refresh_observer: Arc<dyn termloop_core::TaskSourceRefreshObserver> =
         match tokio::task::spawn_blocking(termloop_core::JiraTaskSourceRefreshObserver::new).await {
             Ok(Ok(observer)) => Arc::new(observer),
             Ok(Err(_)) | Err(_) => Arc::new(termloop_core::UnavailableTaskSourceRefreshObserver),
@@ -596,7 +587,6 @@ pub(crate) async fn run() -> Result<(), Box<dyn std::error::Error>> {
             termloop_platform::current_epoch_ms(),
         )),
         container_engine,
-        engine_resize,
         secure_credentials,
         task_source_credential_states: Arc::new(StdMutex::new(HashMap::new())),
         task_source_refresh_observer,
@@ -617,7 +607,6 @@ pub(crate) async fn run() -> Result<(), Box<dyn std::error::Error>> {
         health_demands,
         git_observation_gate,
         git_host_query_scheduler,
-        repair_request_locks: Arc::new(StdMutex::new(HashMap::new())),
         task_source_refresh_locks: Arc::new(StdMutex::new(HashMap::new())),
         steward_task_start_locks: Arc::new(StdMutex::new(HashMap::new())),
         agent_capabilities,

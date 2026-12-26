@@ -8,7 +8,6 @@ use termloop_providers::GitHubAppContentsAccess;
 use super::submission::tests::FakeWorkHost;
 use super::*;
 use crate::companion_integrations::playbook_runtime::tests::HEAD_A;
-use crate::runtime::playbook_evaluation::environment_setup::tests::set_up_project;
 use crate::runtime::playbook_evaluation::run_commands::tests::{Run, configuration};
 use crate::runtime::playbook_evaluation::workspace::tests::install_fake_for;
 use crate::runtime::playbook_fixer::submission::tests::FakeHost;
@@ -498,8 +497,7 @@ fn waiting_work_starts_once_the_environment_was_set_up() {
     let id = working.ask("one");
     assert!(working.start().is_empty());
     assert_eq!(working.row(&id)["waitReason"], "runEnvironmentMissing");
-    let root = working.run.root.clone();
-    set_up_project(&mut working.run.runtime, &root, &project);
+    working.run.save(configuration(&project));
     let later = termloop_platform::current_epoch_ms() + WAIT_RETRY_MS * 2;
     assert_eq!(working.pass(later).len(), 1);
     assert_eq!(working.row(&id)["state"], "working");

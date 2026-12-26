@@ -238,47 +238,6 @@ fn commit_created_task(
     })
 }
 
-pub(super) fn import_candidate(
-    core: &mut CoreRuntime,
-    params: protocol::TaskSourceCandidateImportParams,
-) -> TaskCreationOutcome<Value> {
-    TaskCreationOutcome::collect(CommitImpact::TaskSourceImport, |committed| {
-        let source = core
-            .task_source_view_by_id(&params.source_id)?
-            .configuration;
-        let selection = TaskAutomationSelection {
-            worktree_intent: params.worktree_intent,
-            worktree_prefix: params.worktree_prefix,
-            base_ref: params.base_ref,
-            agent_id: params.agent_id,
-            model: params.model,
-            permission: params.permission,
-            reasoning: params.reasoning,
-            kickoff_message: params.kickoff_message,
-            workflow_id: params.workflow_id,
-        };
-        let selection = if source.provider == TaskSourceProvider::GithubPullRequests {
-            pull_request_selection(selection)?
-        } else {
-            selection
-        };
-        let automation = PreparedTaskAutomation::prepare(core, &source.project_id, selection)?;
-        let before_revision = core.state_revision();
-        let imported = core.import_task_source_candidate(
-            &params.source_id,
-            &params.external_id,
-            params.expected_generation,
-            params.expected_observation_sequence,
-            params.expected_revision,
-            termloop_platform::generate_uuid_v4(),
-            super::current_epoch_ms(),
-        )?;
-        committed.only_enabled_developers = core.only_enabled_developers(&source.project_id);
-        committed.record_import(&imported, before_revision, automation);
-        Ok(json!({"task": imported.task, "stateRevision": imported.state_revision}))
-    })
-}
-
 /// The caller holds the source refresh lock and Core lock. Complete the returned
 /// outcome only after releasing both, even when a later candidate failed.
 pub(super) fn auto_import_after_refresh(

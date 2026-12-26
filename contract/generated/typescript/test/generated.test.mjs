@@ -49,7 +49,7 @@ test("Steward delivery is restricted to the Companion wake loop", () => {
 test("generated current contract surface is stable", () => {
   assert.match(CONTRACT_IDENTITY, /^sha256:[0-9a-f]{64}$/);
   assert.match(ACCESS_PROTOCOL_IDENTITY, /^sha256:[0-9a-f]{64}$/);
-  assert.deepEqual(METHODS, ["system.version","system.capabilities","system.ping","system.connectionIdentity","system.shutdown","access.status","access.enable","access.disable","access.pairCreate","access.deviceList","access.deviceRevoke","access.browserSet","control.subscribe","control.cancel","mcp.toolSettingsGet","mcp.toolDescriptionUpdate","mcp.toolDescriptionReset","skill.catalogGet","skill.deploymentSet","skill.definitionGet","skill.definitionSave","skill.definitionCreate","skill.packageGet","skill.packageCreate","project.create","project.cloneGitHubRepository","project.list","project.taskAutomationGet","project.taskAutomationSet","project.runEnvironmentGet","project.runEnvironmentSet","project.runCacheWarm","project.runEnvironmentDetect","project.runEnvironmentSetUp","project.runEnvironmentSetUpCancel","project.runEnvironmentRetry","project.runnerCheckPackages","project.runnerPrepare","project.agentDockerSet","project.listLocalBranches","project.updateDetails","project.delete","task.create","task.list","task.inspectArchive","task.archive","task.abandonArchive","task.restore","task.archivedContext","task.bindBranch","task.provisionWorktree","task.inspectWorktreeRepair","task.inspectWorktreeCleanup","task.repairWorktree","task.cleanupWorktree","task.forgetStaleWorktree","task.discardStaleWorktree","task.dismissWorktreeRepair","task.dismissWorktreeProvisioning","task.rename","task.updateBrief","task.updateDeveloperNotes","task.close","task.finalizeClosedWorktreeRemoval","task.reopen","task.delete","task.deleteArchived","task.previewAgent","task.launchAgent","project.previewWorkflow","project.launchWorkflow","task.previewWorkflow","task.launchWorkflow","session.forkAgent","session.list","session.terminate","session.jiraTaskProposalApprove","session.jiraTaskProposalRespond","session.close","agent.capabilityList","agent.profileList","agent.statusList","agent.attentionAcknowledge","agent.pendingWakesMute","agent.observe","steward.configurationGet","steward.configurationSet","steward.configurationDelete","workflow.configurationList","workflow.configurationCreate","workflow.configurationUpdate","workflow.configurationDelete","workflow.executionCancel","configuration.versionList","configuration.versionRestore","routine.configurationList","routine.configurationCreate","routine.configurationUpdate","routine.contextUpdate","routine.configurationDelete","routine.runtimeList","routine.runNow","taskSource.list","taskSource.boardList","taskSource.boardListStored","taskSource.statusList","taskSource.statusListStored","taskSource.create","taskSource.update","taskSource.pullRequestCreate","taskSource.pullRequestUpdate","taskSource.credentialsSet","taskSource.delete","taskSource.refresh","taskSource.candidateList","taskSource.candidateImport","taskSource.candidateIgnore","taskSource.candidateUnignore","playbook.get","playbook.update","playbook.template","playbook.taskPositionSet","playbook.runtime","playbook.evaluationHistory","playbook.taskTimeline","companion.transcriptAppend","companion.proposalRespond","companion.suggestionAccept","companion.transcriptList","companion.transcriptClear","companion.wakeNext","companion.stewardWake","gitHost.pullRequestList","gitHost.pullRequestChangeList","githubApp.status","githubApp.begin","githubApp.complete","githubApp.remove","githubApp.repositories","githubToken.set","githubToken.discover","githubToken.choose","githubToken.choiceCancel","githubToken.check","githubToken.remove","packageRegistry.list","packageRegistry.give","packageRegistry.replace","packageRegistry.remove","slack.status","slack.connect","slack.disconnect","slack.channels","slack.people","slack.linkPut","slack.linkRemove","integration.statusList","integration.azureDevOpsTokenSet","gitHost.pullRequestDiff","gitHost.repositoryPullRequestList","gitHost.projectRepository","agent.libraryGet","agent.forkSettingsGet","agent.forkSettingsSet","agent.profileCreate","agent.profileUpdate","agent.profileDelete","agent.profileFavorite","playbookCheck.list","playbookCheck.save","playbookCheck.delete","teamAgent.list","teamAgent.create","teamAgent.update","teamAgent.delete","outsideTool.list","outsideTool.update","playbook.checkAgain","playbook.tryStep","playbook.tryAction","playbook.stepTrialSet","playbook.actionRunAgain","developer.list","developer.setEnabled","developer.contactSet","agentWork.start","agentWork.list","agentWork.cancel","serverHealth.get","agentRun.list","agentRun.get","playbookJob.list","workflowAssistant.get","workflowAssistant.send","workflowAssistant.findChangePath","workflowAssistant.cancel","workflowAssistant.apply","workflowAssistant.discard","workflowAssistant.clear","containerEngine.capacity","containerEngine.get","containerEngine.resize","containerEngine.resizeCancel","containerEngine.setLimits","containerAssistant.get","containerAssistant.send","containerAssistant.cancel","containerAssistant.apply","containerAssistant.discard","containerAssistant.clear","request.list","request.get","request.decide","request.cancel","request.retry","requestFlow.get","workflow.creatorPreview","workflow.creatorLaunch","workflow.creatorDraftGet","agent.creatorPreview","agent.creatorLaunch","agent.authStatusList","agent.install","agent.authStart","agent.authLogout","agent.authGet","agent.authCancel","agent.authSubmitCode","agent.accountCreate","agent.accountList","agent.accountRename","agent.accountSetDefault","agent.accountDelete","agent.accountUsageList"]);
+  assert.deepEqual(METHODS, ["system.version","system.capabilities","system.ping","system.connectionIdentity","system.shutdown","access.status","access.enable","access.disable","access.pairCreate","access.deviceList","access.deviceRevoke","access.browserSet","control.subscribe","control.cancel","project.create","project.cloneGitHubRepository","project.list","project.taskAutomationGet","project.taskAutomationSet","project.runEnvironmentGet","project.runEnvironmentSet","project.runCacheWarm","project.runEnvironmentDetect","project.runEnvironmentSetUp","project.runEnvironmentSetUpCancel","project.runEnvironmentRetry","project.runnerCheckPackages","project.runnerPrepare","project.agentDockerSet","project.listLocalBranches","project.updateDetails","project.delete","task.create","task.list","task.inspectArchive","task.archive","task.abandonArchive","task.restore","task.archivedContext","task.bindBranch","task.provisionWorktree","task.inspectWorktreeCleanup","task.cleanupWorktree","task.rename","task.updateBrief","task.close","task.reopen","task.delete","session.forkAgent","session.list","session.terminate","session.close","agent.capabilityList","agent.statusList","agent.attentionAcknowledge","agent.pendingWakesMute","agent.observe","steward.configurationGet","steward.configurationSet","steward.configurationDelete","configuration.versionList","configuration.versionRestore","taskSource.list","taskSource.pullRequestCreate","taskSource.pullRequestUpdate","taskSource.delete","taskSource.refresh","taskSource.candidateList","playbook.get","playbook.update","playbook.template","playbook.taskPositionSet","playbook.runtime","playbook.evaluationHistory","playbook.taskTimeline","companion.wakeNext","companion.stewardWake","gitHost.pullRequestList","githubApp.status","githubApp.begin","githubApp.complete","githubApp.remove","githubApp.repositories","githubToken.set","githubToken.discover","githubToken.choose","githubToken.choiceCancel","githubToken.check","githubToken.remove","packageRegistry.list","packageRegistry.give","packageRegistry.replace","packageRegistry.remove","slack.status","slack.connect","slack.disconnect","slack.channels","slack.people","slack.linkPut","slack.linkRemove","integration.statusList","gitHost.projectRepository","playbookCheck.list","playbookCheck.save","playbookCheck.delete","teamAgent.list","teamAgent.create","teamAgent.update","teamAgent.delete","outsideTool.list","outsideTool.update","playbook.checkAgain","playbook.tryStep","playbook.tryAction","playbook.stepTrialSet","playbook.actionRunAgain","developer.list","developer.setEnabled","developer.contactSet","agentWork.start","agentWork.list","agentWork.cancel","serverHealth.get","agentRun.list","agentRun.get","playbookJob.list","workflowAssistant.get","workflowAssistant.send","workflowAssistant.findChangePath","workflowAssistant.cancel","workflowAssistant.apply","workflowAssistant.discard","workflowAssistant.clear","containerEngine.capacity","containerEngine.get","containerEngine.resize","containerEngine.resizeCancel","containerEngine.setLimits","containerAssistant.get","containerAssistant.send","containerAssistant.cancel","containerAssistant.apply","containerAssistant.discard","containerAssistant.clear","request.list","request.get","request.decide","request.cancel","request.retry","requestFlow.get","agent.authStatusList","agent.install","agent.authStart","agent.authLogout","agent.authGet","agent.authCancel","agent.authSubmitCode","agent.accountCreate","agent.accountList","agent.accountRename","agent.accountSetDefault","agent.accountDelete","agent.accountUsageList"]);
   assert.deepEqual(EVENTS, ["projection.invalidated"]);
   assert.ok(!READ_ONLY_METHODS.includes("project.runnerCheckPackages"));
   assert.ok(!COMPANION_METHODS.includes("project.runnerCheckPackages"));
@@ -91,19 +91,6 @@ test("generated current contract surface is stable", () => {
   }
   assert.ok(READ_ONLY_METHODS.includes("control.subscribe"));
   assert.ok(READ_ONLY_METHODS.includes("control.cancel"));
-  assert.ok(READ_ONLY_METHODS.includes("mcp.toolSettingsGet"));
-  assert.ok(!READ_ONLY_METHODS.includes("mcp.toolDescriptionUpdate"));
-  assert.ok(!READ_ONLY_METHODS.includes("mcp.toolDescriptionReset"));
-  assert.ok(READ_ONLY_METHODS.includes("skill.catalogGet"));
-  assert.ok(!READ_ONLY_METHODS.includes("skill.deploymentSet"));
-  assert.ok(!READ_ONLY_METHODS.includes("skill.definitionGet"));
-  assert.ok(!READ_ONLY_METHODS.includes("skill.definitionSave"));
-  assert.ok(!READ_ONLY_METHODS.includes("skill.definitionCreate"));
-  assert.ok(!COMPANION_METHODS.includes("skill.catalogGet"));
-  assert.ok(!COMPANION_METHODS.includes("skill.deploymentSet"));
-  assert.ok(!COMPANION_METHODS.includes("skill.definitionGet"));
-  assert.ok(!COMPANION_METHODS.includes("skill.definitionSave"));
-  assert.ok(!COMPANION_METHODS.includes("skill.definitionCreate"));
   assert.equal(CONTRACT_IDENTITY.length, 71);
   assert.ok(READ_ONLY_METHODS.includes("project.list"));
   assert.ok(READ_ONLY_METHODS.includes("project.taskAutomationGet"));
@@ -115,9 +102,6 @@ test("generated current contract surface is stable", () => {
   assert.ok(!READ_ONLY_METHODS.includes("task.create"));
   assert.ok(!READ_ONLY_METHODS.includes("task.bindBranch"));
   assert.ok(!READ_ONLY_METHODS.includes("task.provisionWorktree"));
-  assert.ok(!COMPANION_METHODS.includes("companion.proposalRespond"));
-  assert.ok(!COMPANION_METHODS.includes("companion.suggestionAccept"));
-  assert.ok(!COMPANION_METHODS.includes("companion.transcriptClear"));
   assert.ok(!READ_ONLY_METHODS.includes("steward.taskCreateConfirmationGet"));
   assert.ok(!METHODS.includes("steward.taskCreateRequest"));
   assert.ok(!COMPANION_METHODS.includes("steward.taskCreateResolve"));
@@ -127,16 +111,9 @@ test("generated current contract surface is stable", () => {
   assert.ok(!COMPANION_METHODS.includes("steward.configurationDelete"));
   assert.ok(!METHODS.includes("worker.ready"));
   assert.ok(!METHODS.includes("worker.taskBoard"));
-  assert.ok(!READ_ONLY_METHODS.includes("routine.runNow"));
-  assert.ok(READ_ONLY_METHODS.includes("routine.configurationList"));
-  assert.ok(!READ_ONLY_METHODS.includes("routine.configurationCreate"));
-  assert.ok(!COMPANION_METHODS.includes("routine.configurationUpdate"));
   assert.ok(!METHODS.includes("routine.sourceProbe"));
   assert.ok(!METHODS.includes("routine.sourceRead"));
-  assert.ok(READ_ONLY_METHODS.includes("routine.runtimeList"));
   assert.ok(!METHODS.includes("steward.report"));
-  assert.ok(!READ_ONLY_METHODS.includes("gitHost.pullRequestChangeList"));
-  assert.ok(!READ_ONLY_METHODS.includes("gitHost.pullRequestDiff"));
   // Graceful daemon shutdown is a Full-scope command; narrow scopes never
   // gain the authority to stop the daemon.
   assert.ok(METHODS.includes("system.shutdown"));
@@ -149,81 +126,6 @@ test("generated current contract surface is stable", () => {
   assert.equal(validateMethodResult("system.shutdown", { accepted: true }), true);
   assert.equal(validateMethodResult("system.shutdown", { accepted: false }), false);
 
-});
-
-test("remote skill creation is bounded and full-control only", () => {
-  assert.ok(READ_ONLY_METHODS.includes("skill.catalogGet"));
-  assert.ok(!READ_ONLY_METHODS.includes("skill.definitionCreate"));
-  assert.equal(validateMethodResult("skill.definitionCreate", {
-    skills: [], warnings: [], projectIncluded: false, projectName: null,
-    providerSnapshotIncluded: false, managerAvailable: true,
-  }), true);
-});
-
-test("MCP tool settings projection is closed, bounded, and revisioned", () => {
-  const roleSets = [
-    [new Set(MCP_INTERACTIVE_TOOLS), "interactive"],
-    [new Set(MCP_IMPROVER_TOOLS), "improver"],
-    [new Set(MCP_AGENT_CREATOR_TOOLS), "agentCreator"],
-    [new Set(MCP_HELPER_TOOLS), "helper"],
-    [new Set(MCP_STEWARD_TOOLS), "steward"],
-    [new Set(MCP_PLAYBOOK_EVALUATOR_TOOLS), "playbookEvaluator"],
-    [new Set(MCP_PLAYBOOK_FIXER_TOOLS), "playbookFixer"],
-    [new Set(MCP_WORKFLOW_ASSISTANT_TOOLS), "workflowAssistant"],
-    [new Set(MCP_CONTAINER_ASSISTANT_TOOLS), "containerAssistant"],
-    [new Set(MCP_PRODUCT_OWNER_TOOLS), "productOwner"],
-    [new Set(MCP_OUTSIDE_ACTION_TOOLS), "outsideAction"],
-    [new Set(MCP_ENVIRONMENT_SETUP_TOOLS), "environmentSetup"],
-    [new Set(MCP_STEP_HELPER_TOOLS), "stepHelper"],
-  ];
-  const result = {
-    stateRevision: 7,
-    tools: MCP_TOOL_DEFINITIONS.map((tool) => ({
-      name: tool.name,
-      title: tool.annotations.title,
-      canonicalDescription: tool.description,
-      effectiveDescription: tool.name === "ask_to" ? "Customized description" : tool.description,
-      customized: tool.name === "ask_to",
-      roles: roleSets.filter(([names]) => names.has(tool.name)).map(([, role]) => role),
-    })),
-  };
-  assert.equal(validateMethodResult("mcp.toolSettingsGet", result), true);
-  assert.equal(validateMethodResult("mcp.toolDescriptionUpdate", result), true);
-  assert.equal(validateMethodResult("mcp.toolSettingsGet", {
-    ...result,
-    tools: [{ ...result.tools[0], name: "unknown" }, ...result.tools.slice(1)],
-  }), false);
-  assert.equal(validateMethodResult("mcp.toolSettingsGet", {
-    ...result,
-    tools: [{ ...result.tools[0], effectiveDescription: "x".repeat(4097) }, ...result.tools.slice(1)],
-  }), false);
-});
-
-test("PR change content is strict, provider-discriminated, and full-control only", () => {
-  const githubParams = {
-    taskId: "task-1", expectedFreshnessGeneration: 7,
-    pullRequest: { provider: "github", repository_owner: "acme", repository_project: null, repository_name: "widget", number: 42 },
-  };
-  const azureParams = {
-    ...githubParams,
-    pullRequest: { provider: "azureDevOps", repository_owner: "valuespaces", repository_project: "Nucleus", repository_name: "Nucleus", number: 13632 },
-  };
-  const available = {
-    task_id: "task-1", pull_request: githubParams.pullRequest, state: "available", reason: null,
-    observation_id: "prc-1-1", truncated: false,
-    entries: [{ entry_id: "e-0", display_path: "src/main.rs", original_display_path: null, path_encoding: "utf8", kind: "modified", render_state: "available" }],
-  };
-  assert.equal(validateMethodResult("gitHost.pullRequestChangeList", available), true);
-  assert.equal(validateMethodResult("gitHost.pullRequestChangeList", { ...available, pull_request: azureParams.pullRequest }), true);
-  assert.equal(validateMethodResult("gitHost.pullRequestChangeList", { ...available, pull_request: { ...githubParams.pullRequest, repository_project: "wrong" } }), false);
-  assert.equal(validateMethodResult("gitHost.pullRequestChangeList", { ...available, pull_request: { ...azureParams.pullRequest, repository_project: null } }), false);
-  assert.equal(validateMethodResult("gitHost.pullRequestDiff", {
-    task_id: "task-1", observation_id: "prc-1-1", entry_id: "e-0", state: "patch", reason: null,
-    patch: "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-old\n+new\n",
-  }), true);
-  assert.equal(validateMethodResult("gitHost.pullRequestDiff", {
-    task_id: "task-1", observation_id: "prc-1-1", entry_id: "e-0", state: "unavailable", reason: "changed", patch: null,
-  }), true);
 });
 
 test("generated client preserves provisioning recovery details", async () => {
@@ -261,16 +163,11 @@ test("generated client preserves provisioning recovery details", async () => {
 
 test("destructive cleanup requests outlive the bounded Git mutation", () => {
   assert.equal(controlRequestTimeoutMs("task.cleanupWorktree"), 300_000);
-  assert.equal(controlRequestTimeoutMs("task.discardStaleWorktree"), 300_000);
   assert.equal(controlRequestTimeoutMs("task.inspectWorktreeCleanup"), 12_000);
   assert.equal(controlRequestTimeoutMs("project.list"), 12_000);
 });
 
 test("Jira provider requests outlive their bounded HTTP timeout", () => {
-  assert.equal(controlRequestTimeoutMs("taskSource.boardList"), 300_000);
-  assert.equal(controlRequestTimeoutMs("taskSource.boardListStored"), 300_000);
-  assert.equal(controlRequestTimeoutMs("taskSource.statusList"), 300_000);
-  assert.equal(controlRequestTimeoutMs("taskSource.statusListStored"), 300_000);
   assert.equal(controlRequestTimeoutMs("taskSource.refresh"), 300_000);
 });
 
@@ -283,11 +180,6 @@ test("account status requests outlive both bounded provider probes", () => {
 test("atomic Playbook replacement outlives routine reconciliation and durable commit", () => {
   assert.equal(controlRequestTimeoutMs("playbook.update"), 300_000);
   assert.equal(controlRequestTimeoutMs("playbook.get"), 12_000);
-});
-
-test("Jira proposal approval has a long timeout and requires full control", () => {
-  assert.equal(controlRequestTimeoutMs("session.jiraTaskProposalApprove"), 300_000);
-  assert.ok(!READ_ONLY_METHODS.includes("session.jiraTaskProposalRespond"));
 });
 
 test("generated client preserves typed conflict details", async () => {
@@ -421,20 +313,6 @@ test("generated client rejects malformed frames and reconnects cleanly", async (
   });
   await assert.doesNotReject(recovered);
   client.close();
-});
-
-test("skill packages retain binary resources and are full-control only", () => {
-  const skillPackage = { name: "aspire", files: [
-    { path: "SKILL.md", contentBase64: "c2tpbGw=", executable: false },
-    { path: "assets/image.bin", contentBase64: "AP8=", executable: false },
-  ] };
-  assert.equal(validateMethodResult("skill.packageGet", skillPackage), true);
-  assert.equal(validateMethodResult("skill.packageGet", { ...skillPackage, files: [] }), false);
-  assert.equal(validateMethodResult("skill.packageGet", { ...skillPackage, files: [{ path: "SKILL.md" }] }), false);
-  for (const method of ["skill.packageGet", "skill.packageCreate"]) {
-    assert.ok(!READ_ONLY_METHODS.includes(method));
-    assert.ok(!COMPANION_METHODS.includes(method));
-  }
 });
 
 test("clients read newer servers tolerantly while strict mode keeps the exact schema", () => {

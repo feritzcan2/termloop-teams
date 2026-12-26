@@ -1,9 +1,12 @@
 use serde_json::{Value, json};
-use termloop_domain::{ImproverSessionTarget, ImproverSessionTargetKind};
+use termloop_domain::ImproverSessionTarget;
+#[cfg(test)]
+use termloop_domain::ImproverSessionTargetKind;
 
+use super::AgentLaunchPlan;
+#[cfg(test)]
 use super::{
-    AgentLaunchPlan, AgentMcpRole, interactive_agent_options, invocation_error,
-    preview_transport_bindings,
+    AgentMcpRole, interactive_agent_options, invocation_error, preview_transport_bindings,
 };
 use crate::{CoreError, CoreRuntime, required_string};
 
@@ -34,6 +37,7 @@ impl CoreRuntime {
         }
     }
 
+    #[cfg(test)]
     pub fn get_workflow_creator_draft(&self, params: Value) -> Result<Value, CoreError> {
         let project_id = required_string(&params, "projectId")?;
         if !self.project_exists(&project_id) {
@@ -119,6 +123,7 @@ impl CoreRuntime {
             "editorDraft": draft, "agentLibrary": library, "providers": providers }).to_string())
     }
 
+    #[cfg(test)]
     pub fn preview_workflow_creator(&mut self, params: Value) -> Result<Value, CoreError> {
         if params.get("templateRef").and_then(Value::as_str) != Some(TEMPLATE) {
             return Err(CoreError::InvalidParams("templateRef".into()));
@@ -184,6 +189,7 @@ impl CoreRuntime {
         self.cache_quick_action_preview(plan, manifest, delivered)
     }
 
+    #[cfg(test)]
     pub fn take_workflow_creator_launch(
         &mut self,
         mut params: Value,

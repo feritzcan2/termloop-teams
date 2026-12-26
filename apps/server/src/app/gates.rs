@@ -249,45 +249,17 @@ pub(super) struct GitHostQueryScheduler {
 
 type QueryJob = termloop_core::companion_integrations::GitHostProviderQueryJob;
 type QueryOutcome = termloop_core::companion_integrations::GitHostProviderQueryOutcome;
-type ContentJob = termloop_core::companion_integrations::pull_request_changes::GitHostContentJob;
-type ContentOutcome =
-    termloop_core::companion_integrations::pull_request_changes::GitHostContentOutcome;
-
-enum GitHostQueryCommand {
-    Query {
-        project_id: String,
-        priority: ObservationPriority,
-        jobs: Vec<(QueryJob, oneshot::Sender<QueryOutcome>)>,
-    },
-    Content {
-        project_id: String,
-        job: Box<ContentJob>,
-        waiter: oneshot::Sender<ContentOutcome>,
-    },
-}
-
-#[derive(Clone)]
-enum ScheduledGitHostJob {
-    Query(Box<QueryJob>),
-    Content(Box<ContentJob>),
-}
-
-#[derive(Clone)]
-enum ScheduledGitHostOutcome {
-    Query(QueryOutcome),
-    Content(ContentOutcome),
-}
-
-enum ScheduledGitHostWaiter {
-    Query(oneshot::Sender<QueryOutcome>),
-    Content(oneshot::Sender<ContentOutcome>),
+struct GitHostQueryCommand {
+    project_id: String,
+    priority: ObservationPriority,
+    jobs: Vec<(QueryJob, oneshot::Sender<QueryOutcome>)>,
 }
 
 struct GitHostQueryEntry {
-    job: ScheduledGitHostJob,
+    job: QueryJob,
     project_id: String,
     running: bool,
-    waiters: Vec<ScheduledGitHostWaiter>,
+    waiters: Vec<oneshot::Sender<QueryOutcome>>,
 }
 
 #[derive(Default)]
@@ -454,7 +426,7 @@ impl GitHostQueryScheduler {
             .collect();
         let _ = self
             .commands
-            .send(GitHostQueryCommand::Query {
+            .send(GitHostQueryCommand {
                 project_id,
                 priority,
                 jobs,
@@ -462,30 +434,13 @@ impl GitHostQueryScheduler {
             .await;
         receivers
     }
-
-    pub(super) async fn schedule_content(
-        &self,
-        project_id: String,
-        job: ContentJob,
-    ) -> oneshot::Receiver<ContentOutcome> {
-        let (waiter, receiver) = oneshot::channel();
-        let _ = self
-            .commands
-            .send(GitHostQueryCommand::Content {
-                project_id,
-                job: Box::new(job),
-                waiter,
-            })
-            .await;
-        receiver
-    }
 }
 
 async fn run_git_host_query_scheduler(mut receiver: mpsc::Receiver<GitHostQueryCommand>) {
     let mut entries = HashMap::<String, GitHostQueryEntry>::new();
     let mut queues = HashMap::<String, ProjectGitHostQueue>::new();
     let mut projects = VecDeque::<String>::new();
-    let mut running = JoinSet::<(Vec<String>, Option<Vec<ScheduledGitHostOutcome>>)>::new();
+    let mut running = JoinSet::<(Vec<String>, Option<Vec<QueryOutcome>>)>::new();
     loop {
         tokio::select! {
             command = receiver.recv() => {
@@ -493,27 +448,14 @@ async fn run_git_host_query_scheduler(mut receiver: mpsc::Receiver<GitHostQueryC
                     if running.is_empty() { break; }
                     continue;
                 };
-                let (project_id, priority, incoming) = match command {
-                    GitHostQueryCommand::Query { project_id, priority, jobs } => (
-                        project_id,
-                        priority,
-                        jobs.into_iter()
-                            .map(|(job, waiter)| (ScheduledGitHostJob::Query(Box::new(job)), ScheduledGitHostWaiter::Query(waiter)))
-                            .collect::<Vec<_>>(),
-                    ),
-                    GitHostQueryCommand::Content { project_id, job, waiter } => (
-                        project_id,
-                        ObservationPriority::Explicit,
-                        vec![(ScheduledGitHostJob::Content(job), ScheduledGitHostWaiter::Content(waiter))],
-                    ),
-                };
+                let GitHostQueryCommand { project_id, priority, jobs: incoming } = command;
                 for (job, waiter) in incoming {
                     let key = job.key().to_owned();
                     if let Some(entry) = entries.get_mut(&key) {
                         if entry.waiters.len() < MAX_GIT_HOST_WAITERS_PER_KEY {
                             entry.waiters.push(waiter);
                         } else {
-                            send_scheduled_outcome(waiter, job.timeout_outcome());
+                            let _ = waiter.send(job.timeout_outcome());
                         }
                         if priority == ObservationPriority::Explicit
                             && !entry.running
@@ -527,7 +469,7 @@ async fn run_git_host_query_scheduler(mut receiver: mpsc::Receiver<GitHostQueryC
                         continue;
                     }
                     if entries.len() >= MAX_GIT_HOST_INFLIGHT_KEYS {
-                        send_scheduled_outcome(waiter, job.timeout_outcome());
+                        let _ = waiter.send(job.timeout_outcome());
                         continue;
                     }
                     entries.insert(key.clone(), GitHostQueryEntry {
@@ -558,7 +500,7 @@ async fn run_git_host_query_scheduler(mut receiver: mpsc::Receiver<GitHostQueryC
                             let outcome = outcomes.remove(&key)
                                 .unwrap_or_else(|| entry.job.timeout_outcome());
                             for waiter in entry.waiters {
-                                send_scheduled_outcome(waiter, outcome.clone());
+                                let _ = waiter.send(outcome.clone());
                             }
                         }
                     }
@@ -572,7 +514,7 @@ async fn run_git_host_query_scheduler(mut receiver: mpsc::Receiver<GitHostQueryC
                 break;
             };
             running.spawn(async move {
-                let result = tokio::task::spawn_blocking(move || execute_scheduled_batch(jobs))
+                let result = tokio::task::spawn_blocking(move || QueryJob::execute_batch(jobs))
                     .await
                     .ok();
                 (keys, result)
@@ -581,90 +523,11 @@ async fn run_git_host_query_scheduler(mut receiver: mpsc::Receiver<GitHostQueryC
     }
 }
 
-impl ScheduledGitHostJob {
-    fn key(&self) -> &str {
-        match self {
-            Self::Query(job) => job.key(),
-            Self::Content(job) => job.key(),
-        }
-    }
-
-    fn batch_group_key(&self) -> String {
-        match self {
-            Self::Query(job) => format!("query:{}", job.batch_group_key()),
-            Self::Content(job) => format!("content:{}", job.key()),
-        }
-    }
-
-    fn batch_limit(&self) -> usize {
-        match self {
-            Self::Query(job) => job.batch_limit(),
-            Self::Content(_) => 1,
-        }
-    }
-
-    fn timeout_outcome(&self) -> ScheduledGitHostOutcome {
-        match self {
-            Self::Query(job) => ScheduledGitHostOutcome::Query(job.timeout_outcome()),
-            Self::Content(job) => ScheduledGitHostOutcome::Content(job.timeout_outcome()),
-        }
-    }
-}
-
-impl ScheduledGitHostOutcome {
-    fn key(&self) -> &str {
-        match self {
-            Self::Query(outcome) => outcome.key(),
-            Self::Content(outcome) => outcome.key(),
-        }
-    }
-}
-
-fn send_scheduled_outcome(waiter: ScheduledGitHostWaiter, outcome: ScheduledGitHostOutcome) {
-    match (waiter, outcome) {
-        (ScheduledGitHostWaiter::Query(waiter), ScheduledGitHostOutcome::Query(outcome)) => {
-            let _ = waiter.send(outcome);
-        }
-        (ScheduledGitHostWaiter::Content(waiter), ScheduledGitHostOutcome::Content(outcome)) => {
-            let _ = waiter.send(outcome);
-        }
-        _ => {}
-    }
-}
-
-fn execute_scheduled_batch(jobs: Vec<ScheduledGitHostJob>) -> Vec<ScheduledGitHostOutcome> {
-    match jobs.first() {
-        Some(ScheduledGitHostJob::Query(_)) => {
-            let jobs = jobs
-                .into_iter()
-                .filter_map(|job| match job {
-                    ScheduledGitHostJob::Query(job) => Some(*job),
-                    ScheduledGitHostJob::Content(_) => None,
-                })
-                .collect();
-            QueryJob::execute_batch(jobs)
-                .into_iter()
-                .map(ScheduledGitHostOutcome::Query)
-                .collect()
-        }
-        Some(ScheduledGitHostJob::Content(_)) if jobs.len() == 1 => jobs
-            .into_iter()
-            .filter_map(|job| match job {
-                ScheduledGitHostJob::Content(job) => {
-                    Some(ScheduledGitHostOutcome::Content((*job).execute()))
-                }
-                ScheduledGitHostJob::Query(_) => None,
-            })
-            .collect(),
-        _ => Vec::new(),
-    }
-}
-
 fn take_git_host_query_batch(
     entries: &mut HashMap<String, GitHostQueryEntry>,
     queues: &mut HashMap<String, ProjectGitHostQueue>,
     projects: &mut VecDeque<String>,
-) -> Option<(Vec<String>, Vec<ScheduledGitHostJob>)> {
+) -> Option<(Vec<String>, Vec<QueryJob>)> {
     let turns = projects.len();
     for _ in 0..turns {
         let project = projects.pop_front()?;

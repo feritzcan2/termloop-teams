@@ -356,7 +356,7 @@ export function createDaemonTransport(options: DaemonTransportOptions): TeamsTra
     runEnvironment: daemonRunEnvironment(() => newest()?.live() ?? null),
     runs: daemonRuns(() => newest()?.live() ?? null),
     health: daemonHealth(() => newest()?.live() ?? null),
-    docker: daemonDocker(() => newest()?.live() ?? null, () => newest()?.refreshSoon()),
+    docker: daemonDocker(() => newest()?.live() ?? null),
     work: daemonAgentWork(() => newest()?.live() ?? null),
     team: daemonTeam(() => newest()?.live() ?? null),
     github: daemonGitHubApp(() => newest()?.live() ?? null),

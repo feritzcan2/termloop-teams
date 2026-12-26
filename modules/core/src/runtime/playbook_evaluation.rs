@@ -58,15 +58,6 @@ impl PlaybookEvaluationRuntime {
     pub(crate) fn journals(&self) -> &termloop_teams_containers::journals::RunJournals {
         &self.workspaces.journals
     }
-
-    pub(crate) fn note_setup_agent_run(
-        &mut self,
-        run: Option<termloop_domain::EnvironmentSetupAgentRun>,
-    ) {
-        if let Some(running) = &mut self.workspaces.set_up {
-            running.note_agent_run(run);
-        }
-    }
 }
 
 pub(crate) struct PlaybookEvaluationWait {
@@ -1229,7 +1220,6 @@ impl CoreRuntime {
                     && !self.workflow_assistant.has_session(&s.id)
                     && !self.requests.has_session(&s.id)
                     && !self.outside_actions.has_session(&s.id)
-                    && !self.sets_up_with_session(&s.id)
                     && !self.step_helpers.has_session(&s.id)
             })
             .map(|s| s.id.clone())
@@ -1237,9 +1227,9 @@ impl CoreRuntime {
     }
 }
 
-mod environment;
 pub(crate) mod change_comparison;
 pub(crate) mod commit_ci;
+mod environment;
 pub mod environment_setup;
 
 pub(crate) mod pull_request_facts;

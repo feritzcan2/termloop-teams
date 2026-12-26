@@ -4,22 +4,11 @@
 
 use termloop_invocation::RunPlatform;
 
-use super::{COPY_TIMEOUT, INSPECT_TIMEOUT, RunContainer};
+use super::{COPY_TIMEOUT, RunContainer};
 
 /// The processor, then what project files set. Only their own elements are
 /// looked at, and never the commands that a project runs.
 const ASK: &str = r#"uname -m; cd /workspace && find . \( -name node_modules -o -name .git -o -name bin -o -name obj \) -prune -o -type f \( -name '*.csproj' -o -name '*.fsproj' -o -name '*.vbproj' -o -name '*.props' -o -name '*.targets' \) -size -512k -exec grep -hoE '<RuntimeIdentifier( [^>]*)?>[^<]{1,80}<' {} + 2>/dev/null | sed -e 's/<$//' -e 's/.*>//' | sort -u | head -n 40"#;
-/// The processor, then the runtimes that the output in the workspace is for:
-/// what the build itself wrote beside its programs, and the folders it keeps
-/// for one runtime. Packages keep native files in `runtimes`, which is no such
-/// folder.
-const ASK_BUILT: &str = r#"uname -m; cd /workspace && {
-find . \( -name node_modules -o -name .git -o -name obj -o -name runtimes \) -prune -o -type f -path '*/bin/*' -name '*.deps.json' -exec grep -hoE '"name": *"\.NET[A-Za-z]*,Version=v[0-9.]+/[^"/]{1,80}"' {} + | sed -e 's/"$//' -e 's/.*\///'
-find . \( -name node_modules -o -name .git -o -name obj -o -name runtimes \) -prune -o -type d -path '*/bin/*' \( -name '*-x64' -o -name '*-x86' -o -name '*-arm64' -o -name '*-arm' \) -print | while IFS= read -r folder; do
-  above=${folder%/*}
-  case "${above##*/}" in net*) ls "$folder"/*.dll > /dev/null 2>&1 && printf '%s\n' "${folder##*/}" ;; esac
-done
-} | sort -u | head -n 40"#;
 const NAMED_MAX: usize = 4;
 
 impl RunContainer {
@@ -32,29 +21,7 @@ impl RunContainer {
                 .map(|answer| read(&String::from_utf8_lossy(&answer.stdout)))
                 .unwrap_or_default();
         }
-        self.runtime
-            .call(
-                &["exec", "--", &self.name, "sh", "-c", ASK],
-                INSPECT_TIMEOUT,
-            )
-            .filter(|answer| answer.success())
-            .map(|answer| read(&String::from_utf8_lossy(&answer.stdout)))
-            .unwrap_or_default()
-    }
-
-    /// The runtimes for another processor that something was built for here.
-    /// `None` when the container did not say.
-    pub(super) fn built_for_others(&self) -> Option<Vec<String>> {
-        let answer = if let Some(lease) = &self.managed {
-            lease.inspect(ASK_BUILT, &[], COPY_TIMEOUT, 8192)
-        } else {
-            self.runtime.call(
-                &["exec", "--", &self.name, "sh", "-c", ASK_BUILT],
-                COPY_TIMEOUT,
-            )
-        }
-        .filter(|answer| answer.success())?;
-        Some(read(&String::from_utf8_lossy(&answer.stdout)).foreign_runtimes)
+        RunPlatform::default()
     }
 }
 

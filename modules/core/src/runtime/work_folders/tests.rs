@@ -1,9 +1,6 @@
-
-
-
 use super::*;
 use crate::EvaluationWorkspaceStep;
-use crate::runtime::playbook_evaluation::run_commands::tests::{Run,configuration};
+use crate::runtime::playbook_evaluation::run_commands::tests::{Run, configuration};
 use crate::runtime::playbook_evaluation::workspace::tests::occupy_with_containers;
 
 fn folders(run: &Run) -> ProjectWorkFolders {
@@ -57,4 +54,3 @@ fn a_check_without_a_place_waits_until_it_is_asked_again() {
     assert!(claim.capability.is_some());
     assert_eq!(folders(&run).waiting, 0);
 }
-

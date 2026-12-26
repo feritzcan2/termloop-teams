@@ -6,7 +6,7 @@ use std::collections::HashMap;
 
 use termloop_domain::AgentRunKind;
 
-use super::playbook_evaluation::workspace::{EvaluationWorkspacePool, NO_FREE_WORKSPACE};
+use super::playbook_evaluation::workspace::NO_FREE_WORKSPACE;
 use super::server_activity::{RunLabel, title};
 use crate::CoreRuntime;
 
@@ -25,8 +25,6 @@ pub struct BusyWorkFolder {
     pub run: RunLabel,
     /// The title of the step. Untrusted.
     pub step: Option<String>,
-    /// It fills the Project's dependency cache instead of a run.
-    pub warm_up: bool,
 }
 
 impl CoreRuntime {
@@ -56,7 +54,6 @@ impl CoreRuntime {
             .map(|project| {
                 let mut used = busy.remove(project.id.as_str()).unwrap_or_default();
                 // It takes no place of theirs.
-                used.retain(|(slot, _)| !EvaluationWorkspacePool::is_background_slot(*slot));
                 used.sort_unstable_by_key(|(slot, _)| *slot);
                 ProjectWorkFolders {
                     project_id: project.id.clone(),
@@ -66,7 +63,6 @@ impl CoreRuntime {
                             since_epoch_ms: used_for.since_epoch_ms,
                             run: self.listed_run(used_for.run.clone()),
                             step: used_for.step.as_deref().map(title),
-                            warm_up: used_for.warm_up,
                         })
                         .collect(),
                     waiting: waiting.get(project.id.as_str()).copied().unwrap_or(0),

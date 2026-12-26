@@ -89,53 +89,53 @@ export function ChangeDetailView(props: { change: ChangeView; now: number; /** T
         </nav>
         {activity ? <ChangeActivity change={change} now={now} /> : null}
         <div className="change-pipeline" hidden={activity}>
-        {change.later.length || props.unmatched?.length ? <section className="detail-section" aria-labelledby="later-heading">
-          <h3 id="later-heading" className="section-title">{change.later.length > 1 ? "Later pull requests" : "Second pull request"}</h3>
-          {props.unmatched?.map((pull) => <Unmatched key={pull.number} pull={pull} projectId={change.projectId} />)}
-          {change.later.map((pull) => <LaterPull key={pull.number} pull={pull} off={change.off} done={change.landings.some((landing) => landing.branch === pull.branch)} replaced={change.later.some((other) => other.number > pull.number && other.branch === pull.branch)} now={now} />)}
-        </section> : null}
+          {change.later.length || props.unmatched?.length ? <section className="detail-section" aria-labelledby="later-heading">
+            <h3 id="later-heading" className="section-title">{change.later.length > 1 ? "Later pull requests" : "Second pull request"}</h3>
+            {props.unmatched?.map((pull) => <Unmatched key={pull.number} pull={pull} projectId={change.projectId} />)}
+            {change.later.map((pull) => <LaterPull key={pull.number} pull={pull} off={change.off} done={change.landings.some((landing) => landing.branch === pull.branch)} replaced={change.later.some((other) => other.number > pull.number && other.branch === pull.branch)} now={now} />)}
+          </section> : null}
 
-        <section className="detail-section" aria-labelledby="path-heading">
-          <h3 id="path-heading" className="visually-hidden">Path</h3>
-          {change.lastManualMove ? <ManualMoveNote move={change.lastManualMove} now={now} /> : null}
-          {change.route ? <RouteNote route={change.route} /> : null}
-          {change.steps.length === 0
-            ? <p className="quiet">This Project has no Playbook steps.</p>
-            : change.lines.length < 2 ? <Steps change={change} first={0} end={change.steps.length} now={now} onActAgain={props.onActAgain ?? null} />
-              : change.lines.map(({ line, state, word }) => <section key={line.key} tabIndex={-1} id={`stage-${line.key}`} className="path-line" aria-labelledby={`line-${line.key}`}>
-                <h4 id={`line-${line.key}`}>{line.name}{line.detail ? <> <span>{line.detail}</span></> : null}</h4>
-                {state === "notFollowed" ? <p className="quiet">{word}</p> : null}
-                <Steps change={change} first={line.first} end={line.end} now={now} onActAgain={props.onActAgain ?? null} />
-              </section>)}
-          {change.removedStepFixes.length ? <div className="removed-step-fixes">
-            <p className="field-hint">Fixed at a step that is no longer in this Playbook</p>
-            {change.removedStepFixes.map((run) => <PushedFix key={run.key} run={run} now={now} showStep />)}
-          </div> : null}
-        </section>
+          <section className="detail-section" aria-labelledby="path-heading">
+            <h3 id="path-heading" className="visually-hidden">Path</h3>
+            {change.lastManualMove ? <ManualMoveNote move={change.lastManualMove} now={now} /> : null}
+            {change.route ? <RouteNote route={change.route} /> : null}
+            {change.steps.length === 0
+              ? <p className="quiet">This Project has no Playbook steps.</p>
+              : change.lines.length < 2 ? <Steps change={change} first={0} end={change.steps.length} now={now} onActAgain={props.onActAgain ?? null} />
+                : change.lines.map(({ line, state, word }) => <section key={line.key} tabIndex={-1} id={`stage-${line.key}`} className="path-line" aria-labelledby={`line-${line.key}`}>
+                  <h4 id={`line-${line.key}`}>{line.name}{line.detail ? <> <span>{line.detail}</span></> : null}</h4>
+                  {state === "notFollowed" ? <p className="quiet">{word}</p> : null}
+                  <Steps change={change} first={line.first} end={line.end} now={now} onActAgain={props.onActAgain ?? null} />
+                </section>)}
+            {change.removedStepFixes.length ? <div className="removed-step-fixes">
+              <p className="field-hint">Fixed at a step that is no longer in this Playbook</p>
+              {change.removedStepFixes.map((run) => <PushedFix key={run.key} run={run} now={now} showStep />)}
+            </div> : null}
+          </section>
 
-        {props.decide ? <DecisionPanel key={`decide:${change.taskId}`} change={change} controls={props.decide} /> : null}
+          {props.decide ? <DecisionPanel key={`decide:${change.taskId}`} change={change} controls={props.decide} /> : null}
 
-        <TerminalsSection key={`terminals:${change.taskId}`} sessions={change.sessions} source={props.terminals} />
+          <TerminalsSection key={`terminals:${change.taskId}`} sessions={change.sessions} source={props.terminals} />
 
-        <section className="detail-section" aria-labelledby="landings-heading">
-          <h3 id="landings-heading" className="section-title">Where this change is</h3>
-          {change.landings.length === 0
-            ? <p className="quiet">{change.closedUnmerged
-              ? "Not on any tracked branch. Its pull request was closed without merging, so nothing landed."
-              : "Not on any tracked branch yet."}</p>
-            : <ol className="path trail" aria-label="Branches the change reached, in order of arrival">
-              {change.landings.map((landing, index) => <LandingStop
-                key={`${index}:${landing.branch}`}
-                landing={landing}
-                index={index}
-                furthest={index === change.landings.length - 1}
-                now={now}
-              />)}
-            </ol>}
-          {change.closedUnmerged && change.landings.length > 0
-            ? <p className="trail-note quiet">Its pull request was closed without merging, so it travels no further on its own.</p>
-            : null}
-        </section>
+          <section className="detail-section" aria-labelledby="landings-heading">
+            <h3 id="landings-heading" className="section-title">Where this change is</h3>
+            {change.landings.length === 0
+              ? <p className="quiet">{change.closedUnmerged
+                ? "Not on any tracked branch. Its pull request was closed without merging, so nothing landed."
+                : "Not on any tracked branch yet."}</p>
+              : <ol className="path trail" aria-label="Branches the change reached, in order of arrival">
+                {change.landings.map((landing, index) => <LandingStop
+                  key={`${index}:${landing.branch}`}
+                  landing={landing}
+                  index={index}
+                  furthest={index === change.landings.length - 1}
+                  now={now}
+                />)}
+              </ol>}
+            {change.closedUnmerged && change.landings.length > 0
+              ? <p className="trail-note quiet">Its pull request was closed without merging, so it travels no further on its own.</p>
+              : null}
+          </section>
         </div>
       </div>
 
@@ -260,7 +260,7 @@ function Steps(props: { change: ChangeView; first: number; end: number; now: num
   const { change, first } = props;
   return <ol className="path" start={first + 1}>{change.steps.slice(first, props.end).map((step, at) => {
     const standing = change.standings.find((value) => value.index === first + at);
-    return <StepItem key={step.milestoneId} projectId={change.projectId} step={step} index={first + at} stopped={standing?.stopped ?? false} off={change.off} asks={Boolean(standing?.attention && !standing.fixing)} working={standing?.verdict === "evaluating" && step.gate !== "deterministic"} now={props.now} onActAgain={props.onActAgain} />;
+    return <StepItem key={`${change.taskId}:${step.milestoneId}`} projectId={change.projectId} step={step} index={first + at} stopped={standing?.stopped ?? false} off={change.off} asks={Boolean(standing?.attention && !standing.fixing)} working={standing?.verdict === "evaluating" && step.gate !== "deterministic"} now={props.now} onActAgain={props.onActAgain} />;
   })}</ol>;
 }
 
@@ -281,29 +281,34 @@ function StepItem(props: { projectId: string; step: StepView; index: number; sto
         <span className="step-time">{step.decidedAtEpochMs !== null ? formatAgo(step.decidedAtEpochMs, now) : null}</span>
       </summary>
       <div className="path-body">
-      {step.error ? <div className="step-error"><p><strong>Technical error:</strong> {step.error.message}</p></div> : null}
-      <dl className="path-facts">
-        {step.checkLabel ? <div><dt>Check</dt><dd>{step.checkLabel}</dd></div> : null}
-        {step.gate === "human" ? <div><dt>Approver</dt><dd>{step.approver ?? "any person"}</dd></div> : null}
-        {step.decidedBy
-          ? <div><dt>Decided by</dt><dd>{step.decidedBy} (by hand)</dd></div>
-          : step.evaluator ? <div><dt>Decided by</dt><dd>{EVALUATOR_LABELS[step.evaluator]}</dd></div> : null}
-        {step.decidedAtEpochMs !== null ? <div><dt>When</dt><dd><time dateTime={new Date(step.decidedAtEpochMs).toISOString()}>{formatTimestamp(step.decidedAtEpochMs)}</time> ({formatAgo(step.decidedAtEpochMs, now)})</dd></div> : null}
-        {step.reviewedCommit ? <div><dt>Reviewed commit</dt><dd className="mono">{step.reviewedCommit}{step.reviewedOlderCommit ? <span className="stale-note inline">older than the pull request head</span> : null}</dd></div> : null}
-        {step.waitingOn ? <div><dt>Waiting on</dt><dd>{step.waitingOn}</dd></div> : null}
-        {step.state === "waiting" && step.nextAttemptAtEpochMs !== null ? <div><dt>Next check</dt><dd>{formatUntil(step.nextAttemptAtEpochMs, now)}</dd></div> : null}
-        {step.fallback ? <div><dt>Check fallback</dt><dd>{step.fallback}</dd></div> : null}
-        {step.rewindCount > 0 ? <div><dt>Sent back</dt><dd>{step.rewindCount} {step.rewindCount === 1 ? "time" : "times"}</dd></div> : null}
-      </dl>
-      {step.decidedBy && step.state !== "notReached"
-        ? <p className="attribution"><strong>{VERDICT_WORDS[step.state] ?? "Answered"} by {step.decidedBy}</strong>{step.decisionReason ? <>: <span className="attribution-reason">{step.decisionReason}</span></> : null}</p>
-        : null}
-      {step.dockerWait ? <p className="field-hint" role="status">{step.dockerWait}<WaitRemedyLink projectId={props.projectId} remedy="docker" /></p> : null}
-      {step.readingOnly ? <p className="field-hint">{step.readingOnly}<WaitRemedyLink projectId={props.projectId} remedy={step.readingOnly === READS_ONLY_HERE ? "runEnvironment" : null} /></p> : null}
-      {step.fixer?.fix ? <PushedFix run={step.fixer.fix} now={now} /> : null}
-      {step.evidence ? <div className="evidence"><span className="visually-hidden">Evidence: </span>{step.evidence}</div> : null}
-      {step.fixer ? <StepFixer projectId={props.projectId} fixer={step.fixer} now={now} /> : null}
-      {step.actions.length ? <StepActionRuns projectId={props.projectId} runs={step.actions} now={now} onActAgain={props.onActAgain} /> : null}
+        {step.error ? <div className="step-error"><p><strong>Technical error:</strong> {step.error.message}</p></div> : null}
+        <dl className="path-facts">
+          {step.checkLabel ? <div><dt>Check</dt><dd>{step.checkLabel}</dd></div> : null}
+          {step.gate === "human" ? <div><dt>Approver</dt><dd>{step.approver ?? "any person"}</dd></div> : null}
+          {step.decidedBy
+            ? <div><dt>Decided by</dt><dd>{step.decidedBy} (by hand)</dd></div>
+            : step.evaluator ? <div><dt>Decided by</dt><dd>{EVALUATOR_LABELS[step.evaluator]}</dd></div> : null}
+          {step.decidedAtEpochMs !== null ? <div><dt>When</dt><dd><time dateTime={new Date(step.decidedAtEpochMs).toISOString()}>{formatTimestamp(step.decidedAtEpochMs)}</time> ({formatAgo(step.decidedAtEpochMs, now)})</dd></div> : null}
+          {step.reviewedCommit ? <div><dt>Reviewed commit</dt><dd className="mono">{step.reviewedCommit}{step.reviewedOlderCommit ? <span className="stale-note inline">older than the pull request head</span> : null}</dd></div> : null}
+          {step.waitingOn ? <div><dt>Waiting on</dt><dd>{step.waitingOn}</dd></div> : null}
+          {step.state === "waiting" && step.nextAttemptAtEpochMs !== null ? <div><dt>Next check</dt><dd>{formatUntil(step.nextAttemptAtEpochMs, now)}</dd></div> : null}
+          {step.fallback ? <div><dt>Check fallback</dt><dd>{step.fallback}</dd></div> : null}
+          {step.rewindCount > 0 ? <div><dt>Sent back</dt><dd>{step.rewindCount} {step.rewindCount === 1 ? "time" : "times"}</dd></div> : null}
+        </dl>
+        {step.decidedBy && step.state !== "notReached"
+          ? <p className="attribution"><strong>{VERDICT_WORDS[step.state] ?? "Answered"} by {step.decidedBy}</strong>{step.decisionReason ? <>: <span className="attribution-reason">{step.decisionReason}</span></> : null}</p>
+          : null}
+        {step.dockerWait ? <p className="field-hint" role="status">{step.dockerWait}<WaitRemedyLink projectId={props.projectId} remedy="docker" /></p> : null}
+        {step.readingOnly ? <p className="field-hint">{step.readingOnly}<WaitRemedyLink projectId={props.projectId} remedy={step.readingOnly === READS_ONLY_HERE ? "runEnvironment" : null} /></p> : null}
+        {step.fixer?.fix ? <PushedFix run={step.fixer.fix} now={now} /> : null}
+        {step.evidence ? <div className="evidence">
+          {step.kind === "automatic" && !step.skipped && step.evidence.length > 420 ? <><p className="response-preview">{step.evidence.slice(0, 240).replace(/\s+\S*$/, "")}…</p><details className="agent-response">
+            <summary>Full agent response</summary>
+            {step.evidence}
+          </details></> : <><span className="visually-hidden">Evidence: </span>{step.evidence}</>}
+        </div> : null}
+        {step.fixer ? <StepFixer projectId={props.projectId} fixer={step.fixer} now={now} /> : null}
+        {step.actions.length ? <StepActionRuns projectId={props.projectId} runs={step.actions} now={now} onActAgain={props.onActAgain} /> : null}
       </div>
     </details>
   </li>;

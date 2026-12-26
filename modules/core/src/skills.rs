@@ -1,27 +1,7 @@
-//! Skill catalog command planning.
-//!
-//! The renderer selects only an opaque catalog identity. Core binds that
-//! identity to an optional Project scope; the platform layer re-discovers the
-//! source path immediately before any skills-manager mutation.
-
+//! Resolve project scope for the skills used by configuration restore.
 use std::path::{Path, PathBuf};
 
 use crate::{CoreError, CoreRuntime};
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SkillDeploymentAgent {
-    Claude,
-    Codex,
-}
-
-impl SkillDeploymentAgent {
-    pub fn manager_key(self) -> &'static str {
-        match self {
-            Self::Claude => "claude_code",
-            Self::Codex => "codex",
-        }
-    }
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SkillCatalogPlan {
@@ -36,32 +16,6 @@ impl SkillCatalogPlan {
 
     pub fn project_name(&self) -> Option<&str> {
         self.project_name.as_deref()
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SkillDeploymentPlan {
-    catalog: SkillCatalogPlan,
-    skill_id: String,
-    agent: SkillDeploymentAgent,
-    deployed: bool,
-}
-
-impl SkillDeploymentPlan {
-    pub fn catalog(&self) -> &SkillCatalogPlan {
-        &self.catalog
-    }
-
-    pub fn skill_id(&self) -> &str {
-        &self.skill_id
-    }
-
-    pub fn agent(&self) -> SkillDeploymentAgent {
-        self.agent
-    }
-
-    pub fn deployed(&self) -> bool {
-        self.deployed
     }
 }
 
@@ -87,30 +41,7 @@ impl CoreRuntime {
             project_name: Some(project.name.clone()),
         })
     }
-
-    pub fn plan_skill_deployment(
-        &self,
-        project_id: Option<&str>,
-        skill_id: &str,
-        agent: SkillDeploymentAgent,
-        deployed: bool,
-    ) -> Result<SkillDeploymentPlan, CoreError> {
-        if skill_id.len() != 64
-            || !skill_id
-                .bytes()
-                .all(|value| value.is_ascii_digit() || matches!(value, b'a'..=b'f'))
-        {
-            return Err(CoreError::InvalidParams("skillId".into()));
-        }
-        Ok(SkillDeploymentPlan {
-            catalog: self.plan_skill_catalog(project_id)?,
-            skill_id: skill_id.to_owned(),
-            agent,
-            deployed,
-        })
-    }
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -165,25 +96,5 @@ mod tests {
         drop(runtime);
         let _ = std::fs::remove_file(state_path);
         let _ = std::fs::remove_dir(project_directory);
-    }
-
-    #[test]
-    fn deployment_plan_rejects_non_opaque_renderer_identity() {
-        let (runtime, state_path) = runtime();
-        assert!(matches!(
-            runtime.plan_skill_deployment(
-                None,
-                "/Users/example/.claude/skills/private",
-                SkillDeploymentAgent::Codex,
-                true,
-            ),
-            Err(CoreError::InvalidParams(field)) if field == "skillId"
-        ));
-        let plan = runtime
-            .plan_skill_deployment(None, &"a".repeat(64), SkillDeploymentAgent::Claude, false)
-            .unwrap();
-        assert_eq!(plan.agent().manager_key(), "claude_code");
-        assert!(!plan.deployed());
-        let _ = std::fs::remove_file(state_path);
     }
 }

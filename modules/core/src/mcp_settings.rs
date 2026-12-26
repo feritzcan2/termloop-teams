@@ -89,10 +89,6 @@ impl CoreRuntime {
         self.mcp_tool_descriptions.clone()
     }
 
-    pub(crate) fn mcp_tool_settings_get(&self) -> Result<Value, CoreError> {
-        self.mcp_tool_settings_result()
-    }
-
     pub(crate) fn update_mcp_tool_description(
         &mut self,
         params: Value,
@@ -116,6 +112,7 @@ impl CoreRuntime {
         self.mcp_tool_settings_result()
     }
 
+    #[cfg(test)]
     pub(crate) fn reset_mcp_tool_description(&mut self, params: Value) -> Result<Value, CoreError> {
         let tool = tool_param(&params)?;
         let expected_revision = revision_param(&params)?;
@@ -277,14 +274,11 @@ mod tests {
         let (mut runtime, path) = runtime();
         let revision = runtime.state_revision();
         let result = runtime
-            .handle(
-                "mcp.toolDescriptionUpdate",
-                json!({
-                    "tool": "ask_to",
-                    "description": "Always use the visible helper.",
-                    "expectedRevision": revision,
-                }),
-            )
+            .update_mcp_tool_description(json!({
+                "tool": "ask_to",
+                "description": "Always use the visible helper.",
+                "expectedRevision": revision,
+            }))
             .unwrap();
         assert_eq!(result["tools"][0]["customized"], true);
         assert_eq!(
@@ -295,18 +289,14 @@ mod tests {
             Some("Always use the visible helper.")
         );
         assert!(matches!(
-            runtime.handle(
-                "mcp.toolDescriptionReset",
+            runtime.reset_mcp_tool_description(
                 json!({ "tool": "ask_to", "expectedRevision": revision })
             ),
             Err(CoreError::RevisionConflict)
         ));
         let current = runtime.state_revision();
         runtime
-            .handle(
-                "mcp.toolDescriptionReset",
-                json!({ "tool": "ask_to", "expectedRevision": current }),
-            )
+            .reset_mcp_tool_description(json!({ "tool": "ask_to", "expectedRevision": current }))
             .unwrap();
         assert_eq!(
             runtime

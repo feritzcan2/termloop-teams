@@ -1,11 +1,12 @@
 //! Project-scoped workflow configuration commands.
 
-use crate::{CoreError, CoreRuntime, required_string, store_error};
+use crate::{CoreError, CoreRuntime};
+#[cfg(test)]
+use crate::{required_string, store_error};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use termloop_domain::{
-    AgentLaunchSelection, PersonalAgent, WorkflowConfiguration, WorkflowExecution,
-    WorkflowExecutionPhase, WorkflowStep, WorkflowStepKind,
+    AgentLaunchSelection, PersonalAgent, WorkflowConfiguration, WorkflowStep, WorkflowStepKind,
 };
 
 #[derive(serde::Deserialize, serde::Serialize)]
@@ -24,6 +25,7 @@ struct WorkflowConfigurationInput {
     reasoning: String,
     max_review_cycles: u8,
     steps: Vec<WorkflowStep>,
+    #[cfg(test)]
     expected_revision: u64,
 }
 
@@ -37,7 +39,8 @@ struct WorkflowConfigurationWireInput {
     reasoning: String,
     max_review_cycles: u8,
     steps: Vec<WorkflowStepInput>,
-    expected_revision: u64,
+    #[serde(rename = "expectedRevision")]
+    _expected_revision: u64,
 }
 
 #[derive(Debug, Deserialize)]
@@ -184,32 +187,7 @@ impl CoreRuntime {
         self.validate_workflow_agent_profiles(&candidate.steps)
     }
 
-    pub(crate) fn list_workflow_configurations(&self, params: Value) -> Result<Value, CoreError> {
-        let project_id = required_string(&params, "projectId")?;
-        if !self.project_exists(&project_id) {
-            return Err(CoreError::NotFound);
-        }
-        let configurations = self
-            .store
-            .workflow_configurations()
-            .iter()
-            .filter(|configuration| configuration.project_id == project_id)
-            .map(workflow_configuration_json)
-            .collect::<Vec<_>>();
-        let executions = self
-            .store
-            .workflow_executions()
-            .iter()
-            .filter(|execution| execution.project_id == project_id)
-            .map(|execution| workflow_execution_json(self, execution))
-            .collect::<Vec<_>>();
-        Ok(json!({
-            "configurations": configurations,
-            "executions": executions,
-            "stateRevision": self.store.revision(),
-        }))
-    }
-
+    #[cfg(test)]
     pub(crate) fn create_workflow_configuration(
         &mut self,
         params: Value,
@@ -249,6 +227,7 @@ impl CoreRuntime {
         }))
     }
 
+    #[cfg(test)]
     pub(crate) fn update_workflow_configuration(
         &mut self,
         params: Value,
@@ -306,6 +285,7 @@ impl CoreRuntime {
         }))
     }
 
+    #[cfg(test)]
     pub(crate) fn delete_workflow_configuration(
         &mut self,
         params: Value,
@@ -336,23 +316,6 @@ impl CoreRuntime {
             .find(|configuration| configuration.id == workflow_id)
             .cloned()
             .ok_or(CoreError::NotFound)
-    }
-
-    pub(crate) fn cancel_workflow_execution(&mut self, params: Value) -> Result<Value, CoreError> {
-        let execution_id = required_string(&params, "executionId")?;
-        let expected_revision = params
-            .get("expectedRevision")
-            .and_then(Value::as_u64)
-            .ok_or_else(|| CoreError::InvalidParams("expectedRevision".into()))?;
-        let removed = self
-            .store
-            .cancel_workflow_execution(&self.write_authority, &execution_id, expected_revision)
-            .map_err(store_error)?;
-        Ok(json!({
-            "executionId": removed.id,
-            "cancelled": true,
-            "stateRevision": self.store.revision(),
-        }))
     }
 
     pub(crate) fn validate_workflow_agent_profiles(
@@ -420,54 +383,6 @@ impl CoreRuntime {
     }
 }
 
-pub(crate) fn workflow_execution_json(
-    runtime: &CoreRuntime,
-    execution: &WorkflowExecution,
-) -> Value {
-    let coordinator_state = runtime
-        .store
-        .sessions()
-        .iter()
-        .find(|session| session.id == execution.coordinator_session_id)
-        .map(|session| session.lifecycle_state.as_str());
-    let status = if execution.phase == WorkflowExecutionPhase::Completed {
-        "completed"
-    } else if matches!(coordinator_state, Some("running" | "resuming")) {
-        "running"
-    } else {
-        "paused"
-    };
-    json!({
-        "id": execution.id,
-        "projectId": execution.project_id,
-        "taskId": execution.task_id,
-        "workflowId": execution.configuration.id,
-        "workflowGeneration": execution.configuration.generation,
-        "workflowName": execution.configuration.name,
-        "goal": execution.goal,
-        "coordinatorSessionId": execution.coordinator_session_id,
-        "currentStepIndex": execution.current_step_index,
-        "reviewCycle": execution.review_cycle,
-        "maxReviewCycles": execution.configuration.max_review_cycles,
-        "phase": execution.phase,
-        "status": status,
-        "completionOutcome": execution.completion_outcome(),
-        "steps": execution.configuration.steps.iter().map(workflow_step_json).collect::<Vec<_>>(),
-        "participants": execution.participants.iter().map(|participant| json!({
-            "stepId": participant.step_id,
-            "sessionId": participant.helper_session_id,
-        })).collect::<Vec<_>>(),
-        "activeReviewStepIds": execution.review_requests.iter().map(|request| {
-            request.step_id.clone()
-        }).collect::<Vec<_>>(),
-        "pendingReviewStepIds": execution.review_requests.iter().filter(|request| !request.reply_delivered)
-            .map(|request| request.step_id.clone()).collect::<Vec<_>>(),
-        "stepResults": execution.step_results,
-        "startedAtEpochMs": execution.started_at_epoch_ms,
-        "updatedAtEpochMs": execution.updated_at_epoch_ms,
-    })
-}
-
 /// `stored` is the Workflow this input replaces.
 fn parse_workflow_input(
     mut params: Value,
@@ -528,7 +443,8 @@ fn parse_workflow_input(
         reasoning: input.reasoning,
         max_review_cycles: input.max_review_cycles,
         steps,
-        expected_revision: input.expected_revision,
+        #[cfg(test)]
+        expected_revision: input._expected_revision,
     })
 }
 

@@ -20,12 +20,10 @@ use crate::runtime::playbook_evaluation::workspace::run_record::EndedContainerRu
 use crate::{ContainerRuntime, ContainerRuntimeState, CoreRuntime, ServerHealthSpan};
 use termloop_teams_containers::images::EngineMachine;
 use termloop_teams_containers::measures::RunMeasure;
-use termloop_teams_containers::proxy::PROXY_MEMORY_MB;
 
 pub(crate) mod capacity;
 pub(crate) mod for_agent;
 pub(crate) mod limits;
-pub(crate) mod resize;
 pub(crate) mod sizing;
 
 use sizing::{Basis, Need, Reason};
@@ -43,7 +41,6 @@ pub(crate) struct EngineProject {
     pub(crate) project_id: String,
     pub(crate) limit_mb: u32,
     /// Of the proxy its runs have.
-    pub(crate) proxy_mb: u32,
     /// What a heavy command of it needs.
     pub(crate) expected_mb: u32,
     /// The highest recent peak, and of how many runs.
@@ -58,9 +55,7 @@ impl EngineProject {
             reasons.push(Reason::peak(peak, count));
         }
         reasons.push(Reason::mb("runLimit", self.limit_mb));
-        if self.proxy_mb > 0 {
-            reasons.push(Reason::mb("proxy", self.proxy_mb));
-        }
+
         Need {
             basis: if self.measured.is_some() || reaches_limit {
                 Basis::Measured
@@ -68,9 +63,9 @@ impl EngineProject {
                 Basis::RunLimit
             },
             per_run_mb: if reaches_limit {
-                sizing::higher_limit(self.limit_mb).saturating_add(self.proxy_mb)
+                sizing::higher_limit(self.limit_mb)
             } else {
-                self.expected_mb.saturating_add(self.proxy_mb)
+                self.expected_mb
             },
             reasons,
         }
@@ -129,10 +124,8 @@ impl CoreRuntime {
     pub(crate) fn engine_project(&self, project_id: &str) -> Option<EngineProject> {
         let environment = self.environment_for_changes(project_id).ok()?;
         let (expected_mb, measured) = self.command_memory(&environment);
-        let has_proxy = environment.network.uses_proxy();
         Some(EngineProject {
             limit_mb: environment.memory_mb,
-            proxy_mb: if has_proxy { PROXY_MEMORY_MB } else { 0 },
             expected_mb,
             measured,
             project_id: environment.project_id,

@@ -22,58 +22,15 @@ use super::errors::{
     git_observation_error_response, playbook_exit_error_response, response_conflict, response_error,
 };
 use super::handlers::{
-    bind_task_branch, cleanup_task_worktree, close_session, close_task, create_skill_definition,
-    create_skill_package, delete_project, delete_steward_configuration,
-    dismiss_task_worktree_provisioning, dismiss_task_worktree_repair, fork_agent_session,
-    get_skill_catalog, get_skill_definition, get_skill_package, git_host_pull_request_change_list,
-    git_host_pull_request_diff, git_host_pull_request_list, inspect_task_worktree_cleanup,
-    inspect_task_worktree_repair, launch_agent_session, launch_task_session,
-    preview_project_workflow_session, preview_resume_agent_session, preview_task_agent_session,
-    preview_task_workflow_session, project_list_local_branches, provision_task_worktree,
-    recreate_reopened_task_worktree, repair_task_worktree, resolve_stale_task_worktree,
-    resume_agent_session, save_skill_definition, set_skill_deployment, set_steward_configuration,
-    terminate_session,
+    bind_task_branch, cleanup_task_worktree, close_session, close_task, delete_project,
+    delete_steward_configuration, fork_agent_session, git_host_pull_request_list,
+    inspect_task_worktree_cleanup, preview_resume_agent_session, project_list_local_branches,
+    provision_task_worktree, recreate_reopened_task_worktree, resume_agent_session,
+    set_steward_configuration, terminate_session,
 };
 use super::{
     ClientScope, ConnectionOrigin, constant_time_equal, origin_allows_method, scope_allows_method,
 };
-
-/// Wire trigger mode to the domain value. A scheduled Routine keeps its own
-/// cadence; an on-demand one runs only when a pipeline step asks it to check
-/// one Task.
-fn routine_trigger_mode(value: protocol::RoutineTriggerMode) -> termloop_core::RoutineTriggerMode {
-    match value {
-        protocol::RoutineTriggerMode::Schedule => termloop_core::RoutineTriggerMode::Schedule,
-        protocol::RoutineTriggerMode::OnDemand => termloop_core::RoutineTriggerMode::OnDemand,
-    }
-}
-
-fn routine_action_handling(
-    value: protocol::RoutineActionHandling,
-) -> termloop_core::RoutineActionHandling {
-    match value {
-        protocol::RoutineActionHandling::Off => termloop_core::RoutineActionHandling::Off,
-        protocol::RoutineActionHandling::Ask => termloop_core::RoutineActionHandling::Ask,
-        protocol::RoutineActionHandling::Auto => termloop_core::RoutineActionHandling::Auto,
-    }
-}
-
-fn publish_tracker_mutation(
-    result: Result<serde_json::Value, termloop_core::CoreError>,
-    state: &AppState,
-    core: &termloop_core::CoreRuntime,
-) -> Result<serde_json::Value, termloop_core::CoreError> {
-    if result.is_ok() {
-        state.tracker_runtime_wake.notify_one();
-        // A step Routine's question is part of the Playbook document.
-        let _ = state.invalidation_requests.try_send(InvalidationRequest {
-            topics: vec![ProjectionTopic::Routine, ProjectionTopic::Playbook],
-            state_revision: core.state_revision(),
-            observation_sequence: state.observation_sequence.load(Ordering::Relaxed),
-        });
-    }
-    result
-}
 
 async fn restore_configuration_version(
     params: Value,
@@ -817,7 +774,6 @@ async fn dispatch_inner(
             .get("projectId")
             .and_then(serde_json::Value::as_str)
             .map(str::to_owned);
-        let task_launch_deadline = Instant::now() + Duration::from_secs(5);
         let agent_fork_deadline = Instant::now() + Duration::from_secs(10);
         let result = match request.method.as_str() {
             "system.version" => Ok(
@@ -839,11 +795,7 @@ async fn dispatch_inner(
             "containerEngine.capacity" | "containerEngine.get" => {
                 super::super::container_engine::read(&request.method, request.params, state).await
             }
-            "containerEngine.resize" | "containerEngine.resizeCancel" => {
-                let actor = connection_actor(state, remote_device_id);
-                super::super::engine_resize::change(&request.method, request.params, actor, state)
-                    .await
-            }
+            "containerEngine.resize" | "containerEngine.resizeCancel" => Err(termloop_core::CoreError::InvalidParams("Use Project settings to change the runner size.".into())),
             "containerEngine.setLimits" => {
                 super::super::container_engine::set_limits(request.params, state).await
             }
@@ -863,13 +815,6 @@ async fn dispatch_inner(
                 .await
             }
             "outsideTool.list" => super::super::outside_action::list(request.params, state).await,
-            "skill.catalogGet" => get_skill_catalog(request.params, state).await,
-            "skill.deploymentSet" => set_skill_deployment(request.params, state).await,
-            "skill.definitionGet" => get_skill_definition(request.params, state).await,
-            "skill.definitionSave" => save_skill_definition(request.params, state).await,
-            "skill.definitionCreate" => create_skill_definition(request.params, state).await,
-            "skill.packageGet" => get_skill_package(request.params, state).await,
-            "skill.packageCreate" => create_skill_package(request.params, state).await,
             "system.shutdown" => {
                 // Reply success first: the notifier is scheduled behind a
                 // short grace delay so the response reaches the requesting
@@ -1188,10 +1133,6 @@ async fn dispatch_inner(
                     })
                     .collect(),
             )),
-            "agent.profileList" => {
-                let core = state.core.lock().await;
-                Ok(core.agent_profile_list())
-            }
             "steward.configurationGet" => {
                 let mut core = state.core.lock().await;
                 let project_id = request
@@ -1221,113 +1162,17 @@ async fn dispatch_inner(
             "steward.configurationDelete" => {
                 delete_steward_configuration(request.params, state).await
             }
-            "routine.runNow" => {
-                let params =
-                    serde_json::from_value::<protocol::RoutineRunNowParams>(request.params)
-                        .expect("validated Routine run-now params");
-                let mut core = state.core.lock().await;
-                let now_epoch_ms = current_epoch_ms();
-                let result = match params.task_id.as_deref() {
-                    Some(task_id) => {
-                        core.run_task_routine_now(&params.routine_id, task_id, now_epoch_ms)
-                    }
-                    None => core.run_routine_now(&params.routine_id, now_epoch_ms),
-                };
-                match result {
-                    Ok(_) => {
-                        state.tracker_runtime_wake.notify_one();
-                        Ok(json!({ "accepted": true }))
-                    }
-                    Err(error) => Err(error),
-                }
-            }
             "taskSource.list" => super::task_source::list(request.params, state).await,
-            "taskSource.boardList" => super::task_source::board_list(request.params, state).await,
-            "taskSource.boardListStored" => {
-                super::task_source::board_list_stored(request.params, state).await
-            }
-            "taskSource.statusList" => super::task_source::status_list(request.params, state).await,
-            "taskSource.statusListStored" => {
-                super::task_source::status_list_stored(request.params, state).await
-            }
-            "taskSource.create" => super::task_source::create(request.params, state).await,
-            "taskSource.update" => super::task_source::update(request.params, state).await,
             "taskSource.pullRequestCreate" => {
                 super::task_source_pull_request::create(request.params, state).await
             }
             "taskSource.pullRequestUpdate" => {
                 super::task_source_pull_request::update(request.params, state).await
             }
-            "taskSource.credentialsSet" => {
-                super::task_source::credentials_set(request.params, state).await
-            }
             "taskSource.delete" => super::task_source::delete(request.params, state).await,
             "taskSource.refresh" => super::task_source::refresh(request.params, state).await,
             "taskSource.candidateList" => {
                 super::task_source::candidate_list(request.params, state).await
-            }
-            "taskSource.candidateImport" => {
-                super::task_source::candidate_import(request.params, state).await
-            }
-            "taskSource.candidateIgnore" => {
-                super::task_source::candidate_ignore(request.params, state, true).await
-            }
-            "taskSource.candidateUnignore" => {
-                super::task_source::candidate_ignore(request.params, state, false).await
-            }
-            "routine.configurationCreate" => {
-                let params = serde_json::from_value::<protocol::RoutineConfigurationCreateParams>(
-                    request.params,
-                )
-                .expect("validated Routine create params");
-                let mut core = state.core.lock().await;
-                let result = core.create_tracker_configuration(
-                    termloop_platform::generate_opaque_id(),
-                    &params.project_id,
-                    routine_trigger_mode(params.trigger_mode),
-                    params.name,
-                    params.schedule_interval_seconds,
-                    routine_action_handling(params.while_waiting.mode),
-                    params.instructions,
-                    Some(params.while_waiting.instructions),
-                    params.expected_revision,
-                    current_epoch_ms(),
-                );
-                publish_tracker_mutation(result, state, &core)
-            }
-            "routine.configurationUpdate" => {
-                let params = serde_json::from_value::<protocol::RoutineConfigurationUpdateParams>(
-                    request.params,
-                )
-                .expect("validated Routine update params");
-                let mut core = state.core.lock().await;
-                let result = core.update_tracker_configuration(
-                    &params.routine_id,
-                    routine_trigger_mode(params.trigger_mode),
-                    params.name,
-                    params.instructions,
-                    params.while_waiting.instructions,
-                    params.enabled,
-                    params.schedule_interval_seconds,
-                    routine_action_handling(params.while_waiting.mode),
-                    params.expected_revision,
-                    current_epoch_ms(),
-                );
-                publish_tracker_mutation(result, state, &core)
-            }
-            "routine.contextUpdate" => {
-                let params =
-                    serde_json::from_value::<protocol::RoutineContextUpdateParams>(request.params)
-                        .expect("validated Routine context update params");
-                let mut core = state.core.lock().await;
-                let result = core.update_routine_context(
-                    &params.routine_id,
-                    params.context_markdown,
-                    params.expected_context_revision,
-                    params.expected_revision,
-                    current_epoch_ms(),
-                );
-                publish_tracker_mutation(result, state, &core)
             }
             "playbook.taskPositionSet" => {
                 let params = serde_json::from_value::<protocol::PlaybookTaskPositionSetParams>(
@@ -1410,111 +1255,6 @@ async fn dispatch_inner(
                 }
                 result
             }
-            "routine.configurationDelete" => {
-                let params = serde_json::from_value::<protocol::RoutineConfigurationDeleteParams>(
-                    request.params,
-                )
-                .expect("validated Routine delete params");
-                let mut core = state.core.lock().await;
-                let result =
-                    core.delete_tracker_configuration(&params.routine_id, params.expected_revision);
-                publish_tracker_mutation(result, state, &core)
-            }
-            "companion.transcriptAppend" => {
-                let params = serde_json::from_value::<protocol::CompanionTranscriptAppendParams>(
-                    request.params,
-                )
-                .expect("validated Companion transcript append params");
-                let mut core = state.core.lock().await;
-                let result = core.append_companion_message(
-                    &params.project_id,
-                    "user",
-                    "reply",
-                    termloop_core::companion_integrations::transcript::CompanionMessageRefsInput::default(),
-                    params.content,
-                    current_epoch_ms(),
-                );
-                let state_revision = core.state_revision();
-                drop(core);
-                if result.is_ok() {
-                    let _ = state.invalidation_requests.try_send(InvalidationRequest {
-                        topics: vec![ProjectionTopic::Companion],
-                        state_revision,
-                        observation_sequence: state.observation_sequence.load(Ordering::Relaxed),
-                    });
-                    if scope == Some(ClientScope::Full) {
-                        super::super::companion_supervisor::enqueue_current_steward_wake(
-                            state,
-                            &params.project_id,
-                            protocol::CompanionWakeReason::UserMessage,
-                        )
-                        .await;
-                    }
-                }
-                result
-            }
-            "companion.proposalRespond" => {
-                let params = serde_json::from_value::<protocol::CompanionProposalRespondParams>(
-                    request.params,
-                )
-                .expect("validated Companion proposal response params");
-                let decision = match params.decision {
-                    protocol::CompanionProposalDecision::Approve => "approve",
-                    protocol::CompanionProposalDecision::ApproveAlways => "approveAlways",
-                    protocol::CompanionProposalDecision::Decline => "decline",
-                };
-                let mut core = state.core.lock().await;
-                let result = core.respond_to_companion_proposal(
-                    &params.project_id,
-                    &params.proposal_message_id,
-                    decision,
-                    current_epoch_ms(),
-                );
-                let state_revision = core.state_revision();
-                drop(core);
-                if result.is_ok() {
-                    let _ = state.invalidation_requests.try_send(InvalidationRequest {
-                        topics: vec![ProjectionTopic::Companion],
-                        state_revision,
-                        observation_sequence: state.observation_sequence.load(Ordering::Relaxed),
-                    });
-                    super::super::companion_supervisor::enqueue_current_steward_wake(
-                        state,
-                        &params.project_id,
-                        protocol::CompanionWakeReason::UserMessage,
-                    )
-                    .await;
-                }
-                result
-            }
-            "companion.suggestionAccept" => {
-                let params = serde_json::from_value::<protocol::CompanionSuggestionAcceptParams>(
-                    request.params,
-                )
-                .expect("validated Companion suggestion accept params");
-                let mut core = state.core.lock().await;
-                let result = core.accept_companion_suggestion(
-                    &params.project_id,
-                    &params.suggestion_message_id,
-                    current_epoch_ms(),
-                );
-                let state_revision = core.state_revision();
-                drop(core);
-                if result.is_ok() {
-                    let _ = state.invalidation_requests.try_send(InvalidationRequest {
-                        topics: vec![ProjectionTopic::Companion],
-                        state_revision,
-                        observation_sequence: state.observation_sequence.load(Ordering::Relaxed),
-                    });
-                    super::super::companion_supervisor::enqueue_current_steward_wake(
-                        state,
-                        &params.project_id,
-                        protocol::CompanionWakeReason::UserMessage,
-                    )
-                    .await;
-                }
-                result
-            }
             "session.forkAgent" => {
                 fork_agent_session(request.params, agent_fork_deadline, state).await
             }
@@ -1522,74 +1262,21 @@ async fn dispatch_inner(
             "project.cloneGitHubRepository" => {
                 super::handlers::clone_github_project(request.params, state).await
             }
-            "agent.creatorPreview" => {
-                super::handlers::preview_agent_creator(request.params, state).await
-            }
-            "workflow.creatorPreview" => {
-                super::handlers::preview_workflow_creator(request.params, state).await
-            }
-            "workflow.creatorLaunch" => {
-                super::handlers::launch_workflow_creator(request.params, state).await
-            }
-            "workflow.creatorDraftGet" => state
-                .core
-                .lock()
-                .await
-                .get_workflow_creator_draft(request.params),
-            "agent.creatorLaunch" => {
-                super::handlers::launch_agent_creator(request.params, state).await
-            }
             "configuration.versionRestore" => {
                 restore_configuration_version(request.params, state).await
             }
-            "task.previewAgent" => {
-                preview_task_agent_session(request.params, task_launch_deadline, state).await
-            }
-            "task.launchAgent" => {
-                launch_task_session(request.params, state).await
-            }
-            "task.previewWorkflow" => {
-                preview_task_workflow_session(request.params, task_launch_deadline, state).await
-            }
-            "task.launchWorkflow" => launch_agent_session(request.params, state).await,
-            "project.previewWorkflow" => {
-                preview_project_workflow_session(request.params, state).await
-            }
-            "project.launchWorkflow" => launch_agent_session(request.params, state).await,
             "task.close" => close_task(request.params, state).await,
             "task.archive" => archive_task(request.params, state).await,
             "task.restore" => restore_task(request.params, state).await,
             "task.reopen" => reopen_task(request.params, state).await,
             "session.terminate" => terminate_session(request.params, state).await,
-            "session.jiraTaskProposalApprove" => {
-                super::jira_task_proposal::approve(request.params, state).await
-            }
-            "session.jiraTaskProposalRespond" => {
-                super::jira_task_proposal::respond(request.params, state).await
-            }
             "session.close" => close_session(request.params, state).await,
             "task.bindBranch" => bind_task_branch(request.params, state).await,
             "task.provisionWorktree" => provision_task_worktree(request.params, state).await,
             "task.inspectWorktreeCleanup" => {
                 inspect_task_worktree_cleanup(request.params, state).await
             }
-            "task.inspectWorktreeRepair" => {
-                inspect_task_worktree_repair(request.params, state).await
-            }
             "task.cleanupWorktree" => cleanup_task_worktree(request.params, state).await,
-            "task.forgetStaleWorktree" => {
-                resolve_stale_task_worktree(request.params, false, state).await
-            }
-            "task.discardStaleWorktree" => {
-                resolve_stale_task_worktree(request.params, true, state).await
-            }
-            "task.repairWorktree" => repair_task_worktree(request.params, state).await,
-            "task.dismissWorktreeRepair" => {
-                dismiss_task_worktree_repair(request.params, state).await
-            }
-            "task.dismissWorktreeProvisioning" => {
-                dismiss_task_worktree_provisioning(request.params, state).await
-            }
             "task.create" => {
                 super::super::task_automation::create_task(request.params, state).await
             }
@@ -1652,13 +1339,6 @@ async fn dispatch_inner(
                 super::super::agent_work::cancel(request.params, state).await
             }
             "gitHost.pullRequestList" => git_host_pull_request_list(request.params, state).await,
-            "gitHost.pullRequestChangeList" => {
-                git_host_pull_request_change_list(request.params, state).await
-            }
-            "gitHost.pullRequestDiff" => git_host_pull_request_diff(request.params, state).await,
-            "gitHost.repositoryPullRequestList" => {
-                super::handlers::git_host_repository_pull_request_list(request.params, state).await
-            }
             "gitHost.projectRepository" => {
                 super::handlers::git_host_project_repository(request.params, state).await
             }
@@ -1698,9 +1378,6 @@ async fn dispatch_inner(
             "integration.statusList" => {
                 super::handlers::integration_status_list(request.params, state).await
             }
-            "integration.azureDevOpsTokenSet" => {
-                super::handlers::integration_azure_devops_token_set(request.params, state).await
-            }
             _ => {
                 let mut core = state.core.lock().await;
                 let previous_revision = core.state_revision();
@@ -1722,11 +1399,7 @@ async fn dispatch_inner(
         if result.is_ok()
             && matches!(
                 request.method.as_str(),
-                "routine.configurationUpdate"
-                    | "routine.contextUpdate"
-                    | "routine.configurationDelete"
-                    | "playbook.update"
-                    | "project.delete"
+                "playbook.update" | "project.delete"
             )
         {
             let core = state.core.lock().await;
@@ -1761,35 +1434,20 @@ async fn dispatch_inner(
         if result.is_ok()
             && matches!(
                 request.method.as_str(),
-                "project.delete"
-                    | "task.dismissWorktreeProvisioning"
-                    | "task.cleanupWorktree"
-                    | "task.forgetStaleWorktree"
-                    | "task.discardStaleWorktree"
-                    | "task.repairWorktree"
-                    | "task.dismissWorktreeRepair"
-                    | "task.delete"
-                    | "task.deleteArchived"
+                "project.delete" | "task.cleanupWorktree" | "task.delete"
             )
         {
             refresh_all_health_demands(state).await;
         }
         if result.is_ok()
-            && request.method == "task.provisionWorktree"
-            && let Some(task_id) = requested_task_id.as_deref()
-        {
-            invalidate_automatic_git_host_task(state, task_id).await;
-        } else if result.is_ok()
-            && request.method == "task.reopen"
-            && let Some(task_id) = requested_task_id.as_deref()
-        {
-            invalidate_automatic_git_host_task(state, task_id).await;
-        } else if result.is_ok()
             && matches!(
                 request.method.as_str(),
-                "task.delete" | "task.deleteArchived"
+                "task.provisionWorktree" | "task.reopen"
             )
+            && let Some(task_id) = requested_task_id.as_deref()
         {
+            invalidate_automatic_git_host_task(state, task_id).await;
+        } else if result.is_ok() && request.method == "task.delete" {
             let state_revision = state.core_projection.state_revision();
             let _ = state.invalidations.send(ProjectionInvalidatedPayload {
                 topics: vec![ProjectionTopic::GitHost],
@@ -1797,18 +1455,6 @@ async fn dispatch_inner(
                 observation_sequence: state.observation_sequence.load(Ordering::Relaxed),
                 entity_scopes: None,
             });
-        }
-        // A missing CLI or an unusable worktree is refused by the preview, before
-        // the launch owner that logs its own failures is ever reached.
-        if let Err(error) = &result
-            && request.method == "task.previewAgent"
-        {
-            tracing::warn!(
-                %error,
-                method = %request.method,
-                task_id = requested_task_id.as_deref().unwrap_or_default(),
-                "agent launch preview refused"
-            );
         }
         match result {
             Ok(result) if protocol::validate_method_result(&request.method, &result) => {

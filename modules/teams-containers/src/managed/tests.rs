@@ -26,6 +26,23 @@ fn selected(f: &Folders, home: &Path) -> Arc<ContainerRuntime> {
 }
 
 #[test]
+fn unconfigured_runner_never_starts_a_host_job() {
+    let f = Folders::new();
+    let runtime = Arc::new(
+        ContainerRuntime::with_cli(
+            ContainerProgram::Docker,
+            &f.0,
+            FakeCli::new(|_| panic!("unexpected host execution")),
+        )
+        .with_managed_runners(&f.0),
+    );
+    assert_eq!(
+        runtime.start_workspace(&request(&f, configuration(ID))),
+        Err(RunContainerFailure::RuntimeUnavailable)
+    );
+}
+
+#[test]
 fn runner_lock_excludes_a_second_server_until_release() {
     let f = Folders::new();
     let path = f.0.join("termloop.lock");
@@ -67,12 +84,7 @@ fn only_trusted_workspaces_with_open_network_can_start_and_one_at_a_time() {
     let f = Folders::new();
     let runtime = selected(&f, &f.0);
     let mut req = request(&f, configuration(ID));
-    for docker in [
-        OwnDocker::ForMembersOnly,
-        OwnDocker::Off,
-        OwnDocker::Prepared,
-        OwnDocker::Unavailable,
-    ] {
+    for docker in [OwnDocker::ForMembersOnly, OwnDocker::Off] {
         req.docker = docker;
         assert_eq!(
             runtime.start_workspace(&req),

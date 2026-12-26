@@ -95,15 +95,6 @@ fn delivered(plan: &super::AgentLaunchPlan) -> LaunchPayload {
         )
         .unwrap();
     }
-    if plan.environment_setup_context.is_some() {
-        return super::environment_setup::environment_setup_launch(
-            plan,
-            termloop_invocation::AgentConversationLaunch::Fresh { resume_ref: None },
-            observation,
-            mcp.unwrap(),
-        )
-        .unwrap();
-    }
     if plan.step_helper_context.is_some() {
         return super::step_helper::step_helper_launch(
             plan,

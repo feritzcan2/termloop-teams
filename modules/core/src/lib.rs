@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+#[cfg(test)]
 mod agent_fork_settings;
 pub mod companion_integrations;
 mod configuration_version;
@@ -41,7 +42,6 @@ pub use configuration_version::{
     JsonPatchOp, JsonPatchOperation, target_kind_wire,
 };
 pub use container_engine::for_agent::{CONTAINER_READ_TOOLS, ContainerFacts};
-pub use container_engine::resize::{BeforeStop, EngineResize, ResizeRange, ResizeRefusal};
 pub use container_engine::{ContainerEngineView, ContainerEngineWatch};
 pub use error::{
     AgentForkUnavailableReason, CoreError, ProjectDeleteBlocker, TaskAgentStartStage,
@@ -65,15 +65,7 @@ pub use runtime::outside_action::{
     RepositoryToolOutcome,
 };
 pub use runtime::playbook_evaluation::EVALUATION_REPORT_GUIDANCE_PREFIX;
-pub use runtime::playbook_evaluation::environment_setup::agent::{SeenWorkbench, Workbench};
-pub use runtime::playbook_evaluation::environment_setup::automation::AutomaticStep;
 pub use runtime::playbook_evaluation::environment_setup::runner::RunnerPlan;
-pub use runtime::playbook_evaluation::environment_setup::set_up::{
-    EnvironmentSetupEnd, EnvironmentSetupPlan,
-};
-pub use runtime::playbook_evaluation::environment_setup::{
-    DetectedEnvironment, EnvironmentDetection,
-};
 pub use runtime::playbook_evaluation::run_commands::EndedRunContainer;
 pub use runtime::playbook_evaluation::workspace::run_record::EndedContainerRun;
 pub use runtime::playbook_evaluation::workspace::{
@@ -109,25 +101,24 @@ pub use session_launch::{
     ObservedAgentResumeFailure, ObservedTaskWorktreeLaunch, StewardProjectAgentRequest,
     TaskWorktreeLaunchPlan,
 };
-pub use skills::{SkillCatalogPlan, SkillDeploymentAgent, SkillDeploymentPlan};
+pub use skills::SkillCatalogPlan;
 pub use task_source::{
     ChangeHistoryCount, ChangePair, ChangePullRequestObservation, FollowedTaskChange,
-    JiraTaskProposalCreatePlan, JiraTaskSourceRefreshObserver, PLAYBOOK_ACTIONS_PER_ROUND_MAX,
-    PlaybookActionHost, PlaybookActionOutcome, PlaybookActionPlan, PullRequestLandingObservation,
-    PullRequestOpener, PullRequestVerdictHost, PullRequestWatchObservation, ReleasePullRequest,
-    ReleasePullRequestObservation, TaskSourceBoard, TaskSourceBoardList, TaskSourceBoardObserver,
-    TaskSourceBoardSelection, TaskSourceCandidateSnapshot, TaskSourceCandidateView,
-    TaskSourceConfiguration, TaskSourceDelete, TaskSourceFailure, TaskSourceImport,
-    TaskSourceImportPolicy, TaskSourceIssueCreator, TaskSourceJiraObserver, TaskSourceMutation,
-    TaskSourceObservation, TaskSourceProvider, TaskSourcePullRequestFacts,
-    TaskSourcePullRequestRefresh, TaskSourceRefreshApply, TaskSourceRefreshObserver,
-    TaskSourceRefreshOutcome, TaskSourceRefreshPlan, TaskSourceRefreshRequest,
-    TaskSourceRuntimeStatus, TaskSourceStatus, TaskSourceStatusList, TaskSourceStatusSelection,
-    TaskSourceView, UnavailableTaskSourceRefreshObserver, VERDICT_PUBLICATION_ATTEMPTS_MAX,
-    VERDICT_PUBLICATION_WRITES_PER_PASS_MAX, VerdictPublicationFailure, VerdictPublicationOutcome,
-    VerdictPublicationPass, VerdictPublicationView, task_source_candidate_json,
-    task_source_failure_wire, task_source_pull_request_candidate_json,
-    task_source_pull_request_view_json, task_source_view_json, verdict_publication_failure_wire,
+    JiraTaskSourceRefreshObserver, PLAYBOOK_ACTIONS_PER_ROUND_MAX, PlaybookActionHost,
+    PlaybookActionOutcome, PlaybookActionPlan, PullRequestLandingObservation, PullRequestOpener,
+    PullRequestVerdictHost, PullRequestWatchObservation, ReleasePullRequest,
+    ReleasePullRequestObservation, TaskSourceBoardSelection, TaskSourceCandidateSnapshot,
+    TaskSourceCandidateView, TaskSourceConfiguration, TaskSourceDelete, TaskSourceFailure,
+    TaskSourceImport, TaskSourceImportPolicy, TaskSourceMutation, TaskSourceObservation,
+    TaskSourceProvider, TaskSourcePullRequestFacts, TaskSourcePullRequestRefresh,
+    TaskSourceRefreshApply, TaskSourceRefreshObserver, TaskSourceRefreshOutcome,
+    TaskSourceRefreshPlan, TaskSourceRefreshRequest, TaskSourceRuntimeStatus,
+    TaskSourceStatusSelection, TaskSourceView, UnavailableTaskSourceRefreshObserver,
+    VERDICT_PUBLICATION_ATTEMPTS_MAX, VERDICT_PUBLICATION_WRITES_PER_PASS_MAX,
+    VerdictPublicationFailure, VerdictPublicationOutcome, VerdictPublicationPass,
+    VerdictPublicationView, task_source_candidate_json, task_source_failure_wire,
+    task_source_pull_request_candidate_json, task_source_pull_request_view_json,
+    task_source_view_json, verdict_publication_failure_wire,
 };
 pub use task_worktree::archive::TaskArchiveRetirementPlan;
 pub use task_worktree::{
@@ -164,7 +155,6 @@ pub use termloop_providers::{
     probe_azure_devops_cli, probe_github_cli, valid_azure_devops_personal_access_token,
 };
 pub use termloop_teams_containers::images::{EngineKind, EngineMachine};
-pub use termloop_teams_containers::proxy::AllowListState;
 pub use termloop_teams_containers::{
     CommandUser, ContainerProgram, ContainerRuntime, ContainerRuntimeState, RUN_COMMAND_MAX_BYTES,
     RunCommandOutput, RunCommandRefusal, RunContainer, RunContainerFailure,
@@ -347,13 +337,9 @@ pub struct CoreRuntime {
     azure_devops_credential: termloop_providers::AzureDevOpsCredential,
     pub(crate) git_host_local_facts: companion_integrations::GitHostLocalFactsCache,
     pub(crate) git_host_projections: companion_integrations::GitHostSemanticCache,
-    pub(crate) git_host_change_observations:
-        companion_integrations::pull_request_changes::PullRequestChangeObservationCache,
     pub(crate) git_host_invalidated_tasks: VecDeque<String>,
     pub(crate) tracker_runtime: companion_integrations::tracker_runtime::TrackerRuntimeState,
     pub(crate) task_source_runtime: task_source::TaskSourceRuntimeState,
-    /// Session ID to its one runtime-only Agent-proposed Jira issue.
-    pub(crate) jira_task_proposals: HashMap<String, task_source::JiraTaskProposal>,
     /// Claude reports a user interrupt through no hook at all, so a working
     /// turn keeps the bounded pointers needed to ask its transcript whether it
     /// was cut off. Runtime-only: a restarted daemon re-learns them from the
@@ -853,12 +839,9 @@ impl CoreRuntime {
             azure_devops_credential: termloop_providers::AzureDevOpsCredential::default(),
             git_host_local_facts: companion_integrations::GitHostLocalFactsCache::default(),
             git_host_projections: companion_integrations::GitHostSemanticCache::default(),
-            git_host_change_observations:
-                companion_integrations::pull_request_changes::PullRequestChangeObservationCache::default(),
             git_host_invalidated_tasks: VecDeque::new(),
             tracker_runtime: companion_integrations::tracker_runtime::TrackerRuntimeState::default(),
             task_source_runtime: task_source::TaskSourceRuntimeState::default(),
-            jira_task_proposals: HashMap::new(),
             claude_turn_watches: HashMap::new(),
         };
         runtime.reconcile_task_archive_operations();

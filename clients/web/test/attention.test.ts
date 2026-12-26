@@ -63,9 +63,9 @@ describe("what waits for a person", () => {
 
 describe("what the menu lists", () => {
   const readiness = (change: Partial<SetupReadiness> = {}) => ({ github: { ok: true, title: "", detail: "" }, agents: [{ agentId: "claude", label: "Claude Code", models: [], reasoning: [], modelReasoning: [], usable: true, check: { ok: true, title: "", detail: "" }, setup: null }], ...change }) as SetupReadiness;
-  const listed = (projectId: string | null, notes: Partial<AttentionNotes>, snapshot = SNAPSHOT, docker?: "programMissing" | "engineNotAnswering") => {
+  const listed = (projectId: string | null, notes: Partial<AttentionNotes>, snapshot = SNAPSHOT) => {
     const all = { ...NOTHING, ...notes };
-    return missingFor(projectId, attentionMarks(snapshot, all, docker), all).map(({ words, route }) => [words, routeHref(route)]);
+    return missingFor(projectId, attentionMarks(snapshot, all), all).map(({ words, route }) => [words, routeHref(route)]);
   };
 
   it("has one line for the setup agent, which leads to its run", async () => {
@@ -91,9 +91,9 @@ describe("what the menu lists", () => {
 
   it("starts with the server, whose first page has all of it while there is no Project", () => {
     const none = { github: { ok: false, title: "", detail: "" }, agents: [] };
-    expect(listed(null, { readiness: readiness(none) }, SNAPSHOT, "engineNotAnswering")).toEqual([["Start Docker", "#/docker"], ["Sign in an agent program", "#/runtimes"], ["Connect GitHub", "#/github"]]);
-    const first = listed(null, { readiness: readiness(none) }, { ...SNAPSHOT, projects: [] }, "programMissing");
-    expect(first.map(([words]) => words)).toEqual(["Install Docker", "Sign in an agent program", "Connect GitHub", "Add a Project"]);
+    expect(listed(null, { readiness: readiness(none) })).toEqual([["Sign in an agent program", "#/runtimes"], ["Connect GitHub", "#/github"]]);
+    const first = listed(null, { readiness: readiness(none) }, { ...SNAPSHOT, projects: [] });
+    expect(first.map(([words]) => words)).toEqual(["Sign in an agent program", "Connect GitHub", "Add a Project"]);
     expect(new Set(first.map(([, href]) => href)).size).toBe(1);
   });
 

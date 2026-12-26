@@ -37,7 +37,7 @@ import { RUN_KINDS, RUN_RESULTS, type RunFilter, type RunKey } from "./runs.js";
     - `#/runtimes`                           the agent programs on the server
     - `#/github`                             the server's GitHub connection
     - `#/slack`                              the server's Slack connection
-    - `#/docker`                             whether the container engine is big enough (admins only)
+    - `#/docker`                             runner usage and job limits (admins only)
     - `#/health`                             what the server uses and what runs left behind
 
     Links from before still open their page: `#/work`, `#/team`,

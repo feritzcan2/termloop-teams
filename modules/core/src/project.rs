@@ -339,7 +339,6 @@ impl CoreRuntime {
             .retain(|task_id| !task_ids.contains(task_id));
         for task_id in &task_ids {
             self.clear_task_worktree_projections(task_id);
-            self.git_host_change_observations.remove_task(task_id);
         }
         // Runtime projections of a deleted Project have no subject left, and
         // several of them hold its file lists, diffs, or pending launch

@@ -1,7 +1,4 @@
-//! What one job may use: one setting for the whole server. Until an admin
-//! chooses, it is all the engine has: a job stops only when it does not fit
-//! there, and the memory gate keeps jobs from crowding each other. What was
-//! chosen is never applied beyond what one job may have on the engine as it is now.
+//! Shared job limits and the available capacity after the machine reserve.
 
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -13,7 +10,6 @@ use termloop_domain::{
 use crate::{CoreError, CoreRuntime, store_error};
 use termloop_teams_containers::images::EngineMachine;
 use termloop_teams_containers::memory_gate::ENGINE_RESERVE_MB;
-use termloop_teams_containers::proxy::PROXY_MEMORY_MB;
 
 const USUAL_CPUS: u32 = 4;
 /// Compiled programs leave gigabytes of parts behind.
@@ -23,12 +19,10 @@ const TOTAL_SECONDS: u32 = 3_600;
 
 /// The most memory and CPUs one job may have.
 pub(crate) fn most_for_one_job(machine: EngineMachine) -> (u32, u32) {
-    // The engine's own part, and that of a proxy, which a job can have.
-    let kept = ENGINE_RESERVE_MB + PROXY_MEMORY_MB;
     (
         machine
             .memory_mb
-            .saturating_sub(kept)
+            .saturating_sub(ENGINE_RESERVE_MB)
             .clamp(RUN_MEMORY_MIN_MB, RUN_MEMORY_MAX_MB),
         machine.cpus.saturating_sub(1).clamp(1, RUN_CPUS_MAX),
     )
@@ -162,12 +156,12 @@ mod tests {
             assert_eq!(limits.problem(), None);
             (limits.memory_mb, limits.cpus)
         };
-        assert_eq!(of(7_936, 8), (7_168, 4));
-        assert_eq!(of(16_384, 12), (15_616, 4));
-        assert_eq!(of(65_536, 32), (64_768, 4));
+        assert_eq!(of(7_936, 8), (7_424, 4));
+        assert_eq!(of(16_384, 12), (15_872, 4));
+        assert_eq!(of(65_536, 32), (65_024, 4));
         assert_eq!(of(131_072, 32), (65_536, 4));
-        assert_eq!(of(2_000, 1), (1_232, 1));
-        assert_eq!(of(900, 1), (256, 1));
+        assert_eq!(of(2_000, 1), (1_488, 1));
+        assert_eq!(of(900, 1), (388, 1));
         let unknown = default_limits(None);
         assert_eq!((unknown.memory_mb, unknown.cpus), (4_096, 2));
         assert_eq!(unknown.problem(), None);
@@ -185,7 +179,7 @@ mod tests {
         assert_eq!(on(None), chosen);
         assert_eq!(on(Some(machine(32_768, 12))), chosen);
         let small = on(Some(machine(8_192, 4)));
-        assert_eq!((small.memory_mb, small.cpus), (7_424, 3));
+        assert_eq!((small.memory_mb, small.cpus), (7_680, 3));
         assert_eq!(small.jobs_at_once, 2);
     }
 }

@@ -3,7 +3,6 @@
 
 use serde::Serialize;
 
-use crate::runtime::playbook_evaluation::environment_setup::files::SourceSize;
 use termloop_teams_containers::images::{EngineKind, EngineMachine};
 use termloop_teams_containers::memory_gate::ENGINE_RESERVE_MB;
 
@@ -14,16 +13,11 @@ const LOST_PART: u32 = 25;
 /// What the server and its agents keep of the computer: the larger of both.
 const COMPUTER_KEEPS_MB: u32 = 4_096;
 const COMPUTER_KEEPS_PERCENT: u64 = 40;
-/// A repository up to this is small, and its runs need half of what its
-/// languages may; one from there on is large, and they need half as much more.
-const SMALL: (usize, u64) = (30, 50);
-const LARGE: (usize, u64) = (200, 500);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum Basis {
     Measured,
-    ProjectSize,
     RunLimit,
 }
 
@@ -53,15 +47,6 @@ impl Reason {
         Self {
             count: Some(count),
             ..Self::mb("measuredPeak", mb)
-        }
-    }
-
-    fn count(code: &'static str, count: usize) -> Self {
-        Self {
-            code,
-            name: None,
-            count: Some(count),
-            mb: None,
         }
     }
 }
@@ -171,49 +156,4 @@ pub(crate) fn sizing(
 /// What a run that reaches its limit is given next: half as much more, in steps of 512 MB.
 pub(crate) fn higher_limit(limit_mb: u32) -> u32 {
     (limit_mb / 2 * 3).div_ceil(512).saturating_mul(512)
-}
-
-/// A guess for a Project nothing was measured of: what its languages may want
-/// at most, scaled by how much there is to build.
-pub(crate) fn guess(
-    wanted_mb: u32,
-    languages: impl IntoIterator<Item = &'static str>,
-    size: Option<&SourceSize>,
-) -> Need {
-    let mut reasons = languages
-        .into_iter()
-        .map(|name| Reason {
-            code: "language",
-            name: Some(name),
-            count: None,
-            mb: None,
-        })
-        .collect::<Vec<_>>();
-    let mut per_run_mb = wanted_mb;
-    if let Some(size) = size {
-        for (code, count) in [
-            ("packages", size.packages),
-            ("crates", size.crates),
-            ("modules", size.modules),
-        ] {
-            if count > 0 {
-                reasons.push(Reason::count(code, count));
-            }
-        }
-        let source_mb = size.source_bytes.div_ceil(1_048_576);
-        reasons.push(Reason::mb("sourceSize", source_mb));
-        let units = size.packages + size.crates + size.modules;
-        per_run_mb = if units <= SMALL.0 && source_mb <= SMALL.1 {
-            wanted_mb / 2
-        } else if units >= LARGE.0 || source_mb >= LARGE.1 {
-            wanted_mb / 2 * 3
-        } else {
-            wanted_mb
-        };
-    }
-    Need {
-        basis: Basis::ProjectSize,
-        per_run_mb,
-        reasons,
-    }
 }

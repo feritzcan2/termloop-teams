@@ -25,26 +25,23 @@ fn personal_agent_library_is_durable_versioned_and_plan_pins_instructions() {
     let project = runtime
         .handle("project.create", json!({"name":"Demo", "folderPath":root}))
         .unwrap();
-    let initial = runtime.handle("agent.libraryGet", json!({})).unwrap();
+    let initial = runtime.agent_library_get().unwrap();
     assert_eq!(initial["profiles"].as_array().unwrap().len(), 4);
-    let created = runtime.handle("agent.profileCreate", draft(0)).unwrap();
+    let created = runtime.create_agent_profile(draft(0)).unwrap();
     let id = created["profiles"][4]["id"].as_str().unwrap().to_owned();
     assert!(id.starts_with("custom.agent-profile."));
     assert!(matches!(
-        runtime.handle("agent.profileCreate", draft(0)),
+        runtime.create_agent_profile(draft(0)),
         Err(CoreError::RevisionConflict)
     ));
     let mut invalid = draft(1);
     invalid["instructions"] = json!(" ");
-    assert!(runtime.handle("agent.profileCreate", invalid).is_err());
+    assert!(runtime.create_agent_profile(invalid).is_err());
     let mut builtin_edit = draft(1);
     builtin_edit["id"] = json!("builtin.agent-profile.unknown");
-    assert!(runtime.handle("agent.profileUpdate", builtin_edit).is_err());
+    assert!(runtime.update_agent_profile(builtin_edit).is_err());
     runtime
-        .handle(
-            "agent.profileFavorite",
-            json!({"id":id, "favorite":true, "expectedRevision":1}),
-        )
+        .favorite_agent_profile(json!({"id":id, "favorite":true, "expectedRevision":1}))
         .unwrap();
     let params = json!({"projectId":project["id"], "cwd":root, "agentId":"claude", "model":"default",
         "permission":"plan", "reasoning":"high", "templateRef":id, "bindings":{"prompt":"Inspect changes"}, "attachments":[]});
@@ -52,7 +49,7 @@ fn personal_agent_library_is_durable_versioned_and_plan_pins_instructions() {
     let mut edit = draft(2);
     edit["id"] = json!(id);
     edit["instructions"] = json!("Changed instructions for new sessions.");
-    let updated = runtime.handle("agent.profileUpdate", edit).unwrap();
+    let updated = runtime.update_agent_profile(edit).unwrap();
     assert_eq!(updated["profiles"][4]["version"], 2);
     assert_eq!(updated["profiles"][4]["favorite"], true);
     let pinned = PersonalAgent {
@@ -106,10 +103,7 @@ fn personal_agent_library_is_durable_versioned_and_plan_pins_instructions() {
     };
 
     runtime
-        .handle(
-            "agent.profileDelete",
-            json!({"id":id, "expectedRevision":3}),
-        )
+        .delete_agent_profile(json!({"id":id, "expectedRevision":3}))
         .unwrap();
     assert!(runtime.plan_quick_action_launch(params).is_err());
     drop(runtime);
@@ -177,19 +171,16 @@ fn built_in_agent_edits_keep_identity_and_persist_effective_launch_settings() {
     let project = runtime
         .handle("project.create", json!({"name":"Demo", "folderPath":root}))
         .unwrap();
-    let initial = runtime.handle("agent.libraryGet", json!({})).unwrap();
+    let initial = runtime.agent_library_get().unwrap();
     let id = initial["profiles"][0]["id"].as_str().unwrap().to_owned();
     runtime
-        .handle(
-            "agent.profileFavorite",
-            json!({"id":id, "favorite":true, "expectedRevision":0}),
-        )
+        .favorite_agent_profile(json!({"id":id, "favorite":true, "expectedRevision":0}))
         .unwrap();
     let mut edit = draft(1);
     edit["id"] = json!(id);
     edit["model"] = json!("sonnet");
     edit["permission"] = json!("acceptEdits");
-    let result = runtime.handle("agent.profileUpdate", edit.clone()).unwrap();
+    let result = runtime.update_agent_profile(edit.clone()).unwrap();
     assert_eq!(result["profiles"].as_array().unwrap().len(), 4);
     let saved = &result["profiles"][0];
     assert_eq!(saved["id"], id);
@@ -209,19 +200,16 @@ fn built_in_agent_edits_keep_identity_and_persist_effective_launch_settings() {
     assert_eq!(saved["read_only"], false);
     assert_eq!(saved["favorite"], true);
     assert!(matches!(
-        runtime.handle("agent.profileUpdate", edit.clone()),
+        runtime.update_agent_profile(edit.clone()),
         Err(CoreError::RevisionConflict)
     ));
     let mut invalid = edit.clone();
     invalid["expectedRevision"] = json!(2);
     invalid["model"] = json!("unsupported-model");
-    assert!(runtime.handle("agent.profileUpdate", invalid).is_err());
+    assert!(runtime.update_agent_profile(invalid).is_err());
     assert!(
         runtime
-            .handle(
-                "agent.profileDelete",
-                json!({"id":id, "expectedRevision":2})
-            )
+            .delete_agent_profile(json!({"id":id, "expectedRevision":2}))
             .is_err()
     );
     drop(runtime);
@@ -233,10 +221,7 @@ fn built_in_agent_edits_keep_identity_and_persist_effective_launch_settings() {
         2,
     )
     .unwrap();
-    assert_eq!(
-        runtime.handle("agent.libraryGet", json!({})).unwrap(),
-        result
-    );
+    assert_eq!(runtime.agent_library_get().unwrap(), result);
     assert_eq!(runtime.agent_profile_list()[0]["name"], edit["name"]);
     let preview = runtime.inspect_quick_action(json!({"projectId":project["id"], "cwd":root, "agentId":"claude", "model":"sonnet", "permission":"acceptEdits", "reasoning":"high", "templateRef":id, "bindings":{"prompt":"Inspect changes"}, "attachments":[]})).unwrap();
     assert_eq!(preview["manifest"]["target"]["permission"], "acceptEdits");
@@ -254,7 +239,7 @@ fn built_in_agent_edits_keep_identity_and_persist_effective_launch_settings() {
     edit["expectedRevision"] = json!(2);
     edit["instructions"] = json!("A second revision");
     assert_eq!(
-        runtime.handle("agent.profileUpdate", edit).unwrap()["profiles"][0]["version"],
+        runtime.update_agent_profile(edit).unwrap()["profiles"][0]["version"],
         initial["profiles"][0]["version"].as_u64().unwrap() + 2
     );
     drop(runtime);

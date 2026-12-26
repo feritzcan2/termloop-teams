@@ -2,7 +2,6 @@
 
 mod agent_creator;
 pub(crate) mod agent_work;
-mod environment_setup;
 mod outside_action;
 mod playbook_evaluation;
 pub(crate) mod playbook_fixer;
@@ -128,7 +127,6 @@ pub struct AgentLaunchPlan {
     playbook_evaluator_context: Option<termloop_invocation::PlaybookEvaluatorTaskContext>,
     playbook_fixer_context: Option<termloop_invocation::PlaybookFixerContext>,
     agent_work_context: Option<termloop_invocation::AgentWorkContext>,
-    environment_setup_context: Option<termloop_invocation::EnvironmentSetupContext>,
     step_helper_context: Option<termloop_invocation::StepHelperContext>,
     pub(crate) outside_action_context: Option<termloop_invocation::OutsideActionContext>,
     product_owner: Option<ProductOwnerLaunch>,
@@ -176,8 +174,6 @@ struct QuickActionLaunch {
     personal_agent: Option<termloop_domain::PersonalAgent>,
     prompt: String,
     attachments: Vec<termloop_invocation::QuickActionImageAttachment>,
-    /// Ask the Agent to propose a Jira issue and Task before starting.
-    jira_task_intake: bool,
 }
 
 #[derive(Clone)]
@@ -686,7 +682,6 @@ impl CoreRuntime {
             playbook_evaluator_context: None,
             playbook_fixer_context: None,
             agent_work_context: None,
-            environment_setup_context: None,
             step_helper_context: None,
             outside_action_context: None,
             product_owner: None,
@@ -818,6 +813,7 @@ impl CoreRuntime {
     /// is bound to except its own target selector: the Project, the agent, the
     /// inspected selection, and the exact template. Each improver then adds the
     /// target check its own bindings carry.
+    #[cfg(test)]
     fn take_improver_ticket(&mut self, params: &Value) -> Result<AgentLaunchPlan, CoreError> {
         let launch_ticket = required_string(params, "launchTicket")?;
         let preview = self
@@ -860,6 +856,7 @@ impl CoreRuntime {
         Ok(preview.plan)
     }
 
+    #[cfg(test)]
     fn cache_quick_action_preview(
         &mut self,
         plan: AgentLaunchPlan,
@@ -1034,22 +1031,7 @@ impl CoreRuntime {
             .ok_or_else(|| CoreError::InvalidParams("bindings.prompt".into()))?
             .to_owned();
         let attachments = quick_action_attachments(&params)?;
-        let jira_task_intake = jira_task_intake_requested(&params)?;
         let mut plan = self.plan_agent_launch(params)?;
-        if jira_task_intake {
-            // The approved proposal moves this Agent into a Task worktree,
-            // which only an ordinary Project Agent can do.
-            if template_ref != termloop_invocation::QUICK_ACTION_FREE_PROMPT_TEMPLATE_REF
-                || plan.task_guard.is_some()
-                || !self
-                    .store
-                    .task_source_configurations()
-                    .iter()
-                    .any(|source| source.enabled && source.project_id == plan.project_id)
-            {
-                return Err(CoreError::InvalidParams("jiraTaskIntake".into()));
-            }
-        }
         if personal_agent.is_some() && !matches!(plan.agent_id.as_str(), "codex" | "claude") {
             return Err(CoreError::AgentUnsupported);
         }
@@ -1075,7 +1057,6 @@ impl CoreRuntime {
             personal_agent,
             prompt,
             attachments,
-            jira_task_intake,
         });
         Ok(plan)
     }
@@ -1434,7 +1415,6 @@ impl CoreRuntime {
         self.revalidate_workflow_assistant_launch(plan)?;
         self.revalidate_product_owner_launch(plan)?;
         self.revalidate_outside_action_launch(plan)?;
-        self.revalidate_environment_setup_launch(plan)?;
         self.revalidate_step_helper_launch(plan)?;
         self.revalidate_workflow_launch(plan)?;
         self.revalidate_workflow_creator(plan)?;
@@ -1577,13 +1557,6 @@ impl CoreRuntime {
             AgentMcpRole::WorkflowAssistant { .. } | AgentMcpRole::ContainerAssistant { .. }
         ) {
             workflow_assistant::workflow_assistant_launch(
-                plan,
-                conversation,
-                observation,
-                mcp.ok_or(CoreError::AgentUnsupported)?,
-            )
-        } else if matches!(&plan.mcp_role, AgentMcpRole::EnvironmentSetup { .. }) {
-            environment_setup::environment_setup_launch(
                 plan,
                 conversation,
                 observation,
@@ -1941,14 +1914,6 @@ fn launch_session_name(plan: &AgentLaunchPlan) -> Option<String> {
         .or_else(|| plan.fork_name.clone())
 }
 
-fn jira_task_intake_requested(params: &Value) -> Result<bool, CoreError> {
-    match params.get("jiraTaskIntake") {
-        None | Some(Value::Null) => Ok(false),
-        Some(Value::Bool(value)) => Ok(*value),
-        Some(_) => Err(CoreError::InvalidParams("jiraTaskIntake".into())),
-    }
-}
-
 fn resolve_quick_action_launch(
     plan: &AgentLaunchPlan,
     quick_action: &QuickActionLaunch,
@@ -1957,13 +1922,7 @@ fn resolve_quick_action_launch(
     mcp: Option<termloop_invocation::AgentMcpLaunch<'_>>,
 ) -> Result<termloop_invocation::LaunchPayload, termloop_invocation::InvocationError> {
     let conversation = conversation.in_account(plan.account.as_ref());
-    let intake_prompt;
-    let prompt = if quick_action.jira_task_intake {
-        intake_prompt = termloop_invocation::jira_task_intake_prompt(&quick_action.prompt)?;
-        intake_prompt.as_str()
-    } else {
-        quick_action.prompt.as_str()
-    };
+    let prompt = quick_action.prompt.as_str();
     if let Some(profile) = &quick_action.personal_agent {
         termloop_invocation::personal_agent_for_conversation(
             profile,

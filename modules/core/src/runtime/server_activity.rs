@@ -3,7 +3,6 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 use termloop_domain::{
@@ -11,8 +10,8 @@ use termloop_domain::{
     PlaybookFixerOutcome, SessionKind, bounded_excerpt,
 };
 
+use crate::CoreRuntime;
 use crate::runtime::playbook_evaluation::EVALUATOR_TEMPLATE;
-use crate::{ContainerRuntime, CoreRuntime};
 
 const TITLE_MAX_BYTES: usize = 320;
 
@@ -49,8 +48,6 @@ pub struct ServerActivity {
     pub oldest_change_run_at: Option<u64>,
     /// Each Project's id and folder.
     pub projects: Vec<(String, PathBuf)>,
-    /// `None` when no Project has a run environment, so none is asked.
-    pub containers: Option<Arc<ContainerRuntime>>,
 }
 
 impl CoreRuntime {
@@ -137,9 +134,6 @@ impl CoreRuntime {
                 .iter()
                 .map(|project| (project.id.clone(), PathBuf::from(&project.folder_path)))
                 .collect(),
-            containers: (!self.store.project_run_environments().is_empty())
-                .then(|| self.run_containers())
-                .flatten(),
         }
     }
 
@@ -169,26 +163,10 @@ impl CoreRuntime {
         for (turn_id, session_id) in self.requests.sessions() {
             unattended.insert(session_id, (turn_id, self.request_turn_label(turn_id)));
         }
-        if let Some((run_id, session_id)) = self.setup_agent_session() {
-            unattended.insert(session_id, (run_id, self.setup_label(run_id)));
-        }
         for (run_id, session_id) in self.step_helpers.sessions() {
             unattended.insert(session_id, (run_id, self.step_help_label(run_id)));
         }
         unattended
-    }
-
-    fn setup_label(&self, run_id: &str) -> RunLabel {
-        let mut setups = self.store.environment_setups().iter();
-        setups
-            .find(|setup| setup.agent_run.as_ref().is_some_and(|run| run.id == run_id))
-            .map(|setup| RunLabel {
-                project_id: Some(setup.project_id.clone()),
-                kind: Some(AgentRunKind::Setup),
-                id: Some(run_id.to_owned()),
-                title: None,
-            })
-            .unwrap_or_default()
     }
 
     fn step_help_label(&self, run_id: &str) -> RunLabel {

@@ -1,4 +1,4 @@
-import type { AgentRunDto, ContainerRuntimeState, PackageRegistryStatusDto } from "@termloop/contract/current";
+import type { AgentRunDto, PackageRegistryStatusDto } from "@termloop/contract/current";
 import type { RequestSummary } from "../state/requests.js";
 import type { Route } from "../state/route.js";
 import { agentReady, type SetupReadiness } from "../state/server-readiness.js";
@@ -113,8 +113,8 @@ function projectNeeds({ project, playbook, pullRequestSources, developers }: Tea
   };
 }
 
-function serverMissing(snapshot: TeamsSnapshot, readiness: SetupReadiness | null, docker: ContainerRuntimeState | undefined): readonly Missing[] {
-  const missing: Missing[] = serverTroubles(snapshot, readiness, docker).map(({ todo, mark, view }) => ({ words: todo, mark, route: { view } }));
+function serverMissing(snapshot: TeamsSnapshot, readiness: SetupReadiness | null): readonly Missing[] {
+  const missing: Missing[] = serverTroubles(snapshot, readiness).map(({ todo, mark, view }) => ({ words: todo, mark, route: { view } }));
   if (readiness && !readiness.agents.some(agentReady) && !missing.some(({ route }) => route.view === "teamRuntimes")) {
     // Before GitHub, as on the first page.
     const at = missing.findIndex(({ route }) => route.view === "github");
@@ -126,9 +126,9 @@ function serverMissing(snapshot: TeamsSnapshot, readiness: SetupReadiness | null
 }
 
 /** For an admin: nobody else can do any of it. */
-export function attentionMarks(snapshot: TeamsSnapshot, notes: AttentionNotes, docker?: ContainerRuntimeState): AttentionMarks {
+export function attentionMarks(snapshot: TeamsSnapshot, notes: AttentionNotes): AttentionMarks {
   const unread: Unread = (method, projectId) => snapshot.unavailable?.some((part) => part.method === method && part.projectIds.includes(projectId)) ?? false;
-  const missing = serverMissing(snapshot, notes.readiness, docker);
+  const missing = serverMissing(snapshot, notes.readiness);
   const mark = (view: "github" | "teamRuntimes") => missing.filter(({ route }) => route.view === view).map((one) => one.mark).join(", ") || null;
   return {
     projects: new Map(snapshot.projects.map((project) => [project.project.id, projectNeeds(project, unread, notes)])),

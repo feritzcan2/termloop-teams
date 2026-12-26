@@ -71,12 +71,18 @@ that once; what you change later with `termloopctl access` is kept.
 
 ### Teams mode
 
-A TermLoop daemon runs TermLoop Teams only when it starts with
-`TERMLOOP_PRODUCT=teams`. The image and `install.sh` set it, so there is nothing to do here.
-Set it yourself for a server you install in another way: in the environment
-of the daemon's service, before it starts. Without it the daemon is a Desktop
-one. It then keeps everything Teams stored, but runs none of it and serves no
-dashboard, until it is started with the setting again.
+The daemon always starts as TermLoop Teams. Older services may still set
+`TERMLOOP_PRODUCT=teams`. Any other explicit value prevents startup before
+the daemon opens its state.
+
+### Upgrading from control protocol v9
+
+Upgrade the daemon, Companion, CLI and web assets together. Reload open
+dashboards after the upgrade. A v9 client cannot connect to a v10 daemon.
+Finish any pending Jira issue proposals before stopping the old daemon.
+The v10 server no longer offers the proposal tool, manual session launch,
+personal agent editors or the Desktop workflow and routine editors.
+Existing project settings and pull request sources stay in the Teams store.
 
 ### Agent CLIs
 
@@ -242,8 +248,6 @@ the dashboard, the GitHub App and published verdicts work without a VM.
 - **The dashboard loads but cannot connect or pair.** Its address is not an
   allowed origin; `docker compose exec termloop termloopctl access status` lists
   them.
-- **"This daemon does not run TermLoop Teams."** It was started without
-  `TERMLOOP_PRODUCT=teams`; see [Teams mode](#teams-mode).
 - **It is not back after the host restarted.** Run `docker compose up -d`.
 
 ## Managed Runner in Project settings

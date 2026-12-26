@@ -9,6 +9,7 @@ export type ActiveLine = Readonly<{
   key: string;
   /** What goes on, or what an agent does to which change or request. */
   words: string;
+  agent?: string;
   /** All of it, on hover. */
   title: string;
   href: string;
@@ -46,6 +47,7 @@ function runLine(run: AgentRunDto): ActiveLine {
   const does = waits ? `Waiting to ${step ? "run " + step : later}` : step || now;
   return {
     key: `${run.kind}:${run.id}`,
+    agent: cleanLine(run.agentName, 80),
     words: `${run.trial || run.first ? "Trial: " : ""}${does}${about}`,
     title: [title, cleanLine(run.agentName, 80), run.now ? nowWords(run.now) : ""].filter(Boolean).join(", "),
     href: pageOf(run),

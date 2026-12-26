@@ -7,7 +7,6 @@ use crate::CoreRuntime;
 pub(crate) struct FakeFacts {
     pub(crate) facts: Mutex<Result<PullRequestFacts, ProviderFailure>>,
     pub(crate) own_login: bool,
-    pub(crate) is_private: Option<bool>,
     pub(crate) asked: Mutex<Vec<u64>>,
 }
 
@@ -22,10 +21,6 @@ impl PullRequestFactsSource for FakeFacts {
         assert_eq!(repository.owner, "acme");
         self.asked.lock().unwrap().push(number);
         self.facts.lock().unwrap().clone()
-    }
-
-    fn repository_is_private(&self, _: &GitHubRepository, _: Duration) -> Option<bool> {
-        self.is_private
     }
 
     fn reads_with_own_login(&self, _: &GitHubRepository, _: Duration) -> bool {
@@ -53,7 +48,6 @@ pub(crate) fn install_facts(runtime: &mut CoreRuntime, own_login: bool) -> Arc<F
     let source = Arc::new(FakeFacts {
         facts: Mutex::new(Ok(facts("Why and how"))),
         own_login,
-        is_private: Some(true),
         asked: Mutex::default(),
     });
     runtime.playbook_evaluation.workspaces.facts_source = Some(source.clone());
@@ -65,7 +59,6 @@ fn a_comparison_also_asks_where_the_second_pull_request_begins() {
     let source = FakeFacts {
         facts: Mutex::new(Ok(facts(""))),
         own_login: false,
-        is_private: None,
         asked: Mutex::default(),
     };
     let read = read_pull_request(Some(&source), Some("acme/widgets"), Some(7), Some(8));
@@ -89,7 +82,6 @@ fn the_agents_own_gh_is_only_for_a_server_that_reads_with_it() {
         let source = FakeFacts {
             facts: Mutex::new(Err(ProviderFailure::ProviderFailure)),
             own_login,
-            is_private: Some(true),
             asked: Mutex::default(),
         };
         assert_eq!(read(Some(&source), Some("acme/widgets")), own_login);
@@ -138,7 +130,6 @@ fn a_run_is_by_members_only_when_every_pull_request_of_it_is() {
         let source = FakeFacts {
             facts: Mutex::new(Ok(said)),
             own_login: false,
-            is_private: None,
             asked: Mutex::default(),
         };
         read_pull_request(Some(&source), Some("acme/widgets"), Some(7), None)

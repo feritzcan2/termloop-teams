@@ -188,7 +188,7 @@ export function controlRequestTimeoutMs(method: Method): number {
   if (method === "packageRegistry.give" || method === "packageRegistry.replace") return 45_000;
   // The daemon starts the agent to read its tools and stops it within 45 seconds.
   if (method === "outsideTool.list") return 60_000;
-  return method === "task.cleanupWorktree" || method === "task.discardStaleWorktree" || method === "session.jiraTaskProposalApprove" || method === "taskSource.boardList" || method === "taskSource.boardListStored" || method === "taskSource.statusList" || method === "taskSource.statusListStored" || method === "taskSource.refresh" || method === "playbook.update"
+  return method === "task.cleanupWorktree" || method === "taskSource.refresh" || method === "playbook.update"
     ? LONG_RUNNING_REQUEST_TIMEOUT_MS
     : CONTROL_REQUEST_TIMEOUT_MS;
 }

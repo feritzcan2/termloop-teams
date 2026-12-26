@@ -1,33 +1,8 @@
 use serde_json::json;
 use termloop_contract::current::{
-    COMPANION_METHODS, MCP_AGENT_CREATOR_TOOLS, MCP_HELPER_TOOLS, MCP_IMPROVER_TOOLS,
-    MCP_INTERACTIVE_TOOLS, MCP_STEWARD_TOOLS, METHODS, READ_ONLY_METHODS, validate_mcp_tool_params,
-    validate_method_params,
+    MCP_AGENT_CREATOR_TOOLS, MCP_HELPER_TOOLS, MCP_IMPROVER_TOOLS, MCP_INTERACTIVE_TOOLS,
+    MCP_STEWARD_TOOLS, validate_mcp_tool_params,
 };
-
-#[test]
-fn agent_library_mutations_are_strict_and_full_control_only() {
-    for method in [
-        "agent.creatorPreview",
-        "agent.creatorLaunch",
-        "agent.libraryGet",
-        "agent.profileCreate",
-        "agent.profileUpdate",
-        "agent.profileDelete",
-        "agent.profileFavorite",
-    ] {
-        assert!(METHODS.contains(&method));
-        assert!(!READ_ONLY_METHODS.contains(&method));
-        assert!(!COMPANION_METHODS.contains(&method));
-    }
-    let mut draft = json!({"name":"Reviewer", "description":"Review changes", "category":"Quality", "instructions":"Inspect this", "agentId":"codex", "model":"default", "permission":"plan", "reasoning":"high", "expectedRevision":0});
-    assert!(validate_method_params("agent.profileCreate", &draft));
-    draft["instructions"] = json!("x".repeat(32769));
-    assert!(!validate_method_params("agent.profileCreate", &draft));
-    draft["instructions"] = json!("Inspect this");
-    draft["tools"] = json!(["arbitrary"]);
-    assert!(!validate_method_params("agent.profileCreate", &draft));
-}
 
 #[test]
 fn creator_tools_require_complete_bounded_drafts_and_have_an_exclusive_role() {
@@ -74,12 +49,4 @@ fn creator_tools_require_complete_bounded_drafts_and_have_an_exclusive_role() {
         invalid[field] = value;
         assert!(!validate_mcp_tool_params("agent_profile_create", &invalid));
     }
-    let params = json!({"projectId":"project", "agentId":"codex", "model":"default", "permission":"plan", "reasoning":"high", "templateRef":"builtin.builder.agent"});
-    assert!(validate_method_params("agent.creatorPreview", &params));
-    assert!(!validate_method_params("agent.creatorLaunch", &params));
-    let mut launch = params;
-    launch["launchTicket"] = json!("a".repeat(64));
-    assert!(validate_method_params("agent.creatorLaunch", &launch));
-    launch["templateRef"] = json!("builtin.improve.steward");
-    assert!(!validate_method_params("agent.creatorLaunch", &launch));
 }

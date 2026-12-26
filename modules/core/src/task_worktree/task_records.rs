@@ -3,15 +3,15 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::path::Path;
-use termloop_domain::{
-    IssueLinkProvider, TASK_DEVELOPER_NOTES_MAX, TaskDeveloperNote, TaskRecord, TaskStatus,
-};
+use termloop_domain::{IssueLinkProvider, TaskRecord, TaskStatus};
 
 use super::cleanup::{
     cleanup_operation_json, health_json, presence_json, stale_resolution_operation_json,
 };
 use super::repair::repair_operation_json;
 use crate::{CoreError, CoreRuntime, json_error, required_string, store_error};
+#[cfg(test)]
+use termloop_domain::{TASK_DEVELOPER_NOTES_MAX, TaskDeveloperNote};
 
 pub(crate) const TITLE_LIMIT: usize = 160;
 pub(crate) const BRIEF_LIMIT: usize = 8_000;
@@ -544,6 +544,7 @@ impl CoreRuntime {
         self.task_projection(&task)
     }
 
+    #[cfg(test)]
     pub(crate) fn update_task_developer_notes(
         &mut self,
         params: Value,
@@ -608,10 +609,7 @@ impl CoreRuntime {
         Ok((self.task_projection(&task)?, Vec::new()))
     }
 
-    pub(crate) fn finalize_closed_worktree_removal(
-        &mut self,
-        params: Value,
-    ) -> Result<Value, CoreError> {
+    pub fn finalize_closed_worktree_removal(&mut self, params: Value) -> Result<Value, CoreError> {
         let task_id = required_string(&params, "taskId")?;
         let task = self
             .store
@@ -845,6 +843,7 @@ impl CoreRuntime {
     }
 }
 
+#[cfg(test)]
 fn parse_developer_notes(params: &Value, key: &str) -> Result<Vec<TaskDeveloperNote>, CoreError> {
     let notes = serde_json::from_value::<Vec<TaskDeveloperNote>>(
         params

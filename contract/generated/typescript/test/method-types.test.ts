@@ -1,7 +1,6 @@
 import {
   TermLoopControlClient,
   type ProjectDto,
-  type McpToolSettingsResult,
   type ProjectDeleteResult,
   type ProjectTaskAutomationResult,
   type SessionDto,
@@ -15,13 +14,6 @@ import {
 } from "../src/current.js";
 
 declare const client: TermLoopControlClient;
-
-const mcpSettings: Promise<McpToolSettingsResult> = client.call("mcp.toolSettingsGet");
-const updatedMcpSettings: Promise<McpToolSettingsResult> = client.call("mcp.toolDescriptionUpdate", {
-  tool: "ask_to",
-  description: "Use the visible helper.",
-  expectedRevision: 1,
-});
 
 const createdProject: Promise<ProjectDto> = client.call("project.create", {
   name: "Demo",
@@ -71,17 +63,6 @@ const tasks: Promise<TaskPageDto> = client.call("task.list", {
   projectId: "project-1",
   archiveScope: "active",
 });
-const workflowPreview = client.call("task.previewWorkflow", {
-  taskId: "task-1",
-  workflowId: "workflow-1",
-  goal: "Ship the reusable workflow builder",
-});
-const workflowLaunch = client.call("task.launchWorkflow", {
-  taskId: "task-1",
-  workflowId: "workflow-1",
-  goal: "Ship the reusable workflow builder",
-  launchTicket: "a".repeat(64),
-});
 const archivePreview: Promise<TaskArchivePreviewDto> = client.call("task.inspectArchive", { taskId: "task-1" });
 const archiveResult: Promise<TaskArchiveResultDto> = client.call("task.archive", {
   taskId: "task-1",
@@ -102,8 +83,6 @@ const deletedTask: Promise<TaskDeleteResult> = client.call("task.delete", {
 });
 
 void createdProject;
-void mcpSettings;
-void updatedMcpSettings;
 void updatedProject;
 void deletedProject;
 void taskAutomation;
@@ -112,8 +91,6 @@ void sessions;
 void terminated;
 void createdTask;
 void tasks;
-void workflowPreview;
-void workflowLaunch;
 void archivePreview;
 void archiveResult;
 void restoreResult;
@@ -129,7 +106,7 @@ client.call("project.updateDetails", { projectId: "project-1", name: "Demo" });
 client.call("project.delete", { projectId: "project-1", force: true });
 // @ts-expect-error system.ping accepts no named params.
 client.call("system.ping", { unexpected: true });
-// @ts-expect-error MCP tool identity is a closed generated enum.
+// @ts-expect-error The Desktop MCP description editor is outside Teams control.
 client.call("mcp.toolDescriptionReset", { tool: "unknown", expectedRevision: 1 });
 // @ts-expect-error sessionId must be a string.
 client.call("session.terminate", { sessionId: 42 });

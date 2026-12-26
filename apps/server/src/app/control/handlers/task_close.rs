@@ -162,8 +162,8 @@ fn fresh_branch_checkout(
 /// cleanup removes the checkout, and finalize settles the Task closed so
 /// reopen recreates the checkout and resumes the Agents in it. Content only
 /// the person may discard refuses the close before anything changes, unless
-/// they acknowledged it while reviewing that same checkout, as desktop close
-/// does. A removal that fails after the archive leaves the Task archived with
+/// they acknowledged it while reviewing that same checkout.
+/// A removal that fails after the archive leaves the Task archived with
 /// its checkout, still on the board, and closing it again resumes that
 /// removal.
 pub(in crate::app) async fn close_task(
@@ -245,10 +245,7 @@ pub(in crate::app) async fn close_task(
     let (result, previous_revision, current_revision) = {
         let mut core = state.core.lock().await;
         let previous_revision = core.state_revision();
-        let result = core.handle(
-            "task.finalizeClosedWorktreeRemoval",
-            json!({ "taskId": task_id }),
-        );
+        let result = core.finalize_closed_worktree_removal(json!({ "taskId": task_id }));
         (result, previous_revision, core.state_revision())
     };
     queue_changed_commit_invalidation(

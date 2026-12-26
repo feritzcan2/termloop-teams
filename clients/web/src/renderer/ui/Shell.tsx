@@ -1,3 +1,5 @@
+import { QuickSearch } from "./QuickSearch.js";
+import { useMenuHistory } from "./useMenuHistory.js";
 import { projectProblems } from "../model/problems.js";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { activeWork, runningCounts } from "../model/active-work.js";
@@ -58,8 +60,8 @@ type Row = Readonly<{
 }>;
 
 /** What there is to see of the chosen Project, or of all of them. */
-function projectRows(state: ProjectionState, model: Overview | null, projectId: string | null, settingUp: boolean, addedDevelopers: number, marks: AttentionMarks, problems: number): readonly Row[] {
-  const runs: Row = { place: "runs", label: "Runs", href: routeHref(runsRoute(projectId)), glyph: "list" };
+function projectRows(state: ProjectionState, model: Overview | null, projectId: string | null, settingUp: boolean, addedDevelopers: number, marks: AttentionMarks, problems: number, running: number): readonly Row[] {
+  const runs: Row = { place: "runs", label: "Runs", href: routeHref(runsRoute(projectId)), glyph: "run", count: running ? { value: running, words: `${running} running` } : undefined };
   if (projectId === null) {
     const needs = model?.needsPerson.length ?? 0;
     return [{ place: "overview", label: settingUp ? "Set up TermLoop" : "Overview", href: routeHref({ view: "overview" }), glyph: "overview", count: needs ? { value: needs, words: needWords(needs) } : undefined }, runs];
@@ -69,7 +71,7 @@ function projectRows(state: ProjectionState, model: Overview | null, projectId: 
   const needs = marks.projects.get(projectId);
   return [
     { place: "changes", label: "Changes", href: routeHref(homeRoute(projectId)), glyph: "pullRequest", count: project && { value: project.changeCount, words: `${project.changeCount} open` }, needs: project?.attentionCount ? needWords(project.attentionCount) : null },
-    { place: "requests", label: "Requests", href: routeHref({ view: "requests", projectId }), glyph: "comment", needs: needs?.requests?.words },
+    { place: "requests", label: "Requests", href: routeHref({ view: "requests", projectId }), glyph: "comment", count: needs?.requests ? { value: needs.requests.count, words: needs.requests.words } : undefined, needs: needs?.requests?.words },
     { place: "workflow", label: "Workflow", href: routeHref({ view: "workflow", projectId }), glyph: "workflow" },
     { place: "developers", label: "Developers", href: routeHref({ view: "developers", projectId }), glyph: "people", count: developers?.onlyEnabled ? { value: developers.developers.length, words: `${developers.developers.length} opened a pull request` } : undefined, added: addedDevelopers, needs: needs?.developers },
     runs,
@@ -86,7 +88,7 @@ type ServerTab = Readonly<{ label: string; href: string; current: boolean; /** W
     and Docker is there once it is known, which it never is to a viewer. */
 function serverTabs(route: Route, docker: string | null | undefined, packages: boolean, marks: AttentionMarks): readonly ServerTab[] {
   const tab = (label: string, view: "github" | "slack" | "packages" | "teamMembers" | "health" | "docker", warning: string | null = null): ServerTab => ({ label, href: routeHref({ view }), current: route.view === view, warning });
-  return [tab("GitHub", "github", marks.github), tab("Slack", "slack", marks.slack), ...packages ? [tab("Packages", "packages", marks.packages)] : [], tab("Members", "teamMembers"), tab("Health", "health"), ...docker === undefined ? [] : [tab("Docker", "docker", docker)]];
+  return [tab("GitHub", "github", marks.github), tab("Slack", "slack", marks.slack), ...packages ? [tab("Packages", "packages", marks.packages)] : [], tab("Members", "teamMembers"), tab("Health", "health"), ...docker === undefined ? [] : [tab("Runners", "docker", docker)]];
 }
 
 /** What all Projects share. The server's row leads to what is wrong there. */
@@ -125,8 +127,8 @@ const NARROW = "(max-width: 820px)";
 function ToggleButton({ control }: { control: MenuControl }) {
   const warning = control.open ? null : control.warning;
   const active = control.open ? null : control.active;
-  const label = control.open ? "Hide the menu" : `Show the menu${warning || active ? `: ${[warning, active].filter(Boolean).join(". ")}` : ""}`;
-  return <button type="button" className="icon-button menu-toggle" aria-label={label} title={label} aria-expanded={control.open} aria-controls={MENU_ID} onClick={control.toggle}>
+  const label = control.open ? (control.narrow ? "Hide the menu" : "Collapse sidebar") : `${control.narrow ? "Show the menu" : "Expand sidebar"}${warning || active ? `: ${[warning, active].filter(Boolean).join(". ")}` : ""}`;
+  return <button type="button" className="icon-button menu-toggle" aria-label={label} title={control.narrow ? label : `${label} (⌘ \\)`} aria-keyshortcuts={control.narrow ? undefined : "Meta+\\ Control+\\"} aria-expanded={control.open} aria-controls={MENU_ID} onClick={control.toggle}>
     <Glyph name="panel" />{warning ? <span className="status-dot" /> : active ? <span className="status-dot at-work" /> : null}
   </button>;
 }
@@ -171,6 +173,8 @@ export function Shell(props: { state: ProjectionState; route: Route; /** The cho
   const [menuOpen, setMenuOpen] = useState(readOpen);
   // The drawer belongs to the page it was opened on, so navigating closes it.
   const routeKey = routeHref(route);
+  const [search, setSearch] = useState(false);
+  const [recent] = useMenuHistory("changes", route.view === "change" ? routeKey : null);
   const [drawerRoute, setDrawerRoute] = useState<string | null>(null);
   if (drawerRoute !== null && drawerRoute !== routeKey) setDrawerRoute(null);
   const open = narrow ? drawerRoute === routeKey : menuOpen;
@@ -187,12 +191,12 @@ export function Shell(props: { state: ProjectionState; route: Route; /** The cho
   useEffect(() => { if (looking && developers) markDevelopersSeen(developers); }, [looking, developers]);
   const selectedProject = state.snapshot?.projects.find(item => item.project.id === projectId);
   const problems = useMemo(() => selectedProject ? projectProblems(selectedProject).length : 0, [selectedProject]);
-  const rows = projectRows(state, model, projectId, props.canAddProject && model?.projects.length === 0, addedDevelopers, marks, problems);
-  const shared = sharedRows(tabs, marks);
-  const hidden = [...rows, ...shared].filter((row) => row.needs && (!narrow || row.inMenuOnly || shared.includes(row))).map((row) => `${row.label}: ${row.needs}`).join(". ");
   const running = useMemo(() => notes ? runningCounts(notes) : new Map<string, number>(), [notes]);
   const work = useCalm(useMemo(() => notes && projectId !== null ? activeWork(projectId, notes) : [], [notes, projectId]));
   const everywhere = [...running.values()].reduce((sum, count) => sum + count, 0);
+  const rows = projectRows(state, model, projectId, props.canAddProject && model?.projects.length === 0, addedDevelopers, marks, problems, projectId ? running.get(projectId) ?? 0 : everywhere);
+  const shared = sharedRows(tabs, marks);
+  const hidden = [...rows, ...shared].filter((row) => row.needs && (!narrow || row.inMenuOnly || shared.includes(row))).map((row) => `${row.label}: ${row.needs}`).join(". ");
   const active = projectId !== null ? work : everywhere ? [{ key: "all", words: `${everywhere} ${everywhere === 1 ? "agent" : "agents"} working`, title: "", href: routeHref(runsRoute(null)), waits: false, since: null }] : [];
   const activeWords = active.map(({ words }) => words).join(". ") || null;
   const missing = useMemo(() => notes ? missingFor(projectId, marks, notes) : [], [projectId, marks, notes]);
@@ -215,6 +219,21 @@ export function Shell(props: { state: ProjectionState; route: Route; /** The cho
     project: open || chosenName === undefined ? null : { label: chosenName, href: routeHref(homeRoute(projectId)) },
   }), [open, narrow, routeKey, chosenName, projectId, hidden, activeWords, place, tabs, marks]);
 
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.shiftKey || event.altKey || !(event.metaKey || event.ctrlKey)) return;
+      if (event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        if (!event.repeat) setSearch(value => !value);
+      } else if (!narrow && !search && (event.key === "\\" || event.code === "Backslash")) {
+        event.preventDefault();
+        if (!event.repeat) control.toggle();
+      }
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, [control, narrow, search]);
+  const configuration = (row: Row) => ["workflow", "developers", "settings"].includes(row.place);
   const current = (row: Row) => row.place !== place ? undefined : BELOW.includes(route.view) ? "true" as const : "page" as const;
   const rest = useMemo(() => new Map([...marks.projects].flatMap(([id, { requests, settings, developers }]): [string, Need][] => requests || settings || developers ? [[id, { count: (requests?.count ?? 0) + (settings ? 1 : 0) + (developers ? 1 : 0), words: [requests?.words, settings, developers].filter(Boolean).join(", ") }]] : [])), [marks]);
   const projectSwitch = model
@@ -225,7 +244,7 @@ export function Shell(props: { state: ProjectionState; route: Route; /** The cho
     <div className="shell">
       {narrow ? <div className="top-bar" ref={barRef}><ToggleButton control={control} />{projectSwitch}{account}</div> : null}
       <aside
-        id={MENU_ID} ref={menuRef} className="menu" hidden={!open} aria-label="Menu"
+        id={MENU_ID} ref={menuRef} className="menu" data-compact={!narrow && !open || undefined} hidden={narrow && !open} aria-label="Menu"
         onKeyDown={(event) => {
           if (!narrow || event.key !== "Escape") return;
           event.preventDefault();
@@ -235,14 +254,30 @@ export function Shell(props: { state: ProjectionState; route: Route; /** The cho
       >
         {narrow ? null : projectSwitch}
         <nav className="side-nav" aria-label="Pages">
-          <ul className="nav-list">{rows.map((row) => <NavRow key={row.place} row={row} current={current(row)} />)}</ul>
+          <button className="quick-launch" title="Quick search (⌘ K)" aria-label="Quick search" aria-keyshortcuts="Meta+k Control+k" aria-haspopup="dialog" onClick={() => setSearch(true)}>
+            <Glyph name="search" /><span>Quick search</span>{narrow ? null : <kbd>⌘ K</kbd>}
+          </button>
+          <div className="nav-group">
+            <h2 className="menu-heading">Workspace</h2>
+            <ul className="nav-list">{rows.filter(row => !configuration(row)).map(row => <NavRow key={row.place} row={row} current={current(row)} />)}</ul>
+          </div>
+          {rows.some(configuration) ? <div className="nav-group">
+            <h2 className="menu-heading">Configuration</h2>
+            <ul className="nav-list">{rows.filter(configuration).map(row => <NavRow key={row.place} row={row} current={current(row)} />)}</ul>
+          </div> : null}
           <MenuStatus active={active} runsHref={routeHref(runsRoute(projectId))} missing={missing} now={now} />
-          <h2 className="visually-hidden">For all Projects</h2>
-          <ul className="nav-list nav-shared">{shared.map((row) => <NavRow key={row.place} row={row} current={current(row)} />)}</ul>
+          <div className="nav-shared">
+            <h2 className="menu-heading">Global</h2>
+            <ul className="nav-list">{shared.map((row) => <NavRow key={row.place} row={row} current={current(row)} />)}</ul>
+          </div>
         </nav>
         {narrow ? null : account}
       </aside>
       {narrow && open ? <div className="menu-scrim" onClick={control.toggle} /> : null}
+      {search ? <QuickSearch snapshot={state.snapshot} pages={[...rows, ...shared]} recent={recent} close={() => {
+        setSearch(false);
+        if (narrow) setDrawerRoute(null);
+      }} /> : null}
       {props.children}
       {narrow ? <nav className="bottom-bar" aria-label="Main pages">
         {rows.filter((row) => !row.inMenuOnly).map((row) => <a key={row.place} href={row.href} aria-current={current(row)}><Glyph name={row.glyph} />{row.label}<NeedsDot words={row.needs} />{row.added ? <AddedBadge count={row.added} /> : null}</a>)}
@@ -252,11 +287,13 @@ export function Shell(props: { state: ProjectionState; route: Route; /** The cho
 }
 
 function NavRow({ row, current }: { row: Row; current: "page" | "true" | undefined }) {
-  return <li><a className="nav-item" href={row.href} aria-current={current}>
+  const count = row.count?.value ? row.count : null;
+  const title = [row.label, row.added ? `${row.added} new` : count?.words, row.needs].filter(Boolean).join(" · ");
+  return <li data-place={row.place}><a className="nav-item" title={title} href={row.href} aria-current={current}>
     <Glyph name={row.glyph} />
     <span className="nav-label">{row.label}</span>
     <NeedsDot words={row.needs} />
-    {row.added ? <AddedBadge count={row.added} /> : row.count ? <span className="nav-count" title={row.count.words}><span aria-hidden="true">{row.count.value}</span><span className="visually-hidden">, {row.count.words}</span></span> : null}
+    {row.added ? <AddedBadge count={row.added} /> : count ? <span className="nav-count" title={count.words}><span aria-hidden="true">{count.value}</span><span className="visually-hidden">, {count.words}</span></span> : null}
   </a></li>;
 }
 

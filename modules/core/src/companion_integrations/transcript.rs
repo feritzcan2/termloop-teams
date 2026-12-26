@@ -425,6 +425,7 @@ impl CoreRuntime {
         }))
     }
 
+    #[cfg(test)]
     pub(crate) fn clear_companion_transcript(&mut self, params: Value) -> Result<Value, CoreError> {
         let project_id = required_string(&params, "projectId")?;
         let expected_revision = params

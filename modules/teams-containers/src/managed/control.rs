@@ -352,8 +352,7 @@ impl RunnerBuild {
         self.ready.as_ref()?;
         let path = self
             .runtime
-            .identity_path
-            .parent()?
+            .state_directory
             .join("runner-vms")
             .join(format!("{}.json", self.saved.id));
         Some((path, serde_json::to_vec(&self.saved).ok()?))

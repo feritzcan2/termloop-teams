@@ -9,7 +9,7 @@ use super::*;
 
 pub(super) const STEP_HELPER_TEMPLATE: PromptTemplate = PromptTemplate {
     id: "builtin.agent.step-helper",
-    version: 3,
+    version: 4,
     authored_body: include_str!("../../../resources/prompts/builtin.agent.step-helper.md"),
 };
 
@@ -156,15 +156,12 @@ fn run_lines(run: &StepHelperRun) -> String {
 }
 
 /// The names of the asset's values, in the order it uses them.
-const VALUES: [&str; 17] = [
+const VALUES: [&str; 14] = [
     "step",
     "run",
     "known",
     "checkout_commit",
-    "storage",
     "memory_mb",
-    "network",
-    "allowed_hosts",
     "docker",
     "architecture",
     "command_seconds",

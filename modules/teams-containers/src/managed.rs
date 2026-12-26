@@ -215,25 +215,15 @@ impl ContainerRuntime {
             run_id: request.run_id.clone(),
             name: lease.id.clone(),
             managed: Some(lease),
-            parts: RunParts::default(),
-            disk: None,
-            asked_docker: request.docker,
-            docker: None,
-            allowed_mb: Mutex::new(environment.memory_mb),
             environment,
-            has_proxy: false,
             // Only eligible, trusted VM jobs reach this constructor.
-            installs_programs: true,
-            reads_cache: false,
-            is_background: false,
-            is_a_run: true,
             commands_max: RUN_COMMANDS_MAX,
             ends_at_epoch_ms: termloop_platform::current_epoch_ms()
                 .saturating_add(total.as_millis() as u64),
             ends_at: Instant::now() + total,
             state: Mutex::default(),
         });
-        self.measures.begin(&request.run_id, vec![]);
+        self.measures.begin(&request.run_id);
         let setup = container.set_up();
         if container.is_closed() {
             container.remove();
@@ -255,8 +245,6 @@ fn eligible(r: &RunContainerRequest) -> bool {
     r.environment.enabled
         && r.environment.network == RunNetwork::Open
         && r.docker == OwnDocker::Started
-        && !r.makes_image
-        && !r.is_background()
 }
 
 pub(super) struct Lease {

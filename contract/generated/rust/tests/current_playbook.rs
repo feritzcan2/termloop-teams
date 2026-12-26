@@ -319,34 +319,6 @@ fn playbook_step_carries_its_completion_policy_and_retry_delay() {
 }
 
 #[test]
-fn routine_trigger_mode_is_a_closed_wire_choice() {
-    for mode in ["schedule", "onDemand"] {
-        assert!(validate_method_params(
-            "routine.configurationCreate",
-            &json!({
-                "projectId": "project-1",
-                "triggerMode": mode,
-                "name": "PR checker",
-                "scheduleIntervalSeconds": 900,
-                "whileWaiting": {"mode":"off","instructions":""},
-                "expectedRevision": 7
-            })
-        ));
-    }
-    assert!(!validate_method_params(
-        "routine.configurationCreate",
-        &json!({
-            "projectId": "project-1",
-            "triggerMode": "whenever",
-            "name": "PR checker",
-            "scheduleIntervalSeconds": 900,
-            "whileWaiting": {"mode":"off","instructions":""},
-            "expectedRevision": 7
-        })
-    ));
-}
-
-#[test]
 fn a_playbook_keeps_the_pipelines_it_is_not_walking() {
     let kept = json!({
         "name": "Code review",

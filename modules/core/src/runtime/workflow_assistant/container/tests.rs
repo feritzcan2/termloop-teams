@@ -4,10 +4,7 @@ use termloop_domain::{
 use termloop_observability::{ContainerCommandRecord, ContainerRunRecord};
 
 use super::*;
-use crate::runtime::playbook_evaluation::run_commands::tests::{Run, configuration};
-use crate::runtime::playbook_evaluation::workspace::tests::{
-    install_fake_for, occupy_with_containers,
-};
+use crate::runtime::playbook_evaluation::run_commands::tests::Run;
 use crate::session_launch::{AgentMcpRole, PlannedEvaluator, planned_evaluator};
 use crate::{ContainerEngineWatch, EndedContainerRun, ServerHealth};
 
@@ -442,76 +439,4 @@ fn a_setup_opens_the_project() {
     let before = help.saved();
     assert_eq!(help.apply()["setUpProjectId"], json!(project));
     assert_eq!(help.saved(), before);
-}
-
-#[test]
-fn the_engine_is_changed_only_as_far_as_it_can_be() {
-    let propose = |range: Option<ResizeRange>, memory: Option<u32>| {
-        let mut help = Help::asked("Is it enough?");
-        if let Some(range) = range {
-            help.run.runtime.note_engine_resize(range);
-        }
-        let mut proposal =
-            json!({ "title": "More", "projectId": help.run.project, "kind": "resizeEngine" });
-        if let Some(memory) = memory {
-            proposal["engineMemoryMb"] = json!(memory);
-        }
-        let answer = help.propose(proposal);
-        (help, answer["status"].clone())
-    };
-    let possible = ResizeRange::possible(4_096, 9_216);
-    let range = Some(possible);
-    assert_eq!(propose(None, Some(8_192)).1, "refused");
-    for wrong in [None, Some(4_096), Some(9_217)] {
-        assert_eq!(propose(range, wrong).1, "refused");
-    }
-    let (mut help, status) = propose(range, Some(8_192));
-    assert_eq!(status, "delivered");
-    let shown = help.view()["proposal"].clone();
-    assert_eq!(shown["engineMemoryMb"], 8_192);
-    assert_eq!(shown["engineMemoryBeforeMb"], 4_096);
-    let id = shown["id"].as_str().unwrap().to_owned();
-    let core = &mut help.run.runtime;
-    assert_eq!(core.engine_proposal(&id).unwrap(), Some(8_192));
-    assert_eq!(core.engine_proposal("another").unwrap(), None);
-    // Others run there: the admin has to name them, and it stays open.
-    let refused = core.refuse_engine_proposal(&ResizeRefusal::OtherContainers(vec!["db".into()]));
-    assert_eq!(refused["refusal"], "otherContainers");
-    assert_eq!(
-        refused["otherContainers"],
-        json!({ "count": 1, "names": ["db"] })
-    );
-    let refused = core.refuse_engine_proposal(&ResizeRefusal::AlreadyWorking);
-    assert_eq!(
-        (&refused["refusal"], &refused["detail"]),
-        (&json!("invalid"), &json!("alreadyWorking"))
-    );
-    assert_eq!(help.view()["proposal"]["state"], "open");
-    // Somebody changed it meanwhile.
-    help.run
-        .runtime
-        .note_engine_resize(ResizeRange::possible(6_144, 9_216));
-    assert_eq!(help.view()["proposal"]["stale"], true);
-    assert_eq!(help.run.runtime.engine_proposal(&id).unwrap(), None);
-    assert_eq!(help.apply()["refusal"], "movedOn");
-    help.run.runtime.note_engine_resize(possible);
-    assert_eq!(help.apply()["accepted"], true);
-}
-
-#[test]
-fn nothing_starts_while_the_engine_restarts() {
-    use crate::runtime::playbook_evaluation::workspace::engine_places::ENGINE_RESTARTING;
-    let mut help = Help::new();
-    let project = help.run.project.clone();
-    install_fake_for(&mut help.run.runtime, &project);
-    let core = &mut help.run.runtime;
-    occupy_with_containers(core, 1, &configuration("elsewhere"));
-    core.hold_containers(true);
-    assert_eq!(core.containers_at_work(), 1);
-    let claim = help.run.claim("check-held");
-    assert_eq!(help.run.wait_reason(&claim), ENGINE_RESTARTING);
-    help.run.runtime.hold_containers(false);
-    let claim = help.run.claim("check-free");
-    help.run.plan(&claim);
-    assert_eq!(help.run.runtime.containers_at_work(), 2);
 }

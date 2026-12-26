@@ -1,5 +1,5 @@
-//! The daemon's own diagnostics. A packaged desktop discards daemon stderr, so
-//! warnings and panics also go to one private, size-bounded file.
+//! The daemon also records warnings and panics in a private, size-bounded
+//! file for installations where stderr is unavailable.
 
 use std::io::Write;
 use std::path::Path;

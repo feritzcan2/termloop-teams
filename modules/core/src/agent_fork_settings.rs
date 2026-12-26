@@ -80,7 +80,7 @@ mod tests {
             1,
         )
         .unwrap();
-        let initial = runtime.handle("agent.forkSettingsGet", json!({})).unwrap();
+        let initial = runtime.agent_fork_settings_get();
         assert_eq!(initial["systemPromptEnabled"], true);
         assert_eq!(initial["autoContinueInterruptedEnabled"], false);
         assert!(
@@ -96,14 +96,11 @@ mod tests {
                 .contains("still working")
         );
         assert!(matches!(
-            runtime.handle("agent.forkSettingsSet", json!({})),
+            runtime.set_agent_fork_settings(json!({})),
             Err(CoreError::InvalidParams(_))
         ));
         let updated = runtime
-            .handle(
-                "agent.forkSettingsSet",
-                json!({ "systemPromptEnabled": false }),
-            )
+            .set_agent_fork_settings(json!({ "systemPromptEnabled": false }))
             .unwrap();
         assert_eq!(updated["systemPromptEnabled"], false);
         assert_eq!(updated["autoContinueInterruptedEnabled"], false);
@@ -134,21 +131,15 @@ mod tests {
             1,
         )
         .unwrap();
-        let initial = runtime.handle("agent.forkSettingsGet", json!({})).unwrap();
+        let initial = runtime.agent_fork_settings_get();
         assert_eq!(initial["autoContinueInterruptedEnabled"], false);
         assert_eq!(initial["restartContinuePrompt"], "Continue your work.\n");
         assert!(matches!(
-            runtime.handle(
-                "agent.forkSettingsSet",
-                json!({ "autoContinueInterruptedEnabled": "yes" })
-            ),
+            runtime.set_agent_fork_settings(json!({ "autoContinueInterruptedEnabled": "yes" })),
             Err(CoreError::InvalidParams(_))
         ));
         let updated = runtime
-            .handle(
-                "agent.forkSettingsSet",
-                json!({ "autoContinueInterruptedEnabled": true }),
-            )
+            .set_agent_fork_settings(json!({ "autoContinueInterruptedEnabled": true }))
             .unwrap();
         assert_eq!(updated["autoContinueInterruptedEnabled"], true);
         assert_eq!(updated["systemPromptEnabled"], true);

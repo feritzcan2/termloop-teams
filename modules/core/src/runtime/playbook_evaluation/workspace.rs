@@ -43,10 +43,7 @@ use crate::runtime::server_activity::RunLabel;
 use crate::task_source::ChangePair;
 use crate::task_source::OwnPullRequest;
 use crate::{CoreError, CoreRuntime};
-use engine_places::EnginePlaces;
-use termloop_teams_containers::cache::RunCacheMount;
 use termloop_teams_containers::journals::RunJournals;
-use termloop_teams_containers::kept_tree::KeptTree;
 use termloop_teams_containers::own_docker::OwnDocker;
 use termloop_teams_containers::{
     CONTAINER_RUNTIME_UNAVAILABLE, ContainerRuntime, PreparedRun, RunContainer,
@@ -59,8 +56,6 @@ pub const EVALUATION_WORKSPACES_PER_PROJECT: usize = 4;
 /// requests read (`request/turn.rs`): a request keeps its place for good, so
 /// more evaluators may only be given places nobody had.
 const EVALUATION_SLOTS: [usize; EVALUATION_WORKSPACES_PER_PROJECT] = [0, 1, 4, 5];
-/// Of what the server does by itself, which no run ever waits for.
-const BACKGROUND_SLOT: usize = 6;
 /// The wait reason of a step whose Project has no free workspace, or whose
 /// server has no free run container.
 pub(crate) const NO_FREE_WORKSPACE: &str = "evaluationCapacity";
@@ -311,8 +306,6 @@ pub(crate) struct LeaseUse {
     pub(crate) run: RunLabel,
     /// The title of the step it works at.
     pub(crate) step: Option<String>,
-    /// It fills the Project's dependency cache and belongs to no run.
-    pub(crate) warm_up: bool,
 }
 
 impl LeaseUse {
@@ -332,7 +325,6 @@ impl LeaseUse {
                 title,
             },
             step,
-            warm_up: false,
         }
     }
 }
@@ -348,8 +340,6 @@ pub(super) struct Lease {
     run: Option<ProjectRunEnvironment>,
     /// What it is listed as.
     kind: ContainerRunKind,
-    /// How a warm-up or setup ended, with the end of what failed.
-    ended_as: Option<(String, Option<String>)>,
     /// Taken when the run ends; the lease then lasts until it is removed.
     pub(super) container: Option<Arc<RunContainer>>,
     /// Its container is being removed.
@@ -357,36 +347,6 @@ pub(super) struct Lease {
     /// What the commands of its agent did so far.
     commands: PlaybookRunCommands,
     used_for: LeaseUse,
-}
-
-impl Lease {
-    /// One no evaluator settles: the warm-up itself ends it.
-    pub(super) fn for_warm_up(
-        project_id: String,
-        slot: usize,
-        commit: EvaluationCommit,
-        environment: ProjectRunEnvironment,
-        kind: ContainerRunKind,
-    ) -> Self {
-        Self {
-            project_id,
-            slot,
-            commit,
-            prepared: None,
-            session_id: None,
-            run: Some(environment),
-            kind,
-            ended_as: None,
-            container: None,
-            ending: false,
-            commands: PlaybookRunCommands::default(),
-            used_for: LeaseUse {
-                since_epoch_ms: termloop_platform::current_epoch_ms(),
-                warm_up: true,
-                ..LeaseUse::default()
-            },
-        }
-    }
 }
 
 #[derive(Default)]
@@ -406,40 +366,20 @@ pub(crate) struct EvaluationWorkspacePool {
     pub(crate) journals: RunJournals,
     /// Containers of ended runs, until the server takes them to remove them.
     pub(super) ended_containers: Vec<EndedRunContainer>,
-    pub(super) set_up: Option<super::environment_setup::set_up::RunningSetup>,
-    pub(super) automatic: super::environment_setup::automation::AutomaticSetups,
-    pub(super) engine: EnginePlaces,
     ended_runs: Vec<run_record::EndedContainerRun>,
 }
 
 /// Every place a Project's worktrees can have.
 pub(crate) fn workspace_slots() -> impl Iterator<Item = usize> {
-    EVALUATION_SLOTS
-        .into_iter()
-        .chain(REQUEST_WORKSPACES)
-        .chain([BACKGROUND_SLOT])
+    EVALUATION_SLOTS.into_iter().chain(REQUEST_WORKSPACES)
 }
 
 impl EvaluationWorkspacePool {
-    /// The place for what the server does by itself, while nothing else is at
-    /// work.
-    pub(super) fn background_slot(&self) -> Option<usize> {
-        self.leases.is_empty().then_some(BACKGROUND_SLOT)
-    }
-
-    pub(crate) fn is_background_slot(slot: usize) -> bool {
-        slot == BACKGROUND_SLOT
-    }
-
-    /// Every place for a container is taken: by runs, setups, and cache
-    /// warm-ups of all Projects together, those being removed included. Each
-    /// has at most one proxy container beside its own, and before that a short
-    /// one that readies its volumes; both belong to its place. What the server
-    /// does by itself takes none, as it must not keep a run waiting.
+    /// Count all active and releasing runner workspaces across projects.
     pub(super) fn containers_are_full(&self, jobs_at_once: u32) -> bool {
         self.leases
             .values()
-            .filter(|lease| lease.run.is_some() && lease.slot != BACKGROUND_SLOT)
+            .filter(|lease| lease.run.is_some())
             .count()
             >= jobs_at_once as usize
     }
@@ -527,9 +467,6 @@ impl RunContainerPlan {
                 git: self
                     .containers
                     .noting_no_git(provider.git_for_a_copy(request, workspace)),
-                cache: RunCacheMount::Empty,
-                makes_image: false,
-                tree: KeptTree::None,
                 docker,
             },
             access.clone().flatten(),
@@ -790,7 +727,6 @@ impl CoreRuntime {
                 session_id: None,
                 run: run.as_ref().map(|run| run.environment.clone()),
                 kind: ContainerRunKind::Run,
-                ended_as: None,
                 container: None,
                 ending: false,
                 commands: PlaybookRunCommands::default(),

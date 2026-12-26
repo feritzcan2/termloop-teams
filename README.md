@@ -30,9 +30,9 @@ pnpm check
 pnpm test
 ```
 
-The installer configures the daemon with `TERMLOOP_PRODUCT=teams` and
-separate state and runtime directories. Use the installer for deployment.
-The server source retains compatibility with the original desktop protocol.
+The daemon always runs TermLoop Teams. Use the installer to keep Teams state
+and runtime directories separate from other installations. Upgrade the CLI,
+web dashboard and daemon together when the control protocol major changes.
 
 ## Origin and license
 

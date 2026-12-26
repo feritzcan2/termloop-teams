@@ -1,130 +1,21 @@
-import type { ContainerCapacityDto, ContainerCapacityReasonDto, ContainerEngineGetResult, ContainerProposalDto, ContainerRunDto, ContainerSizingDto, ContainerSizingReasonDto } from "@termloop/contract/current";
+import type { ContainerEngineGetResult, ContainerRunDto, ContainerSizingDto, ContainerSizingReasonDto } from "@termloop/contract/current";
 import type { HealthSpan } from "../state/health.js";
 import type { TeamsSnapshot } from "../state/teams-snapshot.js";
 import type { StatusTone } from "../ui/icons.js";
-import { dockerDown, downTitle, DOWN_STEPS, WITHOUT_DOCKER } from "./docker-down.js";
-import { LIMITS } from "./docker-limits.js";
 import { formatAgo, formatDuration, formatElapsed } from "./duration.js";
 import { formatMemory, runHref, timeChart, type ChartedValue, type HealthChart } from "./health-model.js";
 import { outcomeOf } from "./run-model.js";
 import { cleanLine } from "./untrusted.js";
 import { capitalized } from "./workflow-facts.js";
-
-/** What the menu says instead of "Docker"; null while nothing is wrong. */
-export function dockerWarning({ state, reasons, runtime }: ContainerCapacityDto): string | null {
-  const down = dockerDown(runtime);
-  if (down) return downTitle(down);
-  if (state === "tooSmall") return "Docker is too small";
-  if (state !== "tight") return null;
-  const gravest = reasons[0]?.code;
-  return gravest === "limitTooLow" ? "Memory limit too low" : gravest === "diskLow" ? "Docker's disk is nearly full" : "Docker is nearly full";
-}
-
-/** Whether more memory for the engine would end something. The limit of a
-    job and the disk are not ended by it. */
-const wantsMemory = ({ reasons }: ContainerCapacityDto) => reasons.some(({ code }) => code !== "limitTooLow" && code !== "diskLow");
-
-const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"];
-const countWord = (count: number) => WORDS[count] ?? String(count);
 const runs = (count: number) => `${count} ${count === 1 ? "run" : "runs"}`;
 const listed = (parts: readonly string[]) => parts.length < 2 ? parts[0] ?? "" : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
-/** Memory is held only while a command runs, so agents work side by side
-    and only the heavy commands take turns: "two heavy commands fit at once" */
-const fitting = (count: number) => count === 1 ? "one heavy command fits at a time" : `${countWord(count)} heavy commands fit at once`;
-
 function projectName(projectId: string, snapshot: TeamsSnapshot): string {
   return cleanLine(snapshot.projects.find(({ project }) => project.id === projectId)?.project.name, 100) || "A removed Project";
 }
 
-/** "Payments API, Mobile app and 3 others" */
-function projectNames(ids: readonly string[], snapshot: TeamsSnapshot): string {
-  const names = ids.slice(0, ids.length > 3 ? 2 : 3).map((id) => projectName(id, snapshot));
-  return listed(ids.length > 3 ? [...names, `${ids.length - 2} others`] : names);
-}
-
-export type DockerReason = Readonly<{ text: string; /** The limits of every job end it, not the engine's memory. */ byLimits: boolean }>;
-
-/** What the server keeps free for the engine itself. */
-const ENGINE_RESERVE_MB = 512;
-
-function reasonView(reason: ContainerCapacityReasonDto, sizing: ContainerSizingDto | undefined, snapshot: TeamsSnapshot, now: number): DockerReason {
-  const { code, projectIds, count = 0, neededMb, limitMb, waitedMs, waitingNow } = reason;
-  const of = projectIds.length ? ` of ${projectNames(projectIds, snapshot)}` : "";
-  const last = reason.lastAtEpochMs === undefined ? "" : `, last ${formatAgo(reason.lastAtEpochMs, now)}`;
-  const said = (text: string, byLimits = false): DockerReason => ({ text, byLimits });
-  switch (code) {
-    case "killedForMemory": return said(`Docker ran out of memory in ${runs(count)}${of}${last}.`);
-    case "waitedForMemory": return said(`${count ? `Commands in ${runs(count)}${of} waited for memory${waitedMs ? `, ${formatDuration(0, waitedMs)} in all` : ""}${last}.` : ""}${waitingNow ? ` ${waitingNow === 1 ? "A command waits" : `Commands of ${waitingNow} runs wait`} for memory now.` : ""}`.trim());
-    case "runDoesNotFit": {
-      const engine = sizing?.engineMemoryMb;
-      const has = engine === undefined ? "" : neededMb !== undefined && neededMb <= engine ? `. Docker has ${formatMemory(engine)}, and keeps ${ENGINE_RESERVE_MB} MB of it for itself` : `, and Docker has ${formatMemory(engine)}`;
-      return said(`The heaviest command${of} needs${neededMb === undefined ? " more than Docker has" : ` about ${formatMemory(neededMb)}`}${has}.`);
-    }
-    case "limitTooLow": {
-      const { killedCount: killed } = reason;
-      const met = killed ? `${runs(killed)}${of} ${killed === 1 ? "was stopped at its" : "were stopped at their"} limit` : count ? `${runs(count)}${of} reached ${count === 1 ? "its" : "their"} limit` : `runs${of} reach their limit`;
-      return said(`The memory per job is too low: ${met}${limitMb === undefined ? "" : ` of ${formatMemory(limitMb)}`}${last}.${neededMb === undefined ? "" : ` It should be about ${formatMemory(neededMb)}.`}`, true);
-    }
-    case "diskLow": return said(`Docker has ${reason.freeDiskMb === undefined ? "little disk space" : `${formatMemory(reason.freeDiskMb)} of disk space`} left. Remove images nobody uses, or raise its disk limit.`);
-    default: return said(`${cleanLine(code, 60)}${of}${last}.`);
-  }
-}
-
-/** What to set the engine to, or that it cannot have more. `current` is what
-    it is set to, a little more than what it says it has. */
-function sizeAdvice(sizing: ContainerSizingDto, current = sizing.engineMemoryMb): string | null {
-  const { recommendedMb: size, runsThatFit: fit, largerComputerNeeded: larger, computerMemoryMb: computer } = sizing;
-  if (size !== undefined) {
-    const then = fit === undefined ? "" : larger ? fit ? `: ${fitting(fit)}` : ", and the heaviest command does not fit even then" : "";
-    return `Set its memory ${current === undefined ? "" : `from ${formatMemory(current)} `}to ${formatMemory(size)}.${larger ? ` That is the most this computer${computer === undefined ? "" : ` with ${formatMemory(computer)}`} can spare${then}.` : fit ? ` Then ${fitting(fit)}.` : ""}`;
-  }
-  if (!larger) return null;
-  return `This computer${computer === undefined ? "" : ` with ${formatMemory(computer)}`} cannot give it more${fit ? `: ${fitting(fit)}. More need a larger computer` : fit === 0 ? ", and the heaviest command does not fit. It needs a larger computer" : ""}.`;
-}
-
-/** A sentence, and how to do it with each program. */
-export type DockerStep = Readonly<{ text: string; link?: Readonly<{ label: string; href: string }>; tools?: readonly Readonly<{ tool: string; command?: string; words?: string }>[] }>;
-
-const FIRST: DockerStep = { text: "Wait until nothing runs. Docker may restart, and what runs in it would stop." };
-
-/** Only what the makers document; anything else is said in general words. */
-function sizeSteps({ engineKind, recommendedMb: size }: ContainerSizingDto): readonly DockerStep[] {
-  if (size === undefined) return [];
-  if (engineKind === "dockerDesktop") return [FIRST, { text: "On the server's computer, open Docker Desktop, then Settings, then Resources." }, { text: `Set the memory limit to ${formatMemory(size)} and apply it.` }];
-  if (engineKind === "virtualMachine") return [FIRST, { text: `On the server's computer, give the virtual machine Docker runs in ${formatMemory(size)} of memory.`, tools: [
-    { tool: "Colima", command: `colima stop && colima start --memory ${Math.floor(size / 1_024)}` },
-    { tool: "OrbStack", words: "Settings, Memory limit" },
-  ] }];
-  return [FIRST, { text: `On the server's computer, raise the memory the container engine may use to ${formatMemory(size)}.` }];
-}
-
-export type DockerFinding = Readonly<{
-  /** The gravest thing, or that all is well. */
-  headline: DockerReason;
-  others: readonly DockerReason[];
-  advice: string | null;
-  steps: readonly DockerStep[];
-  /** Said under the steps. */
-  aside?: string;
-}>;
-
-export function dockerFinding(capacity: ContainerCapacityDto, snapshot: TeamsSnapshot, now: number, current?: number): DockerFinding {
-  const { state, reasons, sizing } = capacity;
-  const down = dockerDown(capacity.runtime);
-  // Its size is no question before it runs.
-  if (down) return { headline: { text: `${downTitle(down)}.`, byLimits: false }, others: [{ text: WITHOUT_DOCKER, byLimits: false }], advice: null, steps: DOWN_STEPS[down].steps, aside: DOWN_STEPS[down].otherwise };
-  const [first, ...others] = reasons.map((reason) => reasonView(reason, sizing, snapshot, now));
-  const engine = sizing?.engineMemoryMb;
-  const well = !sizing ? "No Project uses Docker yet."
-    : engine === undefined || state === "unknown" ? "Docker did not say how much memory it has."
-      : `Docker has ${formatMemory(engine)}. ${sizing.recommendedMb === undefined && sizing.runsThatFit ? `${capitalized(fitting(sizing.runsThatFit))}.` : `The heaviest command needs about ${formatMemory(sizing.perRunMb)}.`}`;
-  const enlarge = !reasons.length || wantsMemory(capacity) ? sizing : undefined;
-  return { headline: first ?? { text: well, byLimits: false }, others, advice: enlarge ? sizeAdvice(enlarge, current) : null, steps: enlarge ? sizeSteps(enlarge) : [] };
-}
-
 export type MemoryUse = Readonly<{ value: string; words: string; chart: HealthChart | null; /** What the engine has, for the key of the chart. */ limit: string | null }>;
 
-/** The memory containers used over time, against what the engine has. */
+/** Historical memory samples and the limit in effect when they were recorded. */
 export function memoryUse(engine: ContainerEngineGetResult, span: HealthSpan): MemoryUse {
   const { points, nowEpochMs: now } = engine;
   const known = points.flatMap(({ atEpochMs: at, memoryUsedMb: value }, index): ChartedValue[] => {
@@ -133,12 +24,12 @@ export function memoryUse(engine: ContainerEngineGetResult, span: HealthSpan): M
     return [...rest ? [{ at: at - 60_000, value: 0 }] : [], { at, value }];
   });
   const limit = engine.capacity.sizing?.engineMemoryMb ?? points.reduce<number | undefined>((found, point) => point.engineMemoryMb ?? found, undefined);
-  const last = dockerDown(engine.capacity.runtime) ? undefined : points.at(-1);
+  const last = points.at(-1);
   const highest = points.reduce<typeof last>((best, point) => !best || point.memoryUsedMb > best.memoryUsedMb ? point : best, undefined);
   const of = limit === undefined ? "" : ` of ${formatMemory(limit)}`;
   return {
-    value: last?.memoryUsedMb ? `${formatMemory(last.memoryUsedMb)}${of}` : "Nothing runs now",
-    words: highest?.memoryUsedMb ? `Highest ${formatMemory(highest.memoryUsedMb)}${of}, ${formatAgo(highest.atEpochMs, now)}` : span === "day" ? "Nothing ran in the last 24 hours" : "Nothing ran in the last 7 days",
+    value: last?.memoryUsedMb ? `${formatMemory(last.memoryUsedMb)}${of}` : "No memory use recorded",
+    words: highest?.memoryUsedMb ? `Highest ${formatMemory(highest.memoryUsedMb)}${of}, ${formatAgo(highest.atEpochMs, now)}` : span === "day" ? "No samples in the last 24 hours" : "No samples in the last 7 days",
     chart: highest?.memoryUsedMb ? timeChart({ known, unit: "memory", span, now, first: points[0]?.atEpochMs, restarts: [], limit }) : null,
     limit: limit === undefined ? null : formatMemory(limit),
   };
@@ -207,41 +98,3 @@ export function dockerRuns({ runs: rows, nowEpochMs: now }: ContainerEngineGetRe
     };
   });
 }
-
-/** What an empty conversation offers. */
-export function dockerQuestions(capacity: ContainerCapacityDto | null): readonly string[] {
-  const down = dockerDown(capacity?.runtime);
-  if (down) return [down === "programMissing" ? "How do I install Docker?" : "Why does Docker not answer?", "What does not work without Docker?"];
-  const has = (code: ContainerCapacityReasonDto["code"]) => capacity?.reasons.some((reason) => reason.code === code) ?? false;
-  return [
-    capacity && wantsMemory(capacity) ? "How do I give Docker more memory?" : has("limitTooLow") ? "What should the memory limit be?" : "Is Docker big enough for our Projects?",
-    has("waitedForMemory") ? "Why do commands wait?" : "Which Project needs the most memory?",
-    "Which run used the most memory, and what did it run?",
-  ];
-}
-
-export type ProposedNumber = Readonly<{ label: string; before: string | null; after: string }>;
-
-
-export type DockerProposalView = Readonly<{
-  title: string; numbers: readonly ProposedNumber[];
-  /** What it is about and what pressing the button does. */ does: string; act: string;
-}>;
-
-export function dockerProposal(proposal: ContainerProposalDto, snapshot: TeamsSnapshot): DockerProposalView {
-  const { limits = {}, before = {}, kind, engineMemoryMb: size, engineMemoryBeforeMb: from, stale } = proposal;
-  const title = cleanLine(proposal.title, 160);
-  if (kind === "resizeEngine") return {
-    title, act: size === undefined ? "Apply" : `Set Docker to ${formatMemory(size)}`, does: stale ? "Docker changed since, so this can no longer be applied." : RESTARTS,
-    numbers: size === undefined ? [] : [{ label: "Docker's memory", before: from === undefined ? null : formatMemory(from), after: formatMemory(size) }],
-  };
-  const does = stale ? kind === "limits" ? "The limits or Docker changed since, so this can no longer be applied." : "Its environment changed since, so this can no longer be applied."
-    : kind === "setUp" ? "Opens the Project's settings, which say how far it is." : kind === "warmCache" ? "Fills the dependency cache again. Nothing starts until you apply it." : "Nothing changes until you apply it.";
-  return {
-    title, act: kind === "setUp" ? "Open the settings" : "Apply", does: `${kind === "limits" ? "For every Project's jobs" : projectName(proposal.projectId, snapshot)}. ${does}`,
-    numbers: LIMITS.flatMap(({ key, label, words }) => limits[key] === undefined ? [] : [{ label, before: before[key] === undefined ? null : words(before[key]), after: words(limits[key]) }]),
-  };
-}
-
-/** Under every button that sets Docker's memory. */
-export const RESTARTS = "Docker restarts for this. Running work finishes first, for up to 30 minutes, and no new run starts meanwhile.";

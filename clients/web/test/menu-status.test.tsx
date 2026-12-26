@@ -32,7 +32,7 @@ it("shows a run once it lasted a moment, and never one that is over before", asy
   await pass(1_000);
   await show([line("old", NOW - 5 * 60_000), line("new", NOW - 500)]);
   await pass(600);
-  expect(said()).toEqual(["Reviewing old5m", "Reviewing new"]);
+  expect(said()).toEqual(["Reviewing old5m", "Reviewing new2s"]);
   // A server whose clock is ahead, and one that waits, count from when they were seen.
   await show([line("ahead", NOW + 60_000), line("waits", null, true)]);
   expect(said()).toEqual([]);
@@ -44,7 +44,7 @@ it("is not there with nothing to say, and leads to the rest of many", async () =
   await show([]);
   expect(host.innerHTML).toBe("");
   await show([1, 2, 3, 4, 5, 6].map((id) => line(`${id}`, NOW - 60_000)));
-  expect(said().at(-1)).toBe("2 more");
-  expect(host.querySelectorAll("li")).toHaveLength(5);
+  expect(said().at(-1)).toBe("View all 6 runs");
+  expect(host.querySelectorAll("li")).toHaveLength(4);
   expect(host.querySelector(".menu-status-more")!.getAttribute("href")).toBe("#/runs");
 });

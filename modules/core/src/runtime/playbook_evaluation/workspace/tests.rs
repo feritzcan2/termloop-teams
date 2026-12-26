@@ -229,7 +229,6 @@ fn occupy(runtime: &mut CoreRuntime, project: &str, count: usize) {
                 session_id: None,
                 run: None,
                 kind: ContainerRunKind::Run,
-                ended_as: None,
                 container: None,
                 ending: false,
                 commands: PlaybookRunCommands::default(),
@@ -240,12 +239,6 @@ fn occupy(runtime: &mut CoreRuntime, project: &str, count: usize) {
 }
 
 /// Runs of other Projects holding `count` containers.
-impl CoreRuntime {
-    pub(crate) fn free_all_workspaces(&mut self) {
-        self.playbook_evaluation.workspaces.leases.clear();
-    }
-}
-
 pub(crate) fn occupy_with_containers(
     runtime: &mut CoreRuntime,
     count: usize,
@@ -262,7 +255,6 @@ pub(crate) fn occupy_with_containers(
                 session_id: None,
                 run: Some(environment.clone()),
                 kind: ContainerRunKind::Run,
-                ended_as: None,
                 container: None,
                 ending: false,
                 commands: PlaybookRunCommands::default(),
@@ -324,7 +316,7 @@ fn no_evaluator_ever_gets_the_place_a_request_keeps() {
     let mut slots = workspace_slots().collect::<Vec<_>>();
     slots.sort_unstable();
     // Each once, and none left out: every folder there is has an owner.
-    assert_eq!(slots, [0, 1, 2, 3, 4, 5, 6]);
+    assert_eq!(slots, [0, 1, 2, 3, 4, 5]);
     // Stored requests name these.
     assert_eq!(REQUEST_WORKSPACES, 2..4);
 }

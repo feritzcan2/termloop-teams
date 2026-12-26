@@ -945,6 +945,7 @@ impl CoreRuntime {
         Ok(json!({ "task_id": task_id, "sessions": sessions }))
     }
 
+    #[cfg(test)]
     pub(crate) fn delete_archived_task(&mut self, params: Value) -> Result<Value, CoreError> {
         let task_id = required_string(&params, "taskId")?;
         let Some((archived_at_epoch_ms, session_ids)) =

@@ -4,17 +4,11 @@ use std::sync::atomic::Ordering;
 #[cfg(test)]
 use serde_json::json;
 use termloop_contract::current::{
-    GitHostProjectRepositoryParams, GitHostProvider, GitHostPullRequestChangeListParams,
-    GitHostPullRequestDiffParams, GitHostPullRequestIdentityDto, GitHostPullRequestListParams,
-    GitHostRepositoryPullRequestFilter, GitHostRepositoryPullRequestListParams,
-    ProjectListLocalBranchesParams, ProjectionInvalidatedPayload, ProjectionTopic,
-    TaskProjectionEntityScopeDto, TaskProjectionTopic,
+    GitHostProjectRepositoryParams, GitHostPullRequestListParams, ProjectListLocalBranchesParams,
+    ProjectionInvalidatedPayload, ProjectionTopic, TaskProjectionEntityScopeDto,
+    TaskProjectionTopic,
 };
 use termloop_core::CoreError;
-use termloop_core::companion_integrations::pull_request_changes::{
-    GitHostPullRequestSelection, GitHostSelectionProvider,
-};
-use termloop_core::companion_integrations::repository_pull_requests::RepositoryPullRequestFilter;
 use tokio::sync::oneshot;
 use tokio::task::JoinSet;
 use tokio::time::{Duration, Instant};
@@ -23,130 +17,6 @@ use super::super::super::gates::ObservationPriority;
 use super::super::super::{AppState, current_epoch_ms};
 
 const MAX_GIT_HOST_RESPONSE_BYTES: usize = 1024 * 1024;
-const GIT_HOST_CONTENT_RESPONSE_TIMEOUT: Duration = Duration::from_secs(22);
-const REPOSITORY_PULL_REQUEST_LIST_TIMEOUT: Duration = Duration::from_secs(15);
-
-pub(in crate::app) async fn git_host_pull_request_change_list(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    let deadline = Instant::now() + GIT_HOST_CONTENT_RESPONSE_TIMEOUT;
-    let params = serde_json::from_value::<GitHostPullRequestChangeListParams>(params)
-        .map_err(|_| CoreError::InvalidParams("gitHost.pullRequestChangeList".into()))?;
-    let selection = selection_from_dto(params.pull_request);
-    let plan = {
-        let core = state.core.lock().await;
-        core.plan_git_host_pull_request_change_list(
-            &params.task_id,
-            params.expected_freshness_generation,
-            selection,
-        )?
-    };
-    let outcome = if let Some(job) = plan.job() {
-        let receiver = tokio::time::timeout_at(
-            deadline,
-            state
-                .git_host_query_scheduler
-                .schedule_content(plan.project_id().to_owned(), job),
-        )
-        .await
-        .ok();
-        match receiver {
-            Some(receiver) => tokio::time::timeout_at(deadline, receiver)
-                .await
-                .ok()
-                .and_then(Result::ok),
-            None => None,
-        }
-    } else {
-        None
-    };
-    let result = state
-        .core
-        .lock()
-        .await
-        .apply_git_host_pull_request_change_list(plan, outcome, current_epoch_ms())?;
-    if serde_json::to_vec(&result)
-        .map_err(|_| CoreError::Store("PR change list serialization failed".into()))?
-        .len()
-        > MAX_GIT_HOST_RESPONSE_BYTES
-    {
-        return Err(CoreError::Store(
-            "PR change list response limit exceeded".into(),
-        ));
-    }
-    Ok(result)
-}
-
-pub(in crate::app) async fn git_host_pull_request_diff(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    let deadline = Instant::now() + GIT_HOST_CONTENT_RESPONSE_TIMEOUT;
-    let params = serde_json::from_value::<GitHostPullRequestDiffParams>(params)
-        .map_err(|_| CoreError::InvalidParams("gitHost.pullRequestDiff".into()))?;
-    let plan = {
-        let mut core = state.core.lock().await;
-        core.plan_git_host_pull_request_diff(
-            &params.task_id,
-            &params.observation_id,
-            &params.entry_id,
-            current_epoch_ms(),
-        )?
-    };
-    let outcome = if let Some(job) = plan.job() {
-        let project_id = plan.project_id().ok_or(CoreError::NotFound)?.to_owned();
-        let receiver = tokio::time::timeout_at(
-            deadline,
-            state
-                .git_host_query_scheduler
-                .schedule_content(project_id, job),
-        )
-        .await
-        .ok();
-        match receiver {
-            Some(receiver) => tokio::time::timeout_at(deadline, receiver)
-                .await
-                .ok()
-                .and_then(Result::ok),
-            None => None,
-        }
-    } else {
-        None
-    };
-    state
-        .core
-        .lock()
-        .await
-        .apply_git_host_pull_request_diff(plan, outcome, current_epoch_ms())
-}
-
-pub(in crate::app) async fn git_host_repository_pull_request_list(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    let params = serde_json::from_value::<GitHostRepositoryPullRequestListParams>(params)
-        .map_err(|_| CoreError::InvalidParams("gitHost.repositoryPullRequestList".into()))?;
-    let filter = match params.filter {
-        GitHostRepositoryPullRequestFilter::All => RepositoryPullRequestFilter::All,
-        GitHostRepositoryPullRequestFilter::Authored => RepositoryPullRequestFilter::Authored,
-        GitHostRepositoryPullRequestFilter::ReviewRequested => {
-            RepositoryPullRequestFilter::ReviewRequested
-        }
-    };
-    let plan = {
-        let core = state.core.lock().await;
-        core.plan_repository_pull_request_list(&params.project_id, filter)?
-    };
-    tokio::time::timeout(
-        REPOSITORY_PULL_REQUEST_LIST_TIMEOUT,
-        tokio::task::spawn_blocking(move || plan.observe()),
-    )
-    .await
-    .map_err(|_| CoreError::Store("repository pull request list timed out".into()))?
-    .map_err(|error| CoreError::Store(format!("repository pull request list failed: {error}")))
-}
-
 pub(in crate::app) async fn git_host_project_repository(
     params: serde_json::Value,
     state: &AppState,
@@ -160,19 +30,6 @@ pub(in crate::app) async fn git_host_project_repository(
     tokio::task::spawn_blocking(move || plan.observe())
         .await
         .map_err(|error| CoreError::Store(format!("project repository read failed: {error}")))
-}
-
-fn selection_from_dto(value: GitHostPullRequestIdentityDto) -> GitHostPullRequestSelection {
-    GitHostPullRequestSelection {
-        provider: match value.provider {
-            GitHostProvider::Github => GitHostSelectionProvider::Github,
-            GitHostProvider::AzureDevOps => GitHostSelectionProvider::AzureDevOps,
-        },
-        repository_owner: value.repository_owner,
-        repository_project: value.repository_project,
-        repository_name: value.repository_name,
-        number: value.number,
-    }
 }
 
 pub(in crate::app) async fn project_list_local_branches(
@@ -552,11 +409,6 @@ mod tests {
         assert!(result.as_array().unwrap().iter().any(|projection| {
             projection.get("truncated") == Some(&serde_json::Value::Bool(true))
         }));
-    }
-
-    #[test]
-    fn content_response_deadline_includes_scheduler_margin() {
-        assert_eq!(GIT_HOST_CONTENT_RESPONSE_TIMEOUT, Duration::from_secs(22));
     }
 
     #[tokio::test]

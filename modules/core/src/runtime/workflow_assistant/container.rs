@@ -14,7 +14,6 @@ use termloop_domain::{
 
 use super::{BUSY, INVALID, MOVED_ON, NOT_OPEN, READ_PERMISSION, messages_value, open_proposal};
 use crate::container_engine::for_agent::ContainerFacts;
-use crate::container_engine::resize::{ResizeRange, ResizeRefusal};
 use crate::session_launch::workflow_assistant::{
     CONTAINER_ASSISTANT_NAME, CONTAINER_ASSISTANT_PROVIDER,
 };
@@ -124,36 +123,8 @@ impl CoreRuntime {
                 answer["setUpProjectId"] = json!(change.project_id);
                 Ok(answer)
             }
-            // Already under way: see `engine_proposal`.
-            ContainerChangeKind::ResizeEngine => {
-                self.keep_conversation(conversation)?;
-                Ok(self.assistant_acceptance(CONVERSATION))
-            }
+            ContainerChangeKind::ResizeEngine => refused(self, INVALID, None),
         }
-    }
-
-    /// The memory this proposal would give the engine, when it is one that can
-    /// be applied. It is changed without the core lock, and only then
-    /// `apply_container_proposal` marks it as applied.
-    pub fn engine_proposal(&mut self, proposal_id: &str) -> Result<Option<u32>, CoreError> {
-        let mut conversation = self.assistant_conversation(CONVERSATION)?;
-        if conversation.is_busy() {
-            return Ok(None);
-        }
-        Ok(open_proposal(&mut conversation, proposal_id)
-            .and_then(|proposal| change_of(proposal))
-            .filter(|change| !self.has_moved_on(change))
-            .and_then(|change| change.engine_memory_mb))
-    }
-
-    /// The proposal stays open: the engine is not changed for this reason.
-    pub fn refuse_engine_proposal(&self, refusal: &ResizeRefusal) -> Value {
-        let Some(others) = refusal.other_containers() else {
-            return self.assistant_refusal(CONVERSATION, INVALID, Some(refusal.code()));
-        };
-        let mut answer = self.assistant_refusal(CONVERSATION, refusal.code(), None);
-        answer["otherContainers"] = others;
-        answer
     }
 
     fn set_limits(&mut self, change: &ContainerChange) -> Result<(), CoreError> {
@@ -168,8 +139,7 @@ impl CoreRuntime {
             return change.limits_before != Some(self.run_limits());
         }
         if change.kind == ContainerChangeKind::ResizeEngine {
-            let range = self.engine_resize();
-            return range.and_then(|range| range.current_mb) != change.engine_memory_before_mb;
+            return true;
         }
         !self.project_exists(&change.project_id)
             || self.saved_run_environment(&change.project_id) != change.environment.as_ref()
@@ -310,7 +280,7 @@ impl CoreRuntime {
             return Err("proposal.engineMemoryMb: exactly for the kind resizeEngine".into());
         }
         if is_for_engine && draft.limits.is_none() {
-            return self.checked_resize(id, draft.engine_memory_mb);
+            return Err("Use Project settings to change runner memory.".into());
         }
         if let (ContainerChangeKind::Limits, Some(limits)) = (draft.kind, draft.limits) {
             return self.checked_limits(id, limits);
@@ -323,7 +293,9 @@ impl CoreRuntime {
             (_, Some(_), _) if draft.kind != ContainerChangeKind::Limits => {
                 return Err("proposal.limits: only for the kind limits".into());
             }
-            (ContainerChangeKind::WarmCache, ..) => return Err("Runner caches are managed by the VM.".into()),
+            (ContainerChangeKind::WarmCache, ..) => {
+                return Err("Runner caches are managed by the VM.".into());
+            }
             _ => {}
         }
         Ok(ContainerChange {
@@ -363,34 +335,6 @@ impl CoreRuntime {
         })
     }
 
-    fn checked_resize(
-        &self,
-        project_id: String,
-        memory_mb: Option<u32>,
-    ) -> Result<ContainerChange, String> {
-        let range = self.engine_resize();
-        let Some(range) = range.filter(ResizeRange::is_possible) else {
-            return Err(
-                "proposal: the engine cannot be changed from here; explain the steps".into(),
-            );
-        };
-        if !memory_mb.is_some_and(|memory_mb| range.allows(memory_mb)) {
-            return Err(
-                "proposal.engineMemoryMb: more than resize.currentMb and at most resize.maximumMb, or resize.previousMb"
-                    .into(),
-            );
-        }
-        Ok(ContainerChange {
-            project_id,
-            kind: ContainerChangeKind::ResizeEngine,
-            limits: None,
-            limits_before: None,
-            environment: None,
-            engine_memory_mb: memory_mb,
-            engine_memory_before_mb: range.current_mb,
-        })
-    }
-
     /// What the caller's own turn answers from, copied so that the rest can
     /// be read without the core lock. The token decides which turn it is.
     pub fn container_facts(&mut self, token: &str) -> Result<ContainerFacts, CoreError> {
@@ -413,9 +357,6 @@ impl CoreRuntime {
                             json!(self.shown_run_environment(environment.clone()));
                     }
                     None => row["runEnvironment"] = Value::Null,
-                }
-                if let Some(set_up) = self.environment_set_up_status(&project.id) {
-                    row["lastSetUp"] = set_up;
                 }
                 row
             })

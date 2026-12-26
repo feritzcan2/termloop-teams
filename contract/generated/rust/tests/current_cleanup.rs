@@ -36,25 +36,6 @@ fn destructive_cleanup_contract_is_strict() {
             "acknowledgedContentBlockers":["ignoredContent","ignoredContent"]
         })
     ));
-    let stale = serde_json::json!({
-        "operationId":"stale-1","taskId":"task-1",
-        "expectedManagedWorktreeOperationId":"proof-1","expectedWorktreeGeneration":2,
-        "targetPath":"/repo-task"
-    });
-    assert!(validate_method_params("task.forgetStaleWorktree", &stale));
-    assert!(!validate_method_params("task.discardStaleWorktree", &stale));
-    let mut acknowledged_stale = stale;
-    acknowledged_stale["acknowledgeUnverifiedDirectoryDeletion"] = serde_json::json!(true);
-    assert!(validate_method_params(
-        "task.discardStaleWorktree",
-        &acknowledged_stale
-    ));
-    acknowledged_stale["acknowledgeUnverifiedDirectoryDeletion"] = serde_json::json!(false);
-    assert!(!validate_method_params(
-        "task.discardStaleWorktree",
-        &acknowledged_stale
-    ));
-
     let preview = serde_json::json!({
         "task_id":"task-1","managed_worktree_operation_id":"proof-1",
         "worktree_generation":2,"target_path":"/repo-task","decision":"refused",

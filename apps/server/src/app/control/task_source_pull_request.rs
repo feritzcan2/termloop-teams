@@ -141,23 +141,6 @@ pub(super) async fn publish_developers(
     .await;
 }
 
-/// Rejects a Jira-only command (credentials, boards, statuses, ignore) aimed
-/// at a pull-request source.
-pub(super) async fn reject_pull_request_source(
-    state: &AppState,
-    source_id: &str,
-) -> Result<(), CoreError> {
-    if state
-        .core
-        .lock()
-        .await
-        .task_source_is_pull_request(source_id)?
-    {
-        return Err(CoreError::InvalidParams("sourceId".into()));
-    }
-    Ok(())
-}
-
 /// Observes a pull-request refresh outside the core lock. `None` for a Jira
 /// plan, which the caller observes with its stored credential.
 pub(super) async fn observe(plan: &TaskSourceRefreshPlan) -> Option<TaskSourceRefreshOutcome> {

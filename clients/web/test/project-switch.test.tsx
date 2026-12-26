@@ -215,8 +215,8 @@ describe("the sign that a person is needed", () => {
     expect(host.querySelector(".side-nav .status-dot")!.textContent).toBe(": 1 needs a person");
     await click(button());
     expect(choice("All projects").textContent).toContain("1 needs you");
-    expect(choice("Catalog API").querySelector(".status-dot")).not.toBeNull();
-    expect(choice("Infrastructure").querySelector(".status-dot")).toBeNull();
+    expect(choice("Catalog API").querySelector(".project-needs")).not.toBeNull();
+    expect(choice("Infrastructure").querySelector(".project-needs")).toBeNull();
   });
 });
 
@@ -276,11 +276,12 @@ describe("the switch by keyboard", () => {
 });
 
 describe("the menu around it", () => {
-  it("names the Project on the page while it is hidden", async () => {
+  it("keeps navigation available in compact mode", async () => {
     await open("#/projects/proj-orders/workflow");
     expect(host.querySelector(".page-project")).toBeNull();
     await click(host.querySelector<HTMLElement>(".menu-toggle")!);
-    expect(host.querySelector<HTMLElement>(".menu")!.hidden).toBe(true);
+    expect(host.querySelector<HTMLElement>(".menu")!.hidden).toBe(false);
+    expect(host.querySelector(".menu[data-compact=true] .side-nav a")).not.toBeNull();
     expect(host.querySelector(".page-project")!.textContent).toBe("Orders API");
     expect(host.querySelector(".page-project")!.getAttribute("href")).toBe("#/projects/proj-orders");
   });
@@ -317,5 +318,50 @@ describe("the menu around it", () => {
     expect(document.activeElement).toBe(host.querySelector(".menu-toggle"));
     await go("#/");
     expect(below()).toEqual(["#/", "#/runs"]);
+  });
+});
+
+describe("sidebar shortcuts and saved choices", () => {
+  const shortcut = (key: string) => act(async () => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key, ctrlKey: true, cancelable: true }));
+  });
+
+  it("remembers compact mode and pins across visits without duplicating recent projects", async () => {
+    await open("#/projects/proj-orders");
+    await shortcut("\\");
+    await click(button());
+    await click(host.querySelector<HTMLElement>('[aria-label="Pin Catalog API"]')!);
+    expect(host.querySelector(".switch-menu .menu-heading")!.textContent).toBe("Pinned");
+    close();
+    await open("#/projects/proj-catalog");
+    expect(host.querySelector(".menu[data-compact=true]")).not.toBeNull();
+    await click(button());
+    expect(host.querySelector('[aria-label="Pin Catalog API"]')!.getAttribute("aria-pressed")).toBe("true");
+    expect(choices().filter(item => item.textContent?.includes("Catalog API"))).toHaveLength(1);
+    expect(host.querySelector(".switch-menu")!.textContent).toContain("Recent");
+    await shortcut("\\");
+    expect(host.querySelector(".menu[data-compact]")).toBeNull();
+  });
+
+  it("searches visible destinations and handles Escape and Enter without navigating twice", async () => {
+    await open("#/projects/proj-orders/workflow", DEMO);
+    await shortcut("k");
+    const input = () => host.querySelector<HTMLInputElement>(".quick-dialog input")!;
+    expect(document.activeElement).toBe(input());
+    expect(host.querySelector('.quick-dialog a[href*="/changes/"]')).not.toBeNull();
+    await press("ArrowDown");
+    expect(input().getAttribute("aria-activedescendant")).toBe("quick-1");
+    await press("Escape");
+    expect(host.querySelector(".quick-dialog")).toBeNull();
+    expect(window.location.hash).toBe("#/projects/proj-orders/workflow");
+    await click(host.querySelector<HTMLElement>(".quick-launch")!);
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input(), "catalog api");
+      input().dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(host.querySelector('.quick-dialog [aria-selected=true]')?.getAttribute("href")).toBe("#/projects/proj-catalog");
+    await press("Enter");
+    expect(window.location.hash).toBe("#/projects/proj-catalog");
+    expect(host.querySelector(".quick-dialog")).toBeNull();
   });
 });

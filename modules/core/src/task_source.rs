@@ -20,7 +20,6 @@ pub(crate) mod developers;
 mod direct_merge_landing;
 mod observer;
 mod projection;
-mod proposal;
 mod pull_request;
 pub(crate) mod pull_request_actions;
 mod pull_request_landing;
@@ -32,16 +31,12 @@ pub use change_pull_requests::{
     ReleasePullRequestObservation,
 };
 pub use observer::{
-    JiraTaskSourceRefreshObserver, TaskSourceBoard, TaskSourceBoardList, TaskSourceBoardObserver,
-    TaskSourceIssueCreator, TaskSourceJiraObserver, TaskSourceRefreshObserver, TaskSourceStatus,
-    TaskSourceStatusList, UnavailableTaskSourceRefreshObserver,
+    JiraTaskSourceRefreshObserver, TaskSourceRefreshObserver, UnavailableTaskSourceRefreshObserver,
 };
 pub use projection::{
     task_source_candidate_json, task_source_failure_wire, task_source_pull_request_candidate_json,
     task_source_pull_request_view_json, task_source_view_json,
 };
-pub(crate) use proposal::JiraTaskProposal;
-pub use proposal::JiraTaskProposalCreatePlan;
 pub(crate) use pull_request::OwnPullRequest;
 pub use pull_request::{
     TaskSourceObservation, TaskSourcePullRequestFacts, TaskSourcePullRequestRefresh,

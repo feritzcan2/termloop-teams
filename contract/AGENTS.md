@@ -13,7 +13,7 @@
 
 ## Compatibility
 
-- Within one `x-contract-major`, every desktop, mobile, CLI, and server build
+- Within one `x-contract-major`, every web, CLI, Companion and server build
   must interoperate both ways. Prefer additive changes; new fields are optional.
 - Removing or renaming anything, or changing types, nullability, or
   requiredness, is breaking and needs a major bump. `pnpm contract:compat`

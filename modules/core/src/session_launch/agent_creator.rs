@@ -1,15 +1,21 @@
-use serde_json::{Value, json};
-use termloop_domain::{ImproverSessionTarget, ImproverSessionTargetKind};
-
+use super::McpPrincipal;
+#[cfg(test)]
 use super::{
-    AgentLaunchPlan, AgentMcpRole, McpPrincipal, interactive_agent_options, invocation_error,
+    AgentLaunchPlan, AgentMcpRole, interactive_agent_options, invocation_error,
     preview_transport_bindings,
 };
-use crate::{CoreError, CoreRuntime, required_string};
+#[cfg(test)]
+use crate::required_string;
+use crate::{CoreError, CoreRuntime};
+use serde_json::{Value, json};
+#[cfg(test)]
+use termloop_domain::ImproverSessionTarget;
+use termloop_domain::ImproverSessionTargetKind;
 
 const TEMPLATE: &str = "builtin.builder.agent";
 
 impl CoreRuntime {
+    #[cfg(test)]
     pub fn preview_agent_creator(&mut self, params: Value) -> Result<Value, CoreError> {
         if params.get("templateRef").and_then(Value::as_str) != Some(TEMPLATE) {
             return Err(CoreError::InvalidParams("templateRef".into()));
@@ -74,6 +80,7 @@ impl CoreRuntime {
         self.cache_quick_action_preview(plan, manifest, delivered)
     }
 
+    #[cfg(test)]
     pub fn take_agent_creator_launch(
         &mut self,
         params: Value,

@@ -482,17 +482,11 @@ fn names_written_by_commands_normalise_pasted_whitespace_and_refuse_unsafe_chara
         .as_u64()
         .unwrap();
     refused(
-        core.handle(
-            "agent.profileCreate",
-            profile("Rev\u{202e}iewer", library_revision),
-        ),
+        core.create_agent_profile(profile("Rev\u{202e}iewer", library_revision)),
         "name",
     );
     let library = core
-        .handle(
-            "agent.profileCreate",
-            profile("Code\nreviewer", library_revision),
-        )
+        .create_agent_profile(profile("Code\nreviewer", library_revision))
         .unwrap();
     assert!(
         library["profiles"]

@@ -272,7 +272,7 @@ describe("the pages", () => {
     expect(host.querySelector(".project-settings pre")!.textContent).toContain("**/CLAUDE.md");
   });
 
-  it("say Docker is down only once to an admin", async () => {
+  it("keeps legacy preparation errors scoped to the affected project", async () => {
     const waiting: RunEnvironmentStatus = { configuration: fixtureEnvironment("proj-orders"), runtime: FIXTURE_RUNTIME, automation: { state: "waiting", waitingFor: "docker", explanation: "x", attempts: [], canRetry: true } };
     const show = async (scenario: "admin" | "viewer") => {
       store?.stop();
@@ -280,8 +280,8 @@ describe("the pages", () => {
       await open("#/projects/proj-orders", scenario, { read: async () => ({ ok: true, value: waiting }) }, "stopped");
     };
     await show("admin");
-    expect(host.querySelector(".trouble-banner")!.textContent).toContain("Docker");
-    expect(line()).toBeNull();
+    expect(host.querySelector(".trouble-banner")).toBeNull();
+    expect(line()!.textContent).toContain("Docker does not answer");
     await show("viewer");
     expect(line()!.textContent).toBe("Not prepared yet: Docker does not answer");
   });
@@ -496,8 +496,8 @@ describe("what waits for it", () => {
     const at = evaluations.findIndex((value) => value.taskId === "task-webhook");
     const text = (reason: string) => JSON.stringify(projectBoard({ ...payments, runtime: { ...payments.runtime!, evaluations: [{ ...(evaluations[at] ?? evaluations[0]!), reason } as PlaybookEvaluationDto] } }));
     for (const [reason, said] of [
-      ["runEnvironmentMissing", "this Project is not ready for that"], ["containerRuntimeUnavailable", "cannot run containers now"], ["runImageMissing", "tools are not on the server"], ["runContainerFailed", "runner could not prepare a workspace"],
-      ["runDiskLimit", "more disk than a job may use"], ["runCacheMissing", "packages are gone"], ["runNetworkUnavailable", "Docker 28 or newer"], ["runProxyImageMissing", "proxy image its allowed hosts need"], ["runProxyFailed", "proxy for its allowed hosts could not be started"],
+      ["runEnvironmentMissing", "this Project is not ready for that"], ["containerRuntimeUnavailable", "project runner is unavailable"], ["runImageMissing", "tools are not on the server"], ["runContainerFailed", "runner could not prepare a workspace"],
+      ["runDiskLimit", "more disk than a job may use"], ["runCacheMissing", "packages are gone"], ["runNetworkUnavailable", "trusted change"], ["runProxyImageMissing", "proxy image its allowed hosts need"], ["runProxyFailed", "proxy for its allowed hosts could not be started"],
     ] as const) expect(text(reason)).toContain(said);
   });
 

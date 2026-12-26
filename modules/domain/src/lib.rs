@@ -473,12 +473,13 @@ pub enum McpToolName {
     PlaybookStepRead,
     #[serde(rename = "playbook_step_report")]
     PlaybookStepReport,
+    // Retained for stored description overrides from earlier installations.
     #[serde(rename = "propose_jira_task")]
     ProposeJiraTask,
 }
 
 impl McpToolName {
-    pub const ALL: [Self; 60] = [
+    pub const ALL: [Self; 59] = [
         Self::AskTo,
         Self::SendToAgent,
         Self::ReplyToRequest,
@@ -538,7 +539,6 @@ impl McpToolName {
         Self::AgentProfileCreate,
         Self::PlaybookStepRead,
         Self::PlaybookStepReport,
-        Self::ProposeJiraTask,
     ];
 
     pub const fn as_str(self) -> &'static str {
@@ -1953,7 +1953,6 @@ mod tests {
                 "agent_profile_create",
                 "playbook_step_read",
                 "playbook_step_report",
-                "propose_jira_task",
             ]
         );
         assert!("unknown".parse::<McpToolName>().is_err());

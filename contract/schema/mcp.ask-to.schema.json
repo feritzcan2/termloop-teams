@@ -1017,23 +1017,6 @@
         "idempotentHint": false,
         "openWorldHint": false
       }
-    },
-    "propose_jira_task": {
-      "description": "Propose one Jira issue, so TermLoop can create it and optionally track the work as a Task. Call this whenever the user, or a TermLoop Quick Action instruction, asks for a Jira issue or Task for some work, for example to promote the current work to a Jira issue or to open another Task for a follow-up, and only once you understand that work well enough to describe it. Find the Jira project key, the issue type, and the parent epic with your own Jira tools (for example an Atlassian or Jira MCP server). If you have no tool that can read Jira, tell the user which Jira tool to install, then still propose your best guess and say in rationale that it is unverified. Write summary as one line and description in Markdown with the goal and acceptance criteria. Do not create the issue yourself, and do not first write it as a draft in chat or ask the user to confirm it or to pick its project or epic: the proposal is that confirmation. TermLoop shows it to the user, who can edit every field and approve it, send feedback, or dismiss it. Infer the project key from context, such as the key of the Jira issue or branch the current Task tracks (PAY-123 means project PAY), and ask in chat only when nothing hints at one. To relate the issue to another issue that is not its epic, name that issue's key in the description. After calling, stop and wait. Feedback arrives as a visible message; propose again with the corrections. On approval the user chooses whether TermLoop only creates the issue, linking it to your current Task when that Task has none, or also creates a Task and starts it with you, a fork of you, or a fresh Agent. If this conversation moves into the Task worktree you receive a visible notice and start the work there; otherwise a visible message names the created issue and you continue with the user. A new proposal replaces a pending one.",
-      "role": "interactive",
-      "params": {
-        "$ref": "#/$defs/proposeJiraTaskParams"
-      },
-      "result": {
-        "$ref": "#/$defs/proposeJiraTaskResult"
-      },
-      "annotations": {
-        "title": "Propose a Jira issue and Task",
-        "readOnlyHint": false,
-        "destructiveHint": false,
-        "idempotentHint": false,
-        "openWorldHint": false
-      }
     }
   },
   "$defs": {
@@ -1589,8 +1572,7 @@
         "noTaskPlaybook",
         "operationFailed",
         "runCommandRefused",
-        "changeSubmissionRefused",
-        "jiraTaskSourceUnavailable"
+        "changeSubmissionRefused"
       ]
     },
     "mcpToolErrorDetails": {
@@ -4342,76 +4324,6 @@
           "minLength": 1,
           "maxLength": 600,
           "x-utf8-max-bytes": 600
-        }
-      }
-    },
-    "proposeJiraTaskParams": {
-      "x-codegen": true,
-      "x-codegen-name": "ProposeJiraTaskParams",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "projectKey",
-        "issueType",
-        "summary",
-        "description"
-      ],
-      "properties": {
-        "projectKey": {
-          "description": "The Jira project key the issue belongs in, such as PAY.",
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 32,
-          "pattern": "^[A-Z][A-Z0-9_]*$"
-        },
-        "issueType": {
-          "description": "The Jira issue type name, such as Task, Story, or Bug.",
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 60
-        },
-        "epicKey": {
-          "description": "The key of the parent epic, such as PAY-12; omit it when the issue belongs to no epic.",
-          "type": "string",
-          "maxLength": 64,
-          "pattern": "^[A-Z][A-Z0-9_]*-[1-9][0-9]*$"
-        },
-        "summary": {
-          "description": "The one-line issue title.",
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 255
-        },
-        "description": {
-          "description": "The issue body in Markdown: the goal, context, and acceptance criteria.",
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 32767
-        },
-        "rationale": {
-          "description": "Why this project, issue type, and epic, and anything you could not verify. Shown only to the user.",
-          "type": "string",
-          "maxLength": 2000
-        }
-      }
-    },
-    "proposeJiraTaskResult": {
-      "x-codegen": true,
-      "x-codegen-name": "ProposeJiraTaskResult",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "proposalId",
-        "status"
-      ],
-      "properties": {
-        "proposalId": {
-          "type": "string",
-          "minLength": 36,
-          "maxLength": 36
-        },
-        "status": {
-          "const": "awaitingUser"
         }
       }
     },

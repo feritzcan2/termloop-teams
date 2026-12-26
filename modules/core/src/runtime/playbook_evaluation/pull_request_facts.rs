@@ -25,15 +25,6 @@ pub(crate) trait PullRequestFactsSource: Send + Sync {
         timeout: Duration,
     ) -> Result<PullRequestFacts, ProviderFailure>;
 
-    /// Whether only its own people can read it. `None` when nobody says.
-    fn repository_is_private(
-        &self,
-        _repository: &GitHubRepository,
-        _timeout: Duration,
-    ) -> Option<bool> {
-        None
-    }
-
     /// Whether the server's own `gh` login is who reads the repository.
     fn reads_with_own_login(&self, repository: &GitHubRepository, timeout: Duration) -> bool;
 }
@@ -46,14 +37,6 @@ impl PullRequestFactsSource for GitHubClient {
         timeout: Duration,
     ) -> Result<PullRequestFacts, ProviderFailure> {
         GitHubClient::pull_request_facts(self, repository, number, timeout)
-    }
-
-    fn repository_is_private(
-        &self,
-        repository: &GitHubRepository,
-        timeout: Duration,
-    ) -> Option<bool> {
-        GitHubClient::repository_is_private(self, repository, timeout)
     }
 
     fn reads_with_own_login(&self, repository: &GitHubRepository, timeout: Duration) -> bool {

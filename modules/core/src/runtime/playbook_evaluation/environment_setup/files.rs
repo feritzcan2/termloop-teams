@@ -1,10 +1,8 @@
 //! The files a setup looks at, as the repository has them. All of it is
 //! untrusted: only names from the lists here and folders with plain names are
-//! read at all, and nothing but what `versions.rs` accepts leaves them.
+//! read at all, and only allowlisted SDK names reach the runner.
 
-use std::collections::BTreeMap;
-
-use termloop_gitio::{TreeFileLimits, TreeFiles};
+use termloop_gitio::TreeFileLimits;
 
 /// The root and two folders below it.
 pub(crate) const FILE_LIMITS: TreeFileLimits = TreeFileLimits {
@@ -13,8 +11,6 @@ pub(crate) const FILE_LIMITS: TreeFileLimits = TreeFileLimits {
     files: 150,
     file_bytes: 4 * 1024 * 1024,
 };
-/// Folders of one language that are not covered by its files at the root.
-const FOLDERS_MAX: usize = 3;
 const SOURCE_FILE_MAX_BYTES: usize = 1_024 * 1_024;
 const NAME_MAX_BYTES: usize = 90;
 
@@ -90,7 +86,6 @@ const NOT_ENTERED: [&str; 12] = [
 pub(crate) fn wants(name: &str) -> bool {
     WANTED.contains(&name)
         || termloop_teams_registry::named::wants(name)
-        || super::docker_need::is_compose_file(name)
         || (is_dotnet_file(name) && plain(name))
 }
 
@@ -113,7 +108,7 @@ impl SourceSize {
     /// Counts one file, unless it is no part of what is built or too large to
     /// be written by a person.
     pub(crate) fn add(&mut self, path: &str, bytes: usize) {
-        let (folder, name) = split(path);
+        let (folder, name) = path.rsplit_once('/').unwrap_or(("", path));
         self.working_files += usize::from(!is_document(folder, name));
         if folder
             .split('/')
@@ -214,126 +209,4 @@ fn plain(name: &str) -> bool {
         && name
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || b"._-".contains(&byte))
-}
-
-pub(crate) struct Files {
-    files: BTreeMap<String, Option<String>>,
-    pub(super) incomplete: bool,
-}
-
-impl Files {
-    pub(crate) fn new(found: TreeFiles) -> Self {
-        Self {
-            incomplete: found.truncated,
-            // The caller asked with the filters above; a second look costs
-            // nothing.
-            files: found
-                .files
-                .into_iter()
-                .filter(|(path, _)| {
-                    let (folder, name) = split(path);
-                    wants(name) && (folder.is_empty() || folder.split('/').all(enters))
-                })
-                .map(|(path, content)| {
-                    let text = content.and_then(|content| String::from_utf8(content).ok());
-                    (path, text)
-                })
-                .collect(),
-        }
-    }
-
-    pub(super) fn has(&self, folder: &str, name: &str) -> bool {
-        self.files.contains_key(&join(folder, name))
-    }
-
-    /// `None` for one that is not there, too large, or no text.
-    pub(super) fn read(&self, folder: &str, name: &str) -> Option<&str> {
-        self.files.get(&join(folder, name))?.as_deref()
-    }
-
-    /// The first of `names` that is in `folder` or else at the root, with
-    /// where it is.
-    pub(super) fn nearest(&self, folder: &str, names: &[&str]) -> Option<(String, &str)> {
-        [folder, ""].into_iter().find_map(|at| {
-            names
-                .iter()
-                .find_map(|name| Some((join(at, name), self.read(at, name)?)))
-        })
-    }
-
-    /// Where a language with one of these files lives: the root alone when it
-    /// has one, else the folders nearest to it. Also whether some were left
-    /// out.
-    pub(super) fn folders(&self, names: &[&str]) -> (Vec<String>, bool) {
-        let mut folders = self
-            .files
-            .keys()
-            .map(|path| split(path))
-            .filter(|(_, name)| names.contains(name))
-            .map(|(folder, _)| folder.to_owned())
-            .collect::<Vec<_>>();
-        folders.sort_by_key(|folder| (depth(folder), folder.clone()));
-        folders.dedup();
-        if folders.first().is_some_and(String::is_empty) {
-            folders.truncate(1);
-        }
-        let left_out = folders.len() > FOLDERS_MAX;
-        folders.truncate(FOLDERS_MAX);
-        (folders, left_out)
-    }
-
-    /// Every file whose name `is` accepts, nearest to the root first.
-    pub(super) fn named(&self, is: impl Fn(&str) -> bool) -> Vec<(&str, Option<&str>)> {
-        let mut found = self
-            .files
-            .iter()
-            .filter(|(path, _)| is(split(path).1))
-            .map(|(path, text)| (path.as_str(), text.as_deref()))
-            .collect::<Vec<_>>();
-        found.sort_by_key(|(path, _)| depth(path));
-        found
-    }
-}
-
-fn depth(path: &str) -> usize {
-    if path.is_empty() {
-        0
-    } else {
-        1 + path.matches('/').count()
-    }
-}
-
-fn split(path: &str) -> (&str, &str) {
-    path.rsplit_once('/').unwrap_or(("", path))
-}
-
-pub(super) fn join(folder: &str, name: &str) -> String {
-    if folder.is_empty() {
-        name.to_owned()
-    } else {
-        format!("{folder}/{name}")
-    }
-}
-
-/// The text between quotes in `key = "text"`, on a line of its own.
-pub(super) fn quoted_value<'a>(text: &'a str, key: &str) -> Option<&'a str> {
-    text.lines().find_map(|line| {
-        let value = line
-            .trim_start()
-            .strip_prefix(key)?
-            .trim_start()
-            .strip_prefix('=')?
-            .trim_start();
-        let quote = value
-            .chars()
-            .next()
-            .filter(|first| "\"'".contains(*first))?;
-        value[1..].split(quote).next()
-    })
-}
-
-/// The text of the first `<name>` element that has one.
-pub(super) fn element<'a>(text: &'a str, name: &str) -> Option<&'a str> {
-    let (_, after) = text.split_once(&format!("<{name}>"))?;
-    Some(after.split('<').next()?.trim())
 }

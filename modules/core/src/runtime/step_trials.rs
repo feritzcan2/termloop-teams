@@ -26,6 +26,7 @@ use crate::{CoreError, CoreRuntime, store_error};
 mod by_hand;
 pub(crate) mod helper;
 mod left_out;
+mod proof;
 mod ways;
 
 pub(crate) use ways::{StepWayDraft, replace_ways};

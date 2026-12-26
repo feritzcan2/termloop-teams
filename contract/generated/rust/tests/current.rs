@@ -1,6 +1,5 @@
 mod agent_library;
 mod current_cleanup;
-mod current_companion;
 mod current_companion_supervisor;
 mod current_git_host;
 mod current_integration;
@@ -8,14 +7,11 @@ mod current_launch;
 mod current_mcp;
 mod current_playbook;
 mod current_playbook_evaluation;
-mod current_repair;
 mod current_steward;
 mod current_steward_authority;
 mod current_task_source;
 mod current_tracker;
-mod current_workflow;
 mod current_worktree;
-mod skill_packages;
 
 use termloop_contract::current::{
     COMPANION_METHODS, CONTRACT_IDENTITY, ControlRequest, METHODS, READ_ONLY_METHODS,
@@ -33,42 +29,6 @@ fn generated_envelope_rejects_unknown_fields() {
         "unexpected": true
     });
     assert!(serde_json::from_value::<ControlRequest>(message).is_err());
-}
-
-#[test]
-fn remote_skill_creation_is_strict_bounded_and_full_control_only() {
-    assert!(READ_ONLY_METHODS.contains(&"skill.catalogGet"));
-    assert!(!READ_ONLY_METHODS.contains(&"skill.definitionCreate"));
-    assert!(validate_method_params(
-        "skill.definitionCreate",
-        &serde_json::json!({
-            "directoryName": "shared-review",
-            "content": "---\nname: shared-review\ndescription: Review changes.\n---\n"
-        })
-    ));
-    for invalid in [
-        serde_json::json!({"directoryName": "../escape", "content": "content"}),
-        serde_json::json!({"directoryName": "Nested/Skill", "content": "content"}),
-        serde_json::json!({"directoryName": "shared-review", "content": ""}),
-        serde_json::json!({
-            "directoryName": "shared-review",
-            "content": "content",
-            "projectId": "project-1"
-        }),
-    ] {
-        assert!(!validate_method_params("skill.definitionCreate", &invalid));
-    }
-    assert!(validate_method_result(
-        "skill.definitionCreate",
-        &serde_json::json!({
-            "skills": [],
-            "warnings": [],
-            "projectIncluded": false,
-            "projectName": null,
-            "providerSnapshotIncluded": false,
-            "managerAvailable": true
-        })
-    ));
 }
 
 #[test]
@@ -90,12 +50,6 @@ fn task_automation_workflows_require_a_worktree_and_exclude_single_agent_setting
             serde_json::json!({"projectId":"project-1", "title":"Build", "worktreeIntent":"provision"}),
             "worktreeIntent",
             serde_json::json!("inherit"),
-        ),
-        (
-            "taskSource.candidateImport",
-            serde_json::json!({"sourceId":"source-1", "externalId":"issue-1", "expectedGeneration":1, "expectedObservationSequence":1, "expectedRevision":1, "worktreeIntent":"provision"}),
-            "worktreeIntent",
-            serde_json::json!("none"),
         ),
     ] {
         let mut params = common.clone();
@@ -174,70 +128,80 @@ fn project_task_automation_is_strict_and_revision_checked() {
 }
 
 #[test]
-fn workflow_steps_carry_explicit_nullable_launch_selections_and_agent_profiles() {
-    let params = serde_json::json!({
-        "projectId": "project-1",
-        "name": "Discuss and build",
-        "coordinatorAgentId": "codex",
-        "model": "default",
-        "permission": "bypassPermissions",
-        "reasoning": "default",
-        "maxReviewCycles": 2,
-        "steps": [
-            {
-                "id": "discuss",
-                "kind": "discuss",
-                "title": "Discuss",
-                "instructions": "Challenge the approach.",
-                "agentId": "claude",
-                "reuseStepId": null,
-                "profileRef": "builtin.agent-profile.edge-case-hunter",
-                "model": "opus",
-                "permission": "bypassPermissions",
-                "reasoning": "high"
-            },
-            {
-                "id": "implement",
-                "kind": "implement",
-                "title": "Implement",
-                "instructions": "Implement and verify.",
-                "agentId": null,
-                "reuseStepId": null,
-                "profileRef": null,
-                "model": null,
-                "permission": null,
-                "reasoning": null
-            }
-        ],
-        "expectedRevision": 1
-    });
-    assert!(validate_method_params(
-        "workflow.configurationCreate",
-        &params
-    ));
-
-    let mut missing_permission = params.clone();
-    missing_permission["steps"][0]
-        .as_object_mut()
-        .unwrap()
-        .remove("permission");
-    assert!(!validate_method_params(
-        "workflow.configurationCreate",
-        &missing_permission
-    ));
-
-    let mut malformed_profile = params.clone();
-    malformed_profile["steps"][0]["profileRef"] = serde_json::json!("edge case hunter");
-    assert!(!validate_method_params(
-        "workflow.configurationCreate",
-        &malformed_profile
-    ));
-}
-
-#[test]
 fn desktop_actions_are_absent_from_teams_control() {
     use termloop_contract::current::{METHODS, validate_method_params};
     for method in [
+        "mcp.toolSettingsGet",
+        "mcp.toolDescriptionUpdate",
+        "mcp.toolDescriptionReset",
+        "skill.catalogGet",
+        "skill.deploymentSet",
+        "skill.definitionGet",
+        "skill.definitionSave",
+        "skill.definitionCreate",
+        "skill.packageGet",
+        "skill.packageCreate",
+        "task.inspectWorktreeRepair",
+        "task.repairWorktree",
+        "task.forgetStaleWorktree",
+        "task.discardStaleWorktree",
+        "task.dismissWorktreeRepair",
+        "task.dismissWorktreeProvisioning",
+        "task.updateDeveloperNotes",
+        "task.finalizeClosedWorktreeRemoval",
+        "task.deleteArchived",
+        "task.previewAgent",
+        "task.launchAgent",
+        "project.previewWorkflow",
+        "project.launchWorkflow",
+        "task.previewWorkflow",
+        "task.launchWorkflow",
+        "session.jiraTaskProposalApprove",
+        "session.jiraTaskProposalRespond",
+        "agent.profileList",
+        "workflow.configurationList",
+        "workflow.configurationCreate",
+        "workflow.configurationUpdate",
+        "workflow.configurationDelete",
+        "workflow.executionCancel",
+        "routine.configurationList",
+        "routine.configurationCreate",
+        "routine.configurationUpdate",
+        "routine.contextUpdate",
+        "routine.configurationDelete",
+        "routine.runtimeList",
+        "routine.runNow",
+        "taskSource.boardList",
+        "taskSource.boardListStored",
+        "taskSource.statusList",
+        "taskSource.statusListStored",
+        "taskSource.create",
+        "taskSource.update",
+        "taskSource.credentialsSet",
+        "taskSource.candidateImport",
+        "taskSource.candidateIgnore",
+        "taskSource.candidateUnignore",
+        "companion.transcriptAppend",
+        "companion.proposalRespond",
+        "companion.suggestionAccept",
+        "companion.transcriptList",
+        "companion.transcriptClear",
+        "gitHost.pullRequestChangeList",
+        "integration.azureDevOpsTokenSet",
+        "gitHost.pullRequestDiff",
+        "gitHost.repositoryPullRequestList",
+        "agent.libraryGet",
+        "agent.forkSettingsGet",
+        "agent.forkSettingsSet",
+        "agent.profileCreate",
+        "agent.profileUpdate",
+        "agent.profileDelete",
+        "agent.profileFavorite",
+        "workflow.creatorPreview",
+        "workflow.creatorLaunch",
+        "workflow.creatorDraftGet",
+        "agent.creatorPreview",
+        "agent.creatorLaunch",
         "system.keepAwake.get",
         "system.keepAwake.set",
         "attachment.beginUpload",
@@ -281,30 +245,16 @@ fn desktop_actions_are_absent_from_teams_control() {
         "session.resumeHistoryAgent",
     ] {
         assert!(!METHODS.contains(&method), "{method}");
+        assert!(!READ_ONLY_METHODS.contains(&method), "{method}");
+        assert!(!COMPANION_METHODS.contains(&method), "{method}");
         assert!(
             !validate_method_params(method, &serde_json::json!({})),
             "{method}"
         );
     }
-    for method in ["companion.stewardWake", "task.launchAgent"] {
+    for method in ["companion.stewardWake", "task.provisionWorktree"] {
         assert!(METHODS.contains(&method), "{method}");
     }
-}
-
-#[test]
-fn companion_append_derives_author_and_bounds_utf8_bytes() {
-    assert!(validate_method_params(
-        "companion.transcriptAppend",
-        &serde_json::json!({"projectId":"project-1","content":"ş".repeat(24_576)})
-    ));
-    assert!(!validate_method_params(
-        "companion.transcriptAppend",
-        &serde_json::json!({"projectId":"project-1","content":"ş".repeat(24_577)})
-    ));
-    assert!(!validate_method_params(
-        "companion.transcriptAppend",
-        &serde_json::json!({"projectId":"project-1","author":"user","content":"spoof"})
-    ));
 }
 
 #[test]
@@ -537,28 +487,6 @@ fn generated_method_params_reject_missing_extra_and_wrong_types() {
             "branchName": "feature/api",
             "branchMode": "create"
         })
-    ));
-}
-
-#[test]
-fn routine_create_is_provider_neutral() {
-    let params = serde_json::json!({
-        "projectId": "project-1",
-        "triggerMode": "schedule",
-        "name": "Customer pulse",
-        "scheduleIntervalSeconds": 900,
-        "whileWaiting": {"mode":"off", "instructions":""},
-        "expectedRevision": 7
-    });
-    assert!(validate_method_params(
-        "routine.configurationCreate",
-        &params
-    ));
-    let mut classified = params;
-    classified["kind"] = serde_json::json!("jira");
-    assert!(!validate_method_params(
-        "routine.configurationCreate",
-        &classified
     ));
 }
 

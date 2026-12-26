@@ -445,7 +445,6 @@ impl CoreRuntime {
         }
         self.note_playbook_evaluator_exit(session_id, event.runtime_epoch, event.exit_code);
         self.note_workflow_assistant_exit(session_id, event.runtime_epoch, event.exit_code);
-        self.note_environment_setup_exit(session_id, event.runtime_epoch);
         self.note_request_exit(session_id, event.runtime_epoch, event.exit_code);
         result.exited_session_ids.push(session_id.clone());
         if let Some(cwd) = self.session_cwd(session_id) {
@@ -704,7 +703,6 @@ impl CoreRuntime {
             ask_to_source_session_id,
             fork_source_session_id,
         );
-        projection["jira_task_proposal"] = self.jira_task_proposal_projection(&session.id);
         // A resume PTY is created with a fresh runtime generation before the
         // durable Session can commit that epoch. Project the reservation's
         // exact provisional epoch while it is resuming so clients can attach
@@ -791,7 +789,6 @@ pub(super) fn session_projection(
         })),
         "run_configuration_id": session.run_configuration_id,
         "hidden_in_archive": session.hidden_in_archive,
-        "jira_task_proposal": null,
     })
 }
 

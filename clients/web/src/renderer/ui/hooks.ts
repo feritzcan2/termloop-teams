@@ -39,7 +39,7 @@ export type ProjectionSource = Readonly<{
   runs?: RunsPort | undefined;
   /** Reads what the server uses; absent when the source cannot. */
   health?: HealthPort | undefined;
-  /** Reads whether the container engine is big enough, and asks the agent that explains it; absent when the source cannot. */
+  /** Reads runner usage and manages shared job limits. */
   docker?: DockerPort | undefined;
   /** Asks agents for work; absent when the source cannot. */
   work?: AgentWorkPort | undefined;

@@ -456,8 +456,6 @@ fn the_files_of_a_setup_are_read_at_the_remote_branch_without_a_checkout() {
     );
 }
 
-/// Docker Desktop goes on missing what is in a folder that was made again
-/// under the name of a removed one, and then refuses the run.
 #[test]
 fn the_git_data_of_each_run_is_in_a_folder_never_used_before() {
     let fixture = Fixture::new();

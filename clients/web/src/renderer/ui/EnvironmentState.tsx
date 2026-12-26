@@ -31,7 +31,7 @@ export function useRunEnvironment(projectId: string, { port, connected }: RunEnv
 
 /** Over a Project's pages while its agents cannot build and test there. What
     only goes on is said in the menu. */
-export function EnvironmentLine(props: { projectId: string; access: RunEnvironmentAccess; changed: unknown; /** The page says already that Docker is not there. */ dockerTold: boolean }) {
+export function EnvironmentLine(props: { projectId: string; access: RunEnvironmentAccess; changed: unknown; }) {
   const { projectId, access } = props;
   const { state: status, again } = useRunEnvironment(projectId, access, props.changed);
   const [open, setOpen] = useState(false);
@@ -39,7 +39,7 @@ export function EnvironmentLine(props: { projectId: string; access: RunEnvironme
   const state = status.kind === "ready" ? environmentState(status.value) : null;
   const place = useRef<HTMLParagraphElement>(null);
   const password = useRegistryPassword(state?.registry ?? null, access, place, again);
-  const shown = state?.open === true && !state.working && !(state.docker && props.dockerTold);
+  const shown = state?.open === true && !state.working;
   // The button that was pressed is gone with the line: the page has the focus.
   const before = useRef(shown);
   useEffect(() => {
@@ -108,7 +108,7 @@ function Status(props: { state: EnvironmentState; kept: string | null; password:
       {state.note && state.since !== null && props.now - state.since >= LONG_MS && !password.told ? <p className="setting-note">{state.note}</p> : null}
     </div>
     {button ? button.open ? null : <button type="button" className="button primary" aria-expanded={false} aria-controls={button.controls} onClick={button.toggle}>{button.label}</button>
-      : state.docker && mayDocker ? <a className="button" href={routeHref({ view: "docker" })}>Open Docker</a>
+      : state.docker && mayDocker ? <a className="button" href={routeHref({ view: "docker" })}>Open Runners</a>
         : <Again key={state.line} state={state} projectId={props.projectId} access={access} onChanged={props.onChanged} />}
     {password.form ? <div className="setting-more" hidden={!button?.open}>{password.form}</div> : null}
     {state.attempts.length && !password.told ? <details className="setting-more setting-details"><summary>Details</summary><Attempts projectId={props.projectId} attempts={state.attempts} admin={access.admin} unfolded /></details> : null}

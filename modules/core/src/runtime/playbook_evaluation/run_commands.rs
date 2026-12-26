@@ -7,9 +7,7 @@
 use std::sync::Arc;
 
 use serde_json::Value;
-use termloop_domain::{
-    PlaybookEvaluationOutcome, PlaybookFixerOutcome, ProjectRunEnvironment,
-};
+use termloop_domain::{PlaybookEvaluationOutcome, PlaybookFixerOutcome, ProjectRunEnvironment};
 
 use crate::companion_integrations::tracker_runtime::StewardRoutineClaim;
 use crate::session_launch::AgentMcpRole;
@@ -63,7 +61,7 @@ impl EndedRunContainer {
     /// Blocking: never call it under the core lock. False when the container
     /// may still exist.
     pub fn remove(&self) -> bool {
-        self.container.remove() || self.container.has_ended_by_itself()
+        self.container.remove()
     }
 }
 

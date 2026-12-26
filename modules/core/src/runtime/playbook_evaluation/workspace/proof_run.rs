@@ -7,8 +7,8 @@ use termloop_domain::{PlaybookStepLeftOut, PlaybookStepWay, PlaybookStepWayComma
 
 use super::{
     EvaluationWorkspace, EvaluationWorkspaceFailure, EvaluationWorkspacePlan,
-    EvaluationWorkspaceProvider, EvaluationWorkspaceRequest, OwnDocker,
-    PreparedEvaluation, RunContainerPlan,
+    EvaluationWorkspaceProvider, EvaluationWorkspaceRequest, OwnDocker, PreparedEvaluation,
+    RunContainerPlan,
 };
 use termloop_teams_containers::{
     CommandUser, PreparedRun, RunCommandOutput, RunCommandRefusal, RunContainerFailure,

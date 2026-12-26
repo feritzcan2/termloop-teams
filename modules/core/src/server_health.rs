@@ -58,16 +58,7 @@ struct Known {
     /// As the last walk found them.
     folder_bytes: HashMap<ProjectFolder, u64>,
     processes_listed: bool,
-    containers: ContainerLook,
     looked_at_epoch_ms: Option<u64>,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum ContainerLook {
-    /// No Project has a run environment, so nobody asked.
-    NotAsked,
-    Listed,
-    NoAnswer,
 }
 
 impl ServerHealth {
@@ -109,7 +100,6 @@ impl ServerHealth {
             state_directory_bytes: None,
             folder_bytes: HashMap::new(),
             processes_listed: false,
-            containers: ContainerLook::NotAsked,
             looked_at_epoch_ms: None,
         }
     }
@@ -196,28 +186,12 @@ impl ServerHealth {
     /// nobody up: neither a sample nor a report waits for it.
     pub fn look_at_checkouts_and_containers(&self, activity: &ServerActivity, now: u64) {
         let checkouts = left_behind::unneeded_checkouts(&self.state_directory, activity);
-        let parts = activity
-            .containers
-            .as_ref()
-            .map(|containers| containers.remaining_run_parts());
         let unmeasured = {
             let mut known = self.known();
             let known = known.get_or_insert_with(|| self.open(now));
             known
                 .left_behind
                 .look_at_things(&[LeftBehindKind::Checkout], checkouts, now);
-            known.containers = match parts {
-                None => ContainerLook::NotAsked,
-                Some(None) => ContainerLook::NoAnswer,
-                Some(Some(parts)) => {
-                    known.left_behind.look_at_things(
-                        &[LeftBehindKind::Container, LeftBehindKind::Network],
-                        left_behind::ended_run_parts(activity, parts),
-                        now,
-                    );
-                    ContainerLook::Listed
-                }
-            };
             known.looked_at_epoch_ms = Some(now);
             known.left_behind.unmeasured_checkouts(now)
         };
@@ -299,10 +273,7 @@ impl ServerHealth {
             })
             .collect();
         // What an engine that no longer answers listed once is not known now.
-        let hidden = |kind| {
-            matches!(kind, LeftBehindKind::Container | LeftBehindKind::Network)
-                && known.containers != ContainerLook::Listed
-        };
+        let hidden = |kind| matches!(kind, LeftBehindKind::Container | LeftBehindKind::Network);
         report["leftBehind"]["items"] = known
             .left_behind
             .items(now)
@@ -312,13 +283,8 @@ impl ServerHealth {
             .map(item)
             .collect();
         let mut not_checked = Vec::new();
-        if known.looked_at_epoch_ms.is_some() {
-            if !known.processes_listed {
-                not_checked.push("processes");
-            }
-            if known.containers == ContainerLook::NoAnswer {
-                not_checked.push("containers");
-            }
+        if known.looked_at_epoch_ms.is_some() && !known.processes_listed {
+            not_checked.push("processes");
         }
         report["leftBehind"]["notChecked"] = json!(not_checked);
         if let Some(at) = known.looked_at_epoch_ms {

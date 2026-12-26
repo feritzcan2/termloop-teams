@@ -40,13 +40,10 @@ pub(super) enum CommitImpact {
     SessionWorkflow,
     SessionTermination,
     AgentLibrary,
-    Companion,
     Steward,
-    Routine,
     TaskSource,
     TaskSourceImport,
     Playbook,
-    Workflow,
 }
 
 impl CommitImpact {
@@ -76,15 +73,12 @@ impl CommitImpact {
                 ProjectionTopic::Routine,
             ],
             Self::AgentLibrary => vec![ProjectionTopic::AgentLibrary],
-            Self::Companion => vec![ProjectionTopic::Companion],
             Self::Steward => vec![ProjectionTopic::Steward],
-            Self::Routine => vec![ProjectionTopic::Routine],
             Self::TaskSource => vec![ProjectionTopic::TaskSource],
             Self::TaskSourceImport => {
                 vec![ProjectionTopic::TaskSource, ProjectionTopic::Task]
             }
             Self::Playbook => vec![ProjectionTopic::Playbook],
-            Self::Workflow => vec![ProjectionTopic::Workflow],
         }
     }
 
@@ -103,7 +97,6 @@ impl CommitImpact {
                 | Self::StewardTask
                 | Self::TaskSessionAgent
                 | Self::Steward
-                | Self::Routine
                 | Self::TaskSource
                 | Self::TaskSourceImport
                 | Self::Playbook
@@ -400,22 +393,8 @@ pub(super) fn fallback_mutation_impact(method: &str) -> Option<CommitImpact> {
         "project.delete" | "task.close" | "task.archive" | "task.restore" | "task.reopen"
     ) {
         None
-    } else if matches!(
-        method,
-        "agent.profileCreate"
-            | "agent.profileUpdate"
-            | "agent.profileDelete"
-            | "agent.profileFavorite"
-    ) {
-        Some(CommitImpact::AgentLibrary)
     } else if method.starts_with("steward.configuration") {
         Some(CommitImpact::Steward)
-    } else if method.starts_with("workflow.configuration")
-        || method.starts_with("workflow.execution")
-    {
-        Some(CommitImpact::Workflow)
-    } else if method.starts_with("routine.configuration") || method == "routine.contextUpdate" {
-        Some(CommitImpact::Routine)
     } else if method.starts_with("playbook.")
         || method.starts_with("playbookCheck.")
         || method.starts_with("teamAgent.")
@@ -424,11 +403,9 @@ pub(super) fn fallback_mutation_impact(method: &str) -> Option<CommitImpact> {
         || method == "developer.contactSet"
     {
         Some(CommitImpact::Playbook)
-    } else if method.starts_with("companion.transcript") {
-        Some(CommitImpact::Companion)
     } else if method.starts_with("project.") {
         Some(CommitImpact::Project)
-    } else if matches!(method, "task.abandonArchive" | "task.deleteArchived") {
+    } else if method == "task.abandonArchive" {
         Some(CommitImpact::TaskSessionAgent)
     } else if method.starts_with("task.") {
         Some(CommitImpact::Task)
@@ -445,18 +422,6 @@ mod tests {
 
     #[test]
     fn agent_library_writes_publish_the_library_topic() {
-        for method in [
-            "agent.profileCreate",
-            "agent.profileUpdate",
-            "agent.profileDelete",
-            "agent.profileFavorite",
-        ] {
-            assert_eq!(
-                fallback_mutation_impact(method),
-                Some(CommitImpact::AgentLibrary)
-            );
-        }
-        assert_eq!(fallback_mutation_impact("agent.libraryGet"), None);
         let mut names = BTreeSet::new();
         extend_topic_names(&mut names, CommitImpact::AgentLibrary.topics());
         assert_eq!(names, BTreeSet::from(["agentLibrary"]));
@@ -504,7 +469,6 @@ mod tests {
             CommitImpact::TaskSessionAgent,
             CommitImpact::Playbook,
             CommitImpact::Steward,
-            CommitImpact::Routine,
             CommitImpact::Project,
         ] {
             let wake = tokio::sync::Notify::new();
@@ -595,10 +559,6 @@ mod tests {
         assert_eq!(
             fallback_mutation_impact("task.abandonArchive"),
             Some(CommitImpact::TaskSessionAgent)
-        );
-        assert_eq!(
-            fallback_mutation_impact("workflow.configurationCreate"),
-            Some(CommitImpact::Workflow)
         );
         for dedicated in [
             "project.delete",

@@ -1,8 +1,7 @@
 use serde_json::json;
 
-use super::sizing::{guess, sizing};
+use super::sizing::sizing;
 use super::*;
-use crate::runtime::playbook_evaluation::environment_setup::files::SourceSize;
 use termloop_teams_containers::images::EngineKind;
 
 const NOW: u64 = 100 * DAY_MS;
@@ -20,7 +19,6 @@ fn project(id: &str, limit_mb: u32, expected_mb: u32) -> EngineProject {
     EngineProject {
         project_id: id.into(),
         limit_mb,
-        proxy_mb: 0,
         expected_mb,
         measured: (expected_mb < limit_mb).then_some((expected_mb * 10 / 13, 5)),
     }
@@ -121,38 +119,6 @@ fn advice_fits_the_engine_and_the_computer() {
         (Some(18 * gb), None)
     );
     assert_eq!((unknown.one_run_mb, unknown.all_runs_mb), (4_608, 16_896));
-}
-
-#[test]
-fn a_project_is_sized_by_what_there_is_to_build() {
-    let mut size = SourceSize::default();
-    size.add("package.json", 1_000);
-    size.add("clients/web/package.json", 1_000);
-    size.add("modules/core/Cargo.toml", 1_000);
-    size.add("api/go.mod", 1_000);
-    size.add("node_modules/left/package.json", 1_000);
-    size.add("video.mp4", 80_000_000);
-    assert_eq!((size.packages, size.crates, size.modules), (2, 1, 1));
-    assert_eq!(size.source_bytes, 4_000);
-    let small = guess(8_192, ["Rust", "Node.js"], Some(&size));
-    assert_eq!((small.per_run_mb, small.basis), (4_096, Basis::ProjectSize));
-    assert_eq!(
-        json!(small.reasons),
-        json!([
-            {"code": "language", "name": "Rust"},
-            {"code": "language", "name": "Node.js"},
-            {"code": "packages", "count": 2},
-            {"code": "crates", "count": 1},
-            {"code": "modules", "count": 1},
-            {"code": "sourceSize", "mb": 1},
-        ])
-    );
-    size.crates = 60;
-    assert_eq!(guess(8_192, ["Rust"], Some(&size)).per_run_mb, 8_192);
-    size.source_bytes = 900 * 1_048_576;
-    assert_eq!(guess(8_192, ["Rust"], Some(&size)).per_run_mb, 12_288);
-    // Not read: what the language may want.
-    assert_eq!(guess(8_192, ["Rust"], None).per_run_mb, 8_192);
 }
 
 #[test]
@@ -267,9 +233,9 @@ fn a_run_killed_for_memory_blames_the_limit_or_the_engine() {
 
     // The limit is all this engine has: only a larger one helps, whether the
     // run reached it or others had a part of the memory.
-    let whole = view(7_936, vec![project("payments", 7_168, 7_168)]);
+    let whole = view(7_936, vec![project("payments", 7_424, 7_424)]);
     let killed_in_whole = |peak, used| ContainerRunRecord {
-        memory_limit_mb: 7_168,
+        memory_limit_mb: 7_424,
         ..killed(peak, used)
     };
     for (run, code) in [
@@ -285,7 +251,7 @@ fn a_run_killed_for_memory_blames_the_limit_or_the_engine() {
             assert_eq!(reason["projectIds"], json!(["payments"]));
         }
         // From here an admin is offered a larger engine.
-        assert_eq!(state["sizing"]["perRunMb"], 10_752);
+        assert_eq!(state["sizing"]["perRunMb"], 11_264);
         assert!(state["sizing"]["recommendedMb"].as_u64().unwrap() > 7_936);
     }
 

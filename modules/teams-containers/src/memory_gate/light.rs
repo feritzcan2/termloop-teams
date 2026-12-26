@@ -19,6 +19,7 @@ const STARTS_OTHERS: &[&str] = &["-exec", "-execdir", "-ok", "-okdir", "--pre"];
 
 /// Whether every program in it is known to be light. What is not understood
 /// is not: a quoted `;` splits a text, and its rest is no known program.
+#[cfg(test)]
 pub(super) fn only_reads(command: &str) -> bool {
     only_runs_these(command, &[])
 }

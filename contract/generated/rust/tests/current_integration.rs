@@ -23,7 +23,8 @@ fn github_status() -> serde_json::Value {
 
 #[test]
 fn integration_status_is_full_control_only_and_strict() {
-    for method in ["integration.statusList", "integration.azureDevOpsTokenSet"] {
+    {
+        let method = "integration.statusList";
         assert!(METHODS.contains(&method));
         assert!(!READ_ONLY_METHODS.contains(&method));
         assert!(!COMPANION_METHODS.contains(&method));
@@ -53,23 +54,6 @@ fn integration_status_is_full_control_only_and_strict() {
     assert!(!validate_method_result(
         "integration.statusList",
         &json!({"integrations": [leaked_field]})
-    ));
-
-    assert!(validate_method_params(
-        "integration.azureDevOpsTokenSet",
-        &json!({"token": "pat-value"})
-    ));
-    assert!(validate_method_params(
-        "integration.azureDevOpsTokenSet",
-        &json!({"token": null})
-    ));
-    assert!(!validate_method_params(
-        "integration.azureDevOpsTokenSet",
-        &json!({"token": ""})
-    ));
-    assert!(!validate_method_params(
-        "integration.azureDevOpsTokenSet",
-        &json!({"token": "x".repeat(1025)})
     ));
 }
 

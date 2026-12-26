@@ -159,3 +159,88 @@ main > * { flex: none; }
   .crumbs li:nth-last-child(2)::before { display: none; }
   .crumbs li:not(:last-child) { flex: 0 1 auto; }
 }
+
+/* Project navigation and quick search */
+.menu-heading {
+  margin: 0; padding: .5rem .65rem .4rem; color: var(--faint-foreground);
+  font-size: .7857rem; font-weight: var(--weight-strong); letter-spacing: .075em; text-transform: uppercase;
+}
+.nav-group, .nav-shared, .menu-status { min-width: 0; flex: none; }
+.side-nav .nav-item { position: relative; border-radius: 6px; min-height: 36px; }
+.side-nav .nav-item[aria-current] {
+  background: color-mix(in srgb, var(--focus) 12%, transparent);
+  border-color: transparent; box-shadow: inset 3px 0 var(--focus);
+}
+.side-nav .nav-count, .project-needs {
+  flex: none; min-width: 1.4rem; border-radius: .4rem; padding: 0 .36rem;
+  font-size: var(--text-caption); line-height: 1.4rem; font-variant-numeric: tabular-nums;
+  text-align: center; background: var(--surface-selected); color: var(--muted-foreground);
+}
+.side-nav [data-place=runs] .nav-count {
+  color: var(--status-evaluating); background: color-mix(in srgb, var(--status-evaluating) 12%, transparent);
+}
+.side-nav :is([data-place=problems], [data-place=requests], [data-place=overview]) .nav-count, .project-needs {
+  color: var(--warning-text); background: color-mix(in srgb, var(--status-waiting) 12%, transparent);
+}
+.menu:not([data-compact]) :is([data-place=problems], [data-place=requests]) .status-dot { display: none; }
+.menu-status strong { display: block; color: var(--foreground); font-weight: var(--weight-medium); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.menu-status a { padding-block: .43rem; }
+.menu-status .menu-heading { padding-bottom: 0; }
+.menu-status .tone-evaluating { animation: pulse 2s ease-in-out infinite; }
+.quick-launch {
+  display: flex; flex: none; align-items: center; gap: .7rem; padding: 0 .62rem; height: 2.5rem;
+  color: var(--muted-foreground); background: var(--surface); border: 1px solid var(--border);
+  border-radius: 6px; cursor: pointer; font: inherit; text-align: left;
+}
+.quick-launch svg { width: 1.2rem; height: 1.2rem; }
+.quick-launch kbd { margin-left: auto; font: inherit; font-size: var(--text-caption); color: var(--faint-foreground); }
+.quick-launch:hover, .project-pin:hover { background: var(--surface-hover); color: var(--foreground); }
+.project-choice { display: flex; align-items: center; }
+.project-choice .nav-item { flex: 1; min-width: 0; gap: .5rem; }
+.project-pin { display: grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 6px; background: transparent; color: var(--faint-foreground); cursor: pointer; }
+.project-pin[aria-pressed=true] svg path { fill: var(--status-waiting); stroke: var(--status-waiting); }
+.switch-menu .nav-count { color: var(--status-evaluating); }
+.quick-dialog {
+  width: min(40rem, 94vw); max-width: none; max-height: 80dvh; margin: 10dvh auto auto;
+  padding: 0; background: var(--surface); color: var(--foreground); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl); box-shadow: var(--menu-shadow);
+}
+.quick-dialog::backdrop { background: rgba(0,0,0,.52); }
+.quick-field { display: flex; align-items: center; gap: .75rem; padding: .8rem 1rem; border-bottom: 1px solid var(--border); }
+.quick-field input { min-width: 0; flex: 1; padding: .25rem 0; font: inherit; font-size: 1.05rem; background: transparent; color: inherit; border: 0; outline: none; }
+.quick-field:focus-within { border-color: var(--focus); }
+#quick-results { max-height: 55dvh; overflow-y: auto; overscroll-behavior: contain; padding: .5rem; }
+.quick-dialog .nav-item[aria-selected=true] { background: var(--menu-selected); color: var(--foreground); }
+.quick-dialog small { max-width: 36%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted-foreground); }
+.quick-dialog footer { border-top: 1px solid var(--border); color: var(--muted-foreground); font-size: var(--text-caption); padding: .65rem 1rem; }
+@media (min-width: 821px) {
+  .menu { width: 248px; transition: width 150ms ease; }
+  .switch-menu { width: 23rem; }
+  .account-button { display: grid; grid-template-columns: auto minmax(0,1fr); gap: .1rem .7rem; height: 3.25rem; }
+  .account-button .avatar { grid-row: span 2; }
+  .account-button .nav-label { color: var(--foreground); align-self: end; }
+  .account-button .account-connection { align-self: start; }
+  .menu[data-compact] { width: 56px; }
+  .menu[data-compact] :is(.switch-button, .quick-launch, .account-button, .side-nav .nav-item) {
+    display: flex; position: relative; justify-content: center; gap: 0; padding: 0; height: 38px;
+  }
+  .menu[data-compact] .quick-launch { background: none; border-color: transparent; }
+  .menu[data-compact] .quick-launch:hover { background: var(--surface-hover); }
+  .menu[data-compact] :is(.menu-heading, .menu-status, .switch-button > svg, .account-connection, .quick-launch span, .quick-launch kbd) { display: none; }
+  .menu[data-compact] :is(.side-nav, .account-button, .switch-button) .nav-label {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  .menu[data-compact] .nav-group { border-top: 1px solid var(--border); padding-top: .65rem; }
+  .menu[data-compact] .nav-shared { margin-top: auto; }
+  .menu[data-compact] :is(.side-nav, .switch-button) :is(.status-dot, .nav-count, .nav-added) {
+    position: absolute; right: 3px; top: 4px; min-width: 0; width: 6px; height: 6px; border-radius: 50%; overflow: hidden; padding: 0; font-size: 0;
+  }
+  .menu[data-compact] .side-nav .nav-count { background: var(--muted-foreground); }
+  .menu[data-compact] .side-nav [data-place=runs] .nav-count { background: var(--status-evaluating); }
+  .menu[data-compact] .side-nav [data-place=overview] .nav-count { background: var(--status-waiting); }
+  .menu[data-compact] .side-nav .status-dot { z-index: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu { transition: none; }
+  .menu-status .tone-evaluating { animation: none; }
+}

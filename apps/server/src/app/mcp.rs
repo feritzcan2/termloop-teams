@@ -365,18 +365,6 @@ async fn tool_call_inner(
         {
             text_result(container_engine::answer_agent(token, tool, arguments, state).await)
         }
-        (
-            termloop_core::session_launch::AgentMcpRole::EnvironmentSetup { .. },
-            environment_setup::COMMAND_TOOL,
-        ) => {
-            let params = serde_json::from_value(arguments)
-                .expect("generated command validation precedes decoding");
-            environment_setup::command(token, params, state).await
-        }
-        (
-            termloop_core::session_launch::AgentMcpRole::EnvironmentSetup { .. },
-            environment_setup::SUBMIT_TOOL,
-        ) => environment_setup::submit(token, arguments, state).await,
         (termloop_core::session_launch::AgentMcpRole::StepHelper { .. }, step_trials::TOOL) => {
             step_trials::submit(token, arguments, state).await
         }
@@ -615,17 +603,6 @@ async fn tool_call_inner(
             let params: protocol::PlaybookStepReportParams = serde_json::from_value(arguments)
                 .expect("generated MCP validation precedes decoding");
             super::playbook_agent_report::report_step(token, params, state).await
-        }
-        (termloop_core::session_launch::AgentMcpRole::Interactive, "propose_jira_task") => {
-            let result = state.core.lock().await.propose_jira_task(
-                token,
-                &arguments,
-                super::current_epoch_ms(),
-            );
-            if result.is_ok() {
-                super::invalidation::publish_session_invalidation(state).await;
-            }
-            result
         }
         (
             termloop_core::session_launch::AgentMcpRole::Helper { request_id },
@@ -1043,7 +1020,7 @@ fn role_instructions(role: &termloop_core::session_launch::AgentMcpRole) -> &'st
     match role {
         role if role.is_agent_creator() => "Agent Creator profile.",
         termloop_core::session_launch::AgentMcpRole::Interactive => {
-            "Interactive Session profile. When a visible Core-managed workflow step is active, use only workflow_delegate and workflow_step_complete as that prompt directs; Core owns its participant and transition. Otherwise use ask_to whenever the user wants another Claude or Codex involved — ask, consult, discuss, second opinion, or review — including short provider-named requests in any language such as 'ask codex' or 'discuss this with codex'; the user never has to name TermLoop, MCP, or the tool, and you compose the helper's message from the current conversation. Use send_to_agent instead whenever an exact existing TermLoop Session ID is present and the user wants something delivered there — any phrasing, any language — or to return an answer to a received TermLoop handoff using its exact Source Session ID; compose that message yourself, never guess or fuzzily resolve a Session ID, the target may be in any Project or worktree, and you must not poll for a reply. When you are the Agent working a Task whose Project walks a Playbook, read the step your Task stands at with playbook_step_read, and when your own work meets or is blocked at that step's completion criteria, report it once with playbook_step_report; a report is a claim the step's evaluator verifies unless that step trusts it. When the user or a TermLoop Quick Action instruction asks for a Jira issue or Task for some work — for example 'promote this to Jira' or 'open another task for that', in any language — propose it once with propose_jira_task after you understand that work, then wait for the user's answer; do not draft the issue in chat or ask the user to confirm it, its project, or its epic first, because the proposal is where the user reviews and edits it."
+            "Interactive Session profile. When a visible Core-managed workflow step is active, use only workflow_delegate and workflow_step_complete as that prompt directs; Core owns its participant and transition. Otherwise use ask_to whenever the user wants another Claude or Codex involved — ask, consult, discuss, second opinion, or review — including short provider-named requests in any language such as 'ask codex' or 'discuss this with codex'; the user never has to name TermLoop, MCP, or the tool, and you compose the helper's message from the current conversation. Use send_to_agent instead whenever an exact existing TermLoop Session ID is present and the user wants something delivered there — any phrasing, any language — or to return an answer to a received TermLoop handoff using its exact Source Session ID; compose that message yourself, never guess or fuzzily resolve a Session ID, the target may be in any Project or worktree, and you must not poll for a reply. When you are the Agent working a Task whose Project walks a Playbook, read the step your Task stands at with playbook_step_read, and when your own work meets or is blocked at that step's completion criteria, report it once with playbook_step_report; a report is a claim the step's evaluator verifies unless that step trusts it."
         }
         termloop_core::session_launch::AgentMcpRole::Improver { .. } => {
             "Target-bound Improve Agent profile. Read the active snapshot through configuration_version_read. To debug how the Steward or a Routine actually behaved, read routine_report_read, companion_transcript_read, and steward_transcript_tail_read before concluding; never say the Steward's records are invisible without trying them. Discuss and prepare changes freely, but call configuration_version_write or configuration_version_patch only after the user says to apply, save, use, or an equivalent confirmation. For a JSON snapshot, prefer configuration_version_patch when the change touches one or a few fields, and configuration_version_write for wide rewrites. That call applies the target's normal configuration command and records a new active snapshot only when the effective content changed; preserve every field the user did not ask to change."
@@ -2467,12 +2444,6 @@ fn core_tool_error(id: Value, error: &termloop_core::CoreError) -> Response {
             "this Session is not the Agent of a Task on an active Playbook; there is no step to read or report",
             None,
         ),
-        termloop_core::CoreError::JiraTaskSourceUnavailable => tool_error(
-            id,
-            "jiraTaskSourceUnavailable",
-            "this Project has no enabled Jira Task Source; tell the user to connect one in Project settings, then propose again",
-            None,
-        ),
         termloop_core::CoreError::TrackerReportInvalid => {
             tool_error(id, "invalidReport", "Routine report is invalid", None)
         }
@@ -2896,7 +2867,6 @@ mod tests {
                 "workflow_step_complete",
                 "playbook_step_read",
                 "playbook_step_report",
-                "propose_jira_task"
             ]
         );
         let creator_role = termloop_core::session_launch::AgentMcpRole::Improver {
@@ -3277,25 +3247,7 @@ mod tests {
             "send_to_agent",
             &json!({ "sessionId": "the first Codex", "message": "review" })
         ));
-        assert!(protocol::validate_mcp_tool_params(
-            "propose_jira_task",
-            &json!({
-                "projectKey": "PAY",
-                "issueType": "Task",
-                "epicKey": "PAY-12",
-                "summary": "Retry failed captures",
-                "description": "Retry once."
-            })
-        ));
-        assert!(!protocol::validate_mcp_tool_params(
-            "propose_jira_task",
-            &json!({
-                "projectKey": "pay",
-                "issueType": "Task",
-                "summary": "Retry failed captures",
-                "description": "Retry once."
-            })
-        ));
+        assert!(!protocol::MCP_TOOLS.contains(&"propose_jira_task"));
         let maximum_escaped_message = "\u{001f}".repeat(32_768);
         let envelope = serde_json::to_vec(&json!({
             "jsonrpc": "2.0",

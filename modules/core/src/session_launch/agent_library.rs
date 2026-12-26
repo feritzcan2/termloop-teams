@@ -46,6 +46,7 @@ impl CoreRuntime {
         self.agent_library_get()
     }
 
+    #[cfg(test)]
     pub(crate) fn update_agent_profile(&mut self, params: Value) -> Result<Value, CoreError> {
         let id = required_string(&params, "id")?;
         let saved = self
@@ -73,6 +74,7 @@ impl CoreRuntime {
         self.agent_library_get()
     }
 
+    #[cfg(test)]
     pub(crate) fn delete_agent_profile(&mut self, params: Value) -> Result<Value, CoreError> {
         let id = required_string(&params, "id")?;
         if !termloop_domain::valid_personal_agent_id(&id) {
@@ -86,6 +88,7 @@ impl CoreRuntime {
         self.agent_library_get()
     }
 
+    #[cfg(test)]
     pub(crate) fn favorite_agent_profile(&mut self, params: Value) -> Result<Value, CoreError> {
         let id = required_string(&params, "id")?;
         if termloop_invocation::agent_profile(&id).is_none()

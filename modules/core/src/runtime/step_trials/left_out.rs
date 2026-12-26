@@ -4,7 +4,7 @@
 use termloop_domain::{PlaybookStepLeftOut, ProjectRunEnvironment, RunNetwork, one_line};
 
 use super::*;
-use crate::runtime::playbook_evaluation::environment_setup::agent::proves_nothing;
+use crate::runtime::step_trials::proof::proves_nothing;
 
 /// A command that fails by itself shows nothing about the tests it names.
 fn fails_whatever_it_runs(command: &str) -> Option<&'static str> {

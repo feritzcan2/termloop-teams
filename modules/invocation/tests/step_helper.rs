@@ -1,6 +1,4 @@
-use termloop_domain::{
-    AgentLaunchSelection, PlaybookStepUsage, PlaybookStepWay, RunNetwork, RunWorkspaceStorage,
-};
+use termloop_domain::{AgentLaunchSelection, PlaybookStepUsage, PlaybookStepWay};
 use termloop_invocation::*;
 
 fn context(output: &str) -> StepHelperContext {
@@ -31,12 +29,7 @@ fn context(output: &str) -> StepHelperContext {
         }),
         checkout_commit: "a".repeat(40),
         run_environment: PlaybookEvaluatorRunEnvironment {
-            network: RunNetwork::None,
-            allowed_hosts: vec![],
             memory_mb: 2_048,
-            storage: RunWorkspaceStorage::Disk,
-            disk_mb: 20_480,
-            cache: PlaybookEvaluatorRunCache::None,
             command_timeout_seconds: 600,
             commands_max: 60,
             setup: vec![],

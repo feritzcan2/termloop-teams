@@ -324,10 +324,7 @@ fn committed_pending_template(restart_interrupted: bool, preference: bool) -> Op
     let mut fixture = Fixture::new();
     fixture
         .core
-        .handle(
-            "agent.forkSettingsSet",
-            json!({ "autoContinueInterruptedEnabled": preference }),
-        )
+        .set_agent_fork_settings(json!({ "autoContinueInterruptedEnabled": preference }))
         .unwrap();
     let mut plan = fixture.plan();
     plan.restart_interrupted = restart_interrupted;

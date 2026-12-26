@@ -1,9 +1,4 @@
-use std::sync::Arc;
-
 use super::*;
-use crate::ContainerRuntime;
-use termloop_teams_containers::test_support::{FakeCli, exited};
-use termloop_teams_containers::{ContainerProgram, SERVER_IDENTITY_FILE};
 
 const MINUTE: u64 = 60_000;
 
@@ -17,29 +12,6 @@ impl Folder {
         ));
         std::fs::create_dir_all(&root).unwrap();
         Self(root)
-    }
-
-    fn with_containers(&self, cli: Arc<FakeCli>) -> ServerActivity {
-        ServerActivity {
-            containers: Some(Arc::new(ContainerRuntime::with_cli(
-                ContainerProgram::Docker,
-                &self.0,
-                cli,
-            ))),
-            ..ServerActivity::default()
-        }
-    }
-
-    /// As if this server had started a container before.
-    fn identify(&self, cli: &Arc<FakeCli>) {
-        let runtime = ContainerRuntime::with_cli(ContainerProgram::Docker, &self.0, cli.clone());
-        assert!(
-            runtime
-                .remaining_run_parts()
-                .is_some_and(|parts| parts.is_empty())
-        );
-        assert!(cli.calls.lock().unwrap().is_empty());
-        std::fs::write(self.0.join(SERVER_IDENTITY_FILE), "0a".repeat(16)).unwrap();
     }
 }
 
@@ -121,54 +93,6 @@ fn a_damaged_directory_does_not_stop_it() {
 }
 
 #[test]
-fn lists_the_containers_and_networks_of_ended_runs_and_removes_none() {
-    let folder = Folder::new();
-    let cli = FakeCli::new(|call| match (call[0].as_str(), call[1].as_str()) {
-        ("ps", _) => exited(0, "termloop-run-a\told-run\nsomebody-elses\told-run\n"),
-        ("network", "ls") => exited(0, "termloop-run-a\n"),
-        ("network", "inspect") => exited(0, "termloop-run-a\told-run\n"),
-        _ => exited(1, ""),
-    });
-    folder.identify(&cli);
-    let activity = folder.with_containers(cli.clone());
-    let health = ServerHealth::new(&folder.0, 1);
-    let start = now();
-    health.look(&activity, start);
-    health.look_at_checkouts_and_containers(&activity, start);
-    let items = |at| health.report(ServerHealthSpan::Day, &[], at)["leftBehind"]["items"].clone();
-    assert_eq!(items(start + 9 * MINUTE), json!([]));
-    let found = items(start + 10 * MINUTE);
-    assert_eq!(found.as_array().unwrap().len(), 2, "{found}");
-    assert_eq!(found[0]["kind"], "container");
-    assert_eq!(found[1]["kind"], "network");
-    assert_eq!(found[0]["sinceEpochMs"], start);
-    for call in cli.calls.lock().unwrap().iter() {
-        assert!(matches!(call[0].as_str(), "ps" | "network"), "{call:?}");
-        assert!(!call.contains(&"rm".to_owned()), "{call:?}");
-    }
-}
-
-#[test]
-fn an_engine_that_does_not_answer_is_said_and_not_taken_for_nothing() {
-    let folder = Folder::new();
-    let cli = FakeCli::new(|_| None);
-    folder.identify(&cli);
-    let activity = folder.with_containers(cli);
-    let health = ServerHealth::new(&folder.0, 1);
-    health.look(&activity, now());
-    health.look_at_checkouts_and_containers(&activity, now());
-    let report = health.report(ServerHealthSpan::Day, &[], now());
-    let not_checked = report["leftBehind"]["notChecked"].as_array().unwrap();
-    assert!(not_checked.contains(&json!("containers")));
-
-    // No Project has a run environment: nothing to ask, nothing to say.
-    health.look_at_checkouts_and_containers(&ServerActivity::default(), now());
-    let report = health.report(ServerHealthSpan::Day, &[], now());
-    let not_checked = report["leftBehind"]["notChecked"].as_array().unwrap();
-    assert!(!not_checked.contains(&json!("containers")));
-}
-
-#[test]
 fn reports_each_projects_work_folders_with_the_sizes_the_last_walk_found() {
     use crate::runtime::work_folders::BusyWorkFolder;
     let folder = Folder::new();
@@ -229,13 +153,11 @@ fn reports_each_projects_work_folders_with_the_sizes_the_last_walk_found() {
                     title: Some("Retry deliveries".into()),
                 },
                 step: Some("Review".into()),
-                warm_up: false,
             },
             BusyWorkFolder {
                 since_epoch_ms: 8,
                 run: RunLabel::default(),
                 step: None,
-                warm_up: true,
             },
         ],
         waiting: 3,
@@ -247,7 +169,7 @@ fn reports_each_projects_work_folders_with_the_sizes_the_last_walk_found() {
         row["busy"],
         json!([
             {"sinceEpochMs": 7, "title": "Retry deliveries", "step": "Review", "run": {"kind": "fix", "id": "run-1"}},
-            {"sinceEpochMs": 8, "cacheWarmUp": true},
+            {"sinceEpochMs": 8},
         ])
     );
     assert!(

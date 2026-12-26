@@ -11,7 +11,6 @@ pub mod playbook_runtime;
 pub mod playbook_templates;
 pub mod playbook_watch;
 pub mod playbook_watch_admission;
-pub mod pull_request_changes;
 pub mod repository_pull_requests;
 pub mod steward;
 pub mod tracker;
@@ -416,7 +415,6 @@ impl CoreRuntime {
     }
 
     pub fn invalidate_git_host_task(&mut self, task_id: &str) {
-        self.git_host_change_observations.remove_task(task_id);
         if !self
             .git_host_invalidated_tasks
             .iter()
@@ -435,8 +433,6 @@ impl CoreRuntime {
         active_projects: &[String],
         now: u64,
     ) -> Vec<(String, Vec<String>)> {
-        self.git_host_change_observations
-            .retain_projects(active_projects);
         let mut demands = Vec::new();
         for project_id in active_projects {
             let eligible = self
@@ -653,8 +649,6 @@ impl CoreRuntime {
                 .git_host_projections
                 .insert(snapshot.project_id.clone(), projection.clone())
             {
-                self.git_host_change_observations
-                    .remove_task(&snapshot.task_id);
                 changed.push(snapshot.task_id);
             }
             projections.push(projection);

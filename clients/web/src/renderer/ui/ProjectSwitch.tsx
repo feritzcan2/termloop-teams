@@ -3,6 +3,7 @@ import { needWords, type Need } from "../model/attention.js";
 import type { Overview } from "../model/board-model.js";
 import { switchHref } from "../state/project-choice.js";
 import { routeHref, type Route } from "../state/route.js";
+import { useMenuHistory } from "./useMenuHistory.js";
 import { useCloseOutside } from "./hooks.js";
 import { nameColor } from "./FlowMark.js";
 import { Glyph } from "./icons.js";
@@ -35,6 +36,8 @@ function elsewhereWords({ projects }: Overview, chosen: string | null, rest: Rea
 export function ProjectSwitch(props: { model: Overview; chosen: string | null; route: Route; canAdd: boolean; /** What waits in each besides its changes. */ rest: ReadonlyMap<string, Need>; /** How many agents work in each. */ running: ReadonlyMap<string, number>; /** Without a keyboard, searching waits for a tap. */ touch: boolean }) {
   const { model, chosen, route } = props;
   const { projects } = model;
+  const [pins, setPins] = useMenuHistory("pins");
+  const [recent] = useMenuHistory("projects", chosen);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
@@ -61,6 +64,11 @@ export function ProjectSwitch(props: { model: Overview; chosen: string | null; r
     const stops = [...rootRef.current!.querySelectorAll<HTMLElement>("input, a")];
     const at = stops.indexOf(document.activeElement as HTMLElement);
     const inSearch = document.activeElement instanceof HTMLInputElement;
+    if (inSearch && event.key === "Enter" && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      rootRef.current?.querySelector<HTMLAnchorElement>(".project-choice a")?.click();
+      return;
+    }
     const next = event.key === "ArrowDown" ? (at + 1) % stops.length
       : event.key === "ArrowUp" ? (at <= 0 ? stops.length : at) - 1
         : event.key === "Home" && !inSearch ? 0
@@ -73,6 +81,13 @@ export function ProjectSwitch(props: { model: Overview; chosen: string | null; r
   const name = projects.find((project) => project.projectId === chosen)?.name ?? ALL_PROJECTS;
   const words = search.trim().toLowerCase();
   const shown = projects.filter((project) => project.name.toLowerCase().includes(words));
+  const pinned = shown.filter(project => pins.includes(project.projectId));
+  const others = shown.filter(project => !pins.includes(project.projectId));
+  const groups = [
+    { title: "Pinned", projects: pinned },
+    { title: "Recent", projects: recent.flatMap(id => others.find(project => project.projectId === id) ?? []) },
+    { title: "Projects", projects: others.filter(project => !recent.includes(project.projectId)) },
+  ];
   const needs = model.needsPerson.length;
   return <div className="project-switch" ref={rootRef} onKeyDown={onKeyDown}>
     <button ref={buttonRef} type="button" className="switch-button" aria-expanded={open} aria-controls={open ? menuId : undefined} title={name} onClick={() => open ? close() : show()}>
@@ -87,11 +102,25 @@ export function ProjectSwitch(props: { model: Overview; chosen: string | null; r
         {words ? null : <Choice href={switchHref(route, null)} name={ALL_PROJECTS} all current={chosen === null} onChoose={close}>
           {needs ? <span className="hot-count">{needWords(needs, "you")}</span> : null}
         </Choice>}
-        {shown.map((project) => <Choice key={project.projectId} href={switchHref(route, project.projectId)} name={project.name} current={project.projectId === chosen} onChoose={close}>
-          {props.running.has(project.projectId) ? <span className="nav-count">{props.running.get(project.projectId)} running</span> : null}
-          <NeedsDot words={[project.attentionCount ? needWords(project.attentionCount) : null, props.rest.get(project.projectId)?.words].filter(Boolean).join(", ")} />
-        </Choice>)}
       </ul>
+      {groups.map(group => group.projects.length ? <div key={group.title}>
+        <h3 className="menu-heading">{group.title}</h3>
+        <ul className="nav-list">{group.projects.map(project => {
+          const id = project.projectId;
+          const pinned = pins.includes(id);
+          const count = project.attentionCount + (props.rest.get(id)?.count ?? 0);
+          const hint = [project.attentionCount ? needWords(project.attentionCount) : null, props.rest.get(id)?.words].filter(Boolean).join(", ");
+          return <Choice key={id} href={switchHref(route, id)} name={project.name} current={id === chosen} onChoose={close}
+            pin={<button className="project-pin" aria-pressed={pinned} aria-label={`Pin ${project.name}`} title={pinned ? "Unpin project" : "Pin project"}
+              onClick={() => {
+                setPins(previous => pinned ? previous.filter(value => value !== id) : [...previous, id]);
+                buttonRef.current?.focus();
+              }}><Glyph name="star" /></button>}>
+            {props.running.has(id) ? <span className="nav-count">{props.running.get(id)} running</span> : null}
+            {count ? <span className="project-needs" title={hint}>{count}<span className="visually-hidden"> {hint}</span></span> : null}
+          </Choice>;
+        })}</ul>
+      </div> : null)}
       {shown.length || !words ? null : <p className="nav-empty" role="status">No Project matches</p>}
       {props.canAdd ? <a className="nav-item switch-add" href={routeHref({ view: "addProject" })} onClick={close}><Glyph name="add" /><span className="nav-label">Add project</span></a> : null}
     </div> : null}
@@ -103,11 +132,11 @@ function ProjectMark({ name }: { name: string | null }) {
   return <span className={`project-mark${name === null ? "" : ` ${nameColor(name)}`}`} aria-hidden="true">{name === null ? <Glyph name="overview" /> : [...name.trim()][0]?.toLocaleUpperCase("en") ?? "?"}</span>;
 }
 
-function Choice(props: { href: string; name: string; all?: boolean; current: boolean; onChoose: () => void; children?: React.ReactNode }) {
-  return <li><a className="nav-item" href={props.href} aria-current={props.current ? "true" : undefined} onClick={props.onChoose}>
+function Choice(props: { href: string; name: string; all?: boolean; current: boolean; onChoose: () => void; pin?: React.ReactNode; children?: React.ReactNode }) {
+  return <li className="project-choice"><a className="nav-item" href={props.href} aria-current={props.current ? "true" : undefined} onClick={props.onChoose}>
     <ProjectMark name={props.all ? null : props.name} />
     <span className="nav-label" title={props.name}>{props.name}</span>
     {props.children}
     <span className="switch-tick">{props.current ? <Glyph name="tick" /> : null}</span>
-  </a></li>;
+  </a>{props.pin}</li>;
 }

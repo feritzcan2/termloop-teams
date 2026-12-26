@@ -1,7 +1,5 @@
-//! Daemon-level dispatch for `integration.statusList` and
-//! `integration.azureDevOpsTokenSet` with fake `gh`/`az` CLIs on PATH.
-//! The token path is Linux-only so the test never touches a desktop keychain;
-//! the daemon then uses its private encrypted credential file store.
+//! Exercise integration status and rejection of retired credential writes
+//! against fake provider CLIs on a headless Linux server.
 #![cfg(target_os = "linux")]
 
 use std::path::{Path, PathBuf};
@@ -165,7 +163,7 @@ fn provider<'a>(integrations: &'a Value, provider: &str) -> &'a Value {
 }
 
 #[tokio::test]
-async fn integration_status_and_azure_token_round_trip_on_a_headless_server() {
+async fn integration_status_rejects_retired_credential_writes() {
     let mut fixture = Fixture::new();
     let record = fixture.start().await;
 
@@ -200,54 +198,13 @@ async fn integration_status_and_azure_token_round_trip_on_a_headless_server() {
     );
     assert!(!fixture.marker().exists());
 
-    let stored = call(
-        &record,
+    for method in [
         "integration.azureDevOpsTokenSet",
-        json!({"token": FIXTURE_PAT}),
-    )
-    .await;
-    assert_eq!(stored["status"]["state"], "connected");
-    assert_eq!(stored["status"]["credentialSource"], "personalAccessToken");
-    assert_eq!(stored["status"]["account"], Value::Null);
-    assert!(fixture.marker().exists(), "az must receive the stored PAT");
-    let state = std::fs::read(fixture.directory.join("state/state.v1.json")).unwrap_or_default();
-    assert!(
-        !state
-            .windows(FIXTURE_PAT.len())
-            .any(|window| window == FIXTURE_PAT.as_bytes())
-    );
-
-    // The stored token survives a daemon restart and is used again.
-    std::fs::remove_file(fixture.marker()).unwrap();
-    let record = fixture.start().await;
-    let mut restarted = Value::Null;
-    for _ in 0..50 {
-        restarted = call(&record, "integration.statusList", json!({"refresh": true})).await;
-        if provider(&restarted, "azureDevOps")["credentialSource"] == "personalAccessToken" {
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        "taskSource.credentialsSet",
+    ] {
+        let response = request(&record, "token", method, json!({"token": FIXTURE_PAT})).await;
+        assert_eq!(response["error"]["code"], "methodNotFound");
+        assert!(!response.to_string().contains(FIXTURE_PAT));
     }
-    assert_eq!(
-        provider(&restarted, "azureDevOps")["credentialSource"],
-        "personalAccessToken"
-    );
-    assert!(fixture.marker().exists());
-
-    let removed = call(
-        &record,
-        "integration.azureDevOpsTokenSet",
-        json!({"token": null}),
-    )
-    .await;
-    assert_eq!(removed["status"]["credentialSource"], "cli");
-
-    let invalid = request(
-        &record,
-        "token",
-        "integration.azureDevOpsTokenSet",
-        json!({"token": "has whitespace"}),
-    )
-    .await;
-    assert_eq!(invalid["ok"], false);
+    assert!(!fixture.marker().exists());
 }

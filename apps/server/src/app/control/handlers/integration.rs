@@ -1,5 +1,4 @@
-//! Host-level integration status (`integration.statusList`) and the daemon-held
-//! Azure DevOps PAT (`integration.azureDevOpsTokenSet`).
+//! Host-level integration status and existing credentials.
 //!
 //! CLI probes are blocking provider work: they run on blocking workers,
 //! bounded by a timeout, and never while the serialized core lock is held.
@@ -11,21 +10,19 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 use termloop_contract::current::{
-    IntegrationAzureDevOpsTokenSetParams, IntegrationCapability, IntegrationCapabilityDto,
-    IntegrationConnectionState, IntegrationCredentialSource, IntegrationProvider,
-    IntegrationStatusDto, IntegrationStatusListParams,
+    IntegrationCapability, IntegrationCapabilityDto, IntegrationConnectionState,
+    IntegrationCredentialSource, IntegrationProvider, IntegrationStatusDto,
+    IntegrationStatusListParams,
 };
 use termloop_core::{
     AzureDevOpsCredential, CoreError, IntegrationProbe, IntegrationProbeCredential,
     IntegrationProbeState, TaskSourceFailure,
 };
-use termloop_platform::{SecureCredentialError, SecureCredentialKey, SecureSecret};
+use termloop_platform::SecureCredentialKey;
 use tokio::time::{Duration, Instant};
 
 use super::super::super::{AppState, current_epoch_ms};
-use super::super::task_source::{
-    TaskSourceCredentialPresence, credential_error, credential_presence,
-};
+use super::super::task_source::{TaskSourceCredentialPresence, credential_presence};
 
 const AZURE_DEVOPS_CREDENTIAL_SERVICE: &str = "dev.termloop.integration.azure-devops";
 const AZURE_DEVOPS_CREDENTIAL_ACCOUNT: &str = "personal-access-token";
@@ -99,49 +96,6 @@ pub(in crate::app) async fn integration_status_list(
     Ok(json!({ "integrations": integrations }))
 }
 
-pub(in crate::app) async fn integration_azure_devops_token_set(
-    params: Value,
-    state: &AppState,
-) -> Result<Value, CoreError> {
-    let params = serde_json::from_value::<IntegrationAzureDevOpsTokenSetParams>(params)
-        .map_err(|_| CoreError::InvalidParams("integration.azureDevOpsTokenSet".into()))?;
-    let secret = match params.token {
-        Some(token) => Some(token_secret(token)?),
-        None => None,
-    };
-    // Serialize with status probes so a concurrent list cannot cache a probe
-    // made with the replaced credential.
-    let mut cache = state.integration_status.probes.lock().await;
-    let key = credential_key();
-    let store = state.secure_credentials.clone();
-    let stored = tokio::time::timeout(
-        CREDENTIAL_STORE_TIMEOUT,
-        tokio::task::spawn_blocking(move || match secret {
-            Some(secret) => store.set(&key, &secret).map(|()| Some(secret)),
-            None => match store.delete(&key) {
-                Ok(()) | Err(SecureCredentialError::NotFound) => Ok(None),
-                Err(error) => Err(error),
-            },
-        }),
-    )
-    .await
-    .map_err(|_| CoreError::Store("secure credential storage timed out".into()))?
-    .map_err(|_| CoreError::Store("secure credential worker failed".into()))?
-    .map_err(credential_error)?;
-    state
-        .azure_devops_credential
-        .replace(stored)
-        .map_err(|_| CoreError::InvalidParams("token".into()))?;
-    let azure = probe_azure(state).await;
-    if let Some(cached) = cache.as_mut() {
-        cached.azure = azure.clone();
-    }
-    drop(cache);
-    Ok(json!({ "status": azure }))
-}
-
-/// Loads a previously stored PAT once at daemon start. A missing or
-/// unavailable store leaves the handle empty; Azure then reports its CLI state.
 pub(in crate::app) async fn load_azure_devops_credential(state: AppState) {
     // Held so a token the user saves or removes meanwhile is never replaced by
     // the older stored one.
@@ -166,15 +120,6 @@ fn credential_key() -> SecureCredentialKey {
         AZURE_DEVOPS_CREDENTIAL_ACCOUNT,
     )
     .expect("static Azure DevOps credential key is valid")
-}
-
-fn token_secret(token: String) -> Result<SecureSecret, CoreError> {
-    let bytes = token.trim().as_bytes().to_vec();
-    drop(token);
-    if !termloop_core::valid_azure_devops_personal_access_token(&bytes) {
-        return Err(CoreError::InvalidParams("token".into()));
-    }
-    SecureSecret::new(bytes).ok_or_else(|| CoreError::InvalidParams("token".into()))
 }
 
 async fn probe_github(state: &AppState) -> IntegrationStatusDto {
@@ -568,14 +513,6 @@ mod tests {
         assert_eq!(jira_site_host("http://acme.atlassian.net"), None);
         assert_eq!(jira_site_host("https://user@acme.atlassian.net"), None);
         assert_eq!(jira_site_host("https://"), None);
-    }
-
-    #[test]
-    fn token_secret_rejects_malformed_values() {
-        assert!(token_secret("pat-value".into()).is_ok());
-        assert!(token_secret("  pat-value \n".into()).is_ok());
-        assert!(token_secret("has space".into()).is_err());
-        assert!(token_secret("   ".into()).is_err());
     }
 
     #[tokio::test]

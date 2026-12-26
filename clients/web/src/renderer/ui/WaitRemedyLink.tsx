@@ -2,10 +2,10 @@ import { createContext, useContext } from "react";
 import type { WaitRemedy } from "../model/wait-remedy.js";
 import { routeHref } from "../state/route.js";
 
-/** Whether this connection sees the page about Docker. */
+/** Whether this connection sees the runner dashboard. */
 export const MaySeeDocker = createContext(false);
 
-export const SeeDocker = () => <a className="remedy-link" href={routeHref({ view: "docker" })}>See Docker</a>;
+export const SeeDocker = () => <a className="remedy-link" href={routeHref({ view: "docker" })}>See Runners</a>;
 
 /** Behind what an agent waits for: the page that says why, or ends it. */
 export function WaitRemedyLink(props: { projectId: string; remedy?: WaitRemedy | null }) {

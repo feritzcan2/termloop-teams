@@ -28,12 +28,6 @@ impl CoreRuntime {
             "stateRevision": self.store.revision(),
             "cache": json!({"branches":self.tracked_branches(&project_id)}),
         });
-        if let Some(set_up) = self.environment_set_up_status(&project_id) {
-            found["setUp"] = set_up;
-        }
-        if let Some(automation) = self.environment_automation_status(&project_id) {
-            found["automation"] = automation;
-        }
         if let Some(docker) = self.agent_docker_status(&project_id) {
             found["agentDocker"] = docker;
         }

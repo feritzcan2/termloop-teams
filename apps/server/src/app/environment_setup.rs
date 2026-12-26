@@ -4,8 +4,8 @@ use super::playbook_run_command::invalidate;
 use serde_json::{Value, json};
 use termloop_contract::current::ProjectionTopic;
 use termloop_core::CoreError;
-mod agent;
-pub(super) use agent::{COMMAND_TOOL, SUBMIT_TOOL, command, submit};
+pub(super) const COMMAND_TOOL: &str = "environment_command";
+pub(super) const SUBMIT_TOOL: &str = "environment_submit";
 
 pub(super) async fn check_packages(params: Value, state: &AppState) -> Result<Value, CoreError> {
     let id = params["projectId"]
@@ -34,7 +34,7 @@ pub(super) async fn prepare_runner(params: Value, state: &AppState) -> Result<Va
 }
 
 pub(super) async fn set_docker(params: Value, state: &AppState) -> Result<Value, CoreError> {
-    let (answer, _) = state.core.lock().await.set_agent_docker(&params)?;
+    let answer = state.core.lock().await.set_agent_docker(&params)?;
     invalidate(state, vec![ProjectionTopic::Project]).await;
     Ok(answer)
 }

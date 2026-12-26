@@ -77,7 +77,7 @@ impl Fixture {
         // On Linux `/tmp` is commonly its own mount, which correctly trips the
         // stale-disposal parent mount/root guard for direct children.
         let fixture_root = std::env::temp_dir()
-            .join("termloop-next-test-fixtures")
+            .join("termloop-teams-test-fixtures")
             .join(format!("termloop-task-{id}"));
         let state_path = fixture_root.join("state.json");
         // One extra ordinary directory keeps the candidate worktree's parent

@@ -2770,12 +2770,10 @@ fn workflow_launch_uses_saved_steps_and_rejects_a_stale_preview() {
     let mut missing_profile = create.clone();
     missing_profile["steps"][3]["profileRef"] = json!("custom.agent-profile.missing");
     assert!(matches!(
-        runtime.handle("workflow.configurationCreate", missing_profile),
+        runtime.create_workflow_configuration(missing_profile),
         Err(CoreError::InvalidParams(field)) if field == "workflow profileRef"
     ));
-    let created = runtime
-        .handle("workflow.configurationCreate", create)
-        .unwrap();
+    let created = runtime.create_workflow_configuration(create).unwrap();
     let workflow_id = created["configuration"]["id"].as_str().unwrap().to_owned();
     let saved_workflow = runtime.workflow_configuration(&workflow_id).unwrap();
     assert_eq!(
@@ -2893,9 +2891,7 @@ fn workflow_launch_uses_saved_steps_and_rejects_a_stale_preview() {
         ],
         "expectedRevision": runtime.state_revision()
     });
-    runtime
-        .handle("workflow.configurationUpdate", update)
-        .unwrap();
+    runtime.update_workflow_configuration(update).unwrap();
     let error = match runtime.take_agent_launch(json!({
         "taskId": task_id,
         "workflowId": workflow_id,
@@ -3629,10 +3625,7 @@ fn agent_fork_plan_derives_private_source_context_without_persisting_a_parent() 
     assert!(plan.fork_source_active);
     assert!(notice.contains("was still working when this fork started"));
     runtime
-        .handle(
-            "agent.forkSettingsSet",
-            json!({ "systemPromptEnabled": false }),
-        )
+        .set_agent_fork_settings(json!({ "systemPromptEnabled": false }))
         .unwrap();
     // A plan captured before the change keeps what its preview showed.
     assert!(fork_instruction_source(&plan).is_some());
@@ -3641,10 +3634,7 @@ fn agent_fork_plan_derives_private_source_context_without_persisting_a_parent() 
         .unwrap();
     assert!(fork_instruction_source(&opted_out).is_none());
     runtime
-        .handle(
-            "agent.forkSettingsSet",
-            json!({ "systemPromptEnabled": true }),
-        )
+        .set_agent_fork_settings(json!({ "systemPromptEnabled": true }))
         .unwrap();
     let mut long_named_source = runtime.store.sessions()[0].clone();
     long_named_source.name = Some("ü".repeat(80));
@@ -5438,7 +5428,7 @@ fn saved_profile_launch_accepts_a_launcher_provider_and_selection_override() {
         .unwrap();
     let profile_ref = "builtin.agent-profile.scattered-orchestration-finder";
     // Saving the built-in profile pins Codex defaults in the agent library.
-    let library = runtime.handle("agent.libraryGet", json!({})).unwrap();
+    let library = runtime.agent_library_get().unwrap();
     let saved = library["profiles"]
         .as_array()
         .unwrap()
@@ -5446,8 +5436,7 @@ fn saved_profile_launch_accepts_a_launcher_provider_and_selection_override() {
         .find(|profile| profile["id"] == profile_ref)
         .unwrap();
     runtime
-        .handle(
-            "agent.profileUpdate",
+        .update_agent_profile(
             json!({"id": profile_ref, "name": saved["name"], "description": saved["description"],
                 "category": saved["category"], "instructions": "Find scattered orchestration.",
                 "agentId": "codex", "model": "default", "permission": "plan",

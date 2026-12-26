@@ -23,6 +23,8 @@ pub(crate) mod server_activity;
 mod session_retirement;
 pub(crate) mod step_trials;
 pub(crate) mod steward_change;
+#[cfg(test)]
+mod stored_names;
 pub(crate) mod work_folders;
 pub(crate) mod workflow_pull_request;
 
@@ -48,16 +50,6 @@ impl CoreRuntime {
             "agent.accountCreate" => self.create_agent_account(params),
             "agent.accountRename" => self.rename_agent_account(params),
             "agent.accountSetDefault" => self.set_default_agent_account(params),
-            "agent.forkSettingsGet" => Ok(self.agent_fork_settings_get()),
-            "agent.forkSettingsSet" => self.set_agent_fork_settings(params),
-            "agent.libraryGet" => self.agent_library_get(),
-            "agent.profileCreate" => self.create_agent_profile(params),
-            "agent.profileUpdate" => self.update_agent_profile(params),
-            "agent.profileDelete" => self.delete_agent_profile(params),
-            "agent.profileFavorite" => self.favorite_agent_profile(params),
-            "mcp.toolSettingsGet" => self.mcp_tool_settings_get(),
-            "mcp.toolDescriptionUpdate" => self.update_mcp_tool_description(params),
-            "mcp.toolDescriptionReset" => self.reset_mcp_tool_description(params),
             "project.create" => self.create_project(params),
             "project.list" => self.list_projects(),
             "project.taskAutomationGet" => self.get_project_task_automation(params),
@@ -86,35 +78,23 @@ impl CoreRuntime {
             "task.archivedContext" => self.archived_task_context(params),
             "task.bindBranch" => self.bind_task_branch(params),
             "task.provisionWorktree" => self.provision_task_worktree(params),
-            "task.dismissWorktreeProvisioning" => self.dismiss_task_worktree_provisioning(params),
             "task.rename" => self.rename_task(params),
             "task.updateBrief" => self.update_task_brief(params),
-            "task.updateDeveloperNotes" => self.update_task_developer_notes(params),
             // The daemon's `task.close` is the one close path: it removes the
             // checkout and stops Agents outside the core lock. This in-core
             // close only parks Agents and backs unit tests.
             #[cfg(test)]
             "task.close" => self.close_task(params),
-            "task.finalizeClosedWorktreeRemoval" => self.finalize_closed_worktree_removal(params),
             "task.reopen" => self.reopen_task(params),
             "task.delete" => self.delete_task(params),
-            "task.deleteArchived" => self.delete_archived_task(params),
             "session.list" => self.list_sessions(),
             "agent.statusList" => self.agent_status_list(),
             "agent.attentionAcknowledge" => self.acknowledge_agent_attention(params),
             "agent.pendingWakesMute" => self.mute_agent_pending_wakes(params),
-            "companion.transcriptList" => self.list_companion_transcript(params),
-            "companion.transcriptClear" => self.clear_companion_transcript(params),
             "steward.configurationGet" => self.get_steward_configuration(params),
             "runConfiguration.create" => self.create_run_configuration(params),
             "runConfiguration.update" => self.update_run_configuration(params),
-            "workflow.configurationList" => self.list_workflow_configurations(params),
-            "workflow.configurationCreate" => self.create_workflow_configuration(params),
-            "workflow.configurationUpdate" => self.update_workflow_configuration(params),
-            "workflow.configurationDelete" => self.delete_workflow_configuration(params),
-            "workflow.executionCancel" => self.cancel_workflow_execution(params),
             "configuration.versionList" => self.list_configuration_versions(params),
-            "routine.configurationList" => self.list_tracker_configurations(params),
             "playbook.get" => self.get_playbook(params),
             "playbook.template" => self.playbook_template(params),
             "playbook.runtime" => self.playbook_runtime(params),
@@ -143,7 +123,6 @@ impl CoreRuntime {
             "agentWork.list" => self.list_agent_work(params),
             "playbook.evaluationHistory" => self.playbook_evaluation_history(params),
             "playbook.taskTimeline" => self.playbook_task_timeline(params),
-            "routine.runtimeList" => self.list_tracker_runtime(params),
             _ => Err(CoreError::MethodNotFound),
         }
     }

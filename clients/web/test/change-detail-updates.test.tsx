@@ -15,6 +15,24 @@ const NOW = Date.UTC(2026, 11, 21, 12, 0);
 afterEach(() => vi.restoreAllMocks());
 
 describe("an open change that keeps updating", () => {
+  it("keeps disclosure choices across updates and shows the original PR after merge", () => {
+    const change = { ...findChange(demoSnapshot(NOW), "proj-payments", "task-secret")!, pullRequest: null };
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    const render = (now: number) => act(() => root.render(createElement(ChangeDetailView, { change, now })));
+    render(NOW);
+    expect(container.querySelector(".properties")?.textContent).toContain("#381");
+    const passed = () => container.querySelector<HTMLDetailsElement>(".state-passed details")!;
+    expect(passed().open).toBe(false);
+    act(() => passed().querySelector("summary")!.click());
+    render(NOW + 60_000);
+    expect(passed().open).toBe(true);
+    act(() => container.querySelector<HTMLButtonElement>('.change-tabs button:last-child')!.click());
+    expect(container.querySelector(".change-events")?.textContent).toContain("Reached master");
+    expect(container.querySelector<HTMLElement>(".change-pipeline")?.hidden).toBe(true);
+    act(() => root.unmount());
+  });
+
   it("shows its decisions and its terminals once", () => {
     const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const controls = { decide: async (): Promise<DecisionOutcome> => ({ kind: "recorded" }), connected: true };

@@ -4,8 +4,8 @@ export type WaitRemedy = "runEnvironment" | "docker";
 
 /** Why something that needs a container waits for Docker itself. */
 export const DOCKER_WAITS = {
-  engineMemory: "Docker has no memory free for it now. It starts when there is enough.",
-  engineRestarting: "Docker is being given more memory. It starts after that.",
+  engineMemory: "The runner has no memory free for it now. It starts when there is enough.",
+  engineRestarting: "The runner is restarting. The job starts when it is ready.",
 } as const;
 
 /** Null for any other reason. */
@@ -15,5 +15,5 @@ export function dockerWait(reason: string | null | undefined): string | null {
 
 /** Null for a reason that ends by itself or is mended elsewhere. */
 export function waitRemedy(reason: string | null | undefined): WaitRemedy | null {
-  return reason === "runEnvironmentMissing" || reason === "runEnvironmentOff" || reason === "runCacheMissing" ? "runEnvironment" : dockerWait(reason) || reason === "containerRuntimeUnavailable" || reason === "runDiskLimit" ? "docker" : null;
+  return reason === "runEnvironmentMissing" || reason === "runEnvironmentOff" || reason === "runCacheMissing" || reason === "containerRuntimeUnavailable" || reason === "runNetworkUnavailable" || reason === "runContainerFailed" ? "runEnvironment" : dockerWait(reason) || reason === "runDiskLimit" ? "docker" : null;
 }

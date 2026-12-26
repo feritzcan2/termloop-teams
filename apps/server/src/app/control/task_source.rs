@@ -3,10 +3,9 @@ use std::sync::{Arc, Weak, atomic::Ordering};
 use serde_json::{Value, json};
 use termloop_contract::current as protocol;
 use termloop_core::{
-    CoreError, TaskSourceBoardList, TaskSourceFailure, TaskSourceProvider,
-    TaskSourceRefreshOutcome, TaskSourceStatusList, TaskSourceView, task_source_candidate_json,
-    task_source_pull_request_candidate_json, task_source_pull_request_view_json,
-    task_source_view_json,
+    CoreError, TaskSourceFailure, TaskSourceProvider, TaskSourceRefreshOutcome, TaskSourceView,
+    task_source_candidate_json, task_source_pull_request_candidate_json,
+    task_source_pull_request_view_json, task_source_view_json,
 };
 use termloop_platform::{
     SecureCredentialError, SecureCredentialKey, SecureCredentialStore, SecureSecret,
@@ -222,275 +221,6 @@ pub(super) async fn list(params: Value, state: &AppState) -> Result<Value, CoreE
     Ok(result)
 }
 
-pub(super) async fn board_list(params: Value, state: &AppState) -> Result<Value, CoreError> {
-    let params = serde_json::from_value::<protocol::TaskSourceBoardListParams>(params)
-        .expect("validated Task Source board list params");
-    validate_credential_parts(&params.email, &params.api_token)?;
-    let observer = state.task_source_refresh_observer.clone();
-    let outcome = tokio::task::spawn_blocking(move || {
-        observer.list_boards(
-            &params.site_base_url,
-            &params.email,
-            &params.api_token,
-            params.board_id.as_deref(),
-        )
-    })
-    .await
-    .unwrap_or(Err(TaskSourceFailure::ProviderUnavailable));
-    Ok(board_list_result(outcome))
-}
-
-pub(super) async fn board_list_stored(params: Value, state: &AppState) -> Result<Value, CoreError> {
-    let params = serde_json::from_value::<protocol::TaskSourceStoredBoardListParams>(params)
-        .expect("validated stored Task Source board list params");
-    super::task_source_pull_request::reject_pull_request_source(state, &params.source_id).await?;
-    let lock = refresh_lock(state, &params.source_id);
-    let _guard = lock.lock().await;
-    {
-        let core = state.core.lock().await;
-        let view = core.task_source_view_by_id(&params.source_id)?;
-        validate_stored_discovery_target(&view, &params.site_base_url, params.expected_generation)?;
-    }
-    let outcome = match read_stored_credential(state, &params.source_id).await {
-        Ok(secret) => {
-            let observer = state.task_source_refresh_observer.clone();
-            let site_base_url = params.site_base_url;
-            let board_id = params.board_id;
-            tokio::task::spawn_blocking(move || match expose_credential(&secret) {
-                Ok((email, token)) => {
-                    observer.list_boards(&site_base_url, email, token, board_id.as_deref())
-                }
-                Err(reason) => Err(reason),
-            })
-            .await
-            .unwrap_or(Err(TaskSourceFailure::ProviderUnavailable))
-        }
-        Err(reason) => Err(reason),
-    };
-    set_credential_state(
-        state,
-        &params.source_id,
-        credential_presence_for_failure(outcome.as_ref().err().copied()),
-    );
-    Ok(board_list_result(outcome))
-}
-
-fn board_list_result(outcome: Result<TaskSourceBoardList, TaskSourceFailure>) -> Value {
-    match outcome {
-        Ok(result) => json!({
-            "boards": result.boards.into_iter().map(|board| json!({
-                "id": board.id,
-                "name": board.name,
-                "kind": board.kind,
-                "locationName": board.location_name,
-            })).collect::<Vec<_>>(),
-            "truncated": result.truncated,
-            "failureReason": null,
-        }),
-        Err(reason) => json!({
-            "boards": [],
-            "truncated": false,
-            "failureReason": termloop_core::task_source_failure_wire(reason),
-        }),
-    }
-}
-
-pub(super) async fn status_list(params: Value, state: &AppState) -> Result<Value, CoreError> {
-    let params = serde_json::from_value::<protocol::TaskSourceStatusListParams>(params)
-        .expect("validated Task Source status list params");
-    validate_credential_parts(&params.email, &params.api_token)?;
-    let observer = state.task_source_refresh_observer.clone();
-    let outcome = tokio::task::spawn_blocking(move || {
-        observer.list_statuses(
-            &params.site_base_url,
-            &params.email,
-            &params.api_token,
-            &params.board_ids,
-        )
-    })
-    .await
-    .unwrap_or(Err(TaskSourceFailure::ProviderUnavailable));
-    Ok(status_list_result(outcome))
-}
-
-pub(super) async fn status_list_stored(
-    params: Value,
-    state: &AppState,
-) -> Result<Value, CoreError> {
-    let params = serde_json::from_value::<protocol::TaskSourceStoredStatusListParams>(params)
-        .expect("validated stored Task Source status list params");
-    super::task_source_pull_request::reject_pull_request_source(state, &params.source_id).await?;
-    let lock = refresh_lock(state, &params.source_id);
-    let _guard = lock.lock().await;
-    {
-        let core = state.core.lock().await;
-        let view = core.task_source_view_by_id(&params.source_id)?;
-        validate_stored_discovery_target(&view, &params.site_base_url, params.expected_generation)?;
-    }
-    let outcome = match read_stored_credential(state, &params.source_id).await {
-        Ok(secret) => {
-            let observer = state.task_source_refresh_observer.clone();
-            let site_base_url = params.site_base_url;
-            let board_ids = params.board_ids;
-            tokio::task::spawn_blocking(move || match expose_credential(&secret) {
-                Ok((email, token)) => {
-                    observer.list_statuses(&site_base_url, email, token, &board_ids)
-                }
-                Err(reason) => Err(reason),
-            })
-            .await
-            .unwrap_or(Err(TaskSourceFailure::ProviderUnavailable))
-        }
-        Err(reason) => Err(reason),
-    };
-    set_credential_state(
-        state,
-        &params.source_id,
-        credential_presence_for_failure(outcome.as_ref().err().copied()),
-    );
-    Ok(status_list_result(outcome))
-}
-
-fn status_list_result(outcome: Result<TaskSourceStatusList, TaskSourceFailure>) -> Value {
-    match outcome {
-        Ok(result) => json!({
-            "statuses": result.statuses.into_iter().map(|status| json!({
-                "id": status.id,
-                "name": status.name,
-            })).collect::<Vec<_>>(),
-            "failureReason": null,
-        }),
-        Err(reason) => json!({
-            "statuses": [],
-            "failureReason": termloop_core::task_source_failure_wire(reason),
-        }),
-    }
-}
-
-fn validate_stored_discovery_target(
-    view: &TaskSourceView,
-    requested_site_base_url: &str,
-    expected_generation: u64,
-) -> Result<(), CoreError> {
-    if view.configuration.generation != expected_generation {
-        return Err(CoreError::RevisionConflict);
-    }
-    if view.configuration.site_base_url != requested_site_base_url {
-        return Err(CoreError::InvalidParams("siteBaseUrl".into()));
-    }
-    Ok(())
-}
-
-pub(super) async fn create(params: Value, state: &AppState) -> Result<Value, CoreError> {
-    let params = serde_json::from_value::<protocol::TaskSourceCreateParams>(params)
-        .expect("validated Task Source create params");
-    let (mutation, view) = {
-        let mut core = state.core.lock().await;
-        let mutation = core.create_task_source(
-            termloop_platform::generate_opaque_id(),
-            &params.project_id,
-            params.name,
-            params.site_base_url,
-            scope_kind(params.scope_kind),
-            selected_boards(params.boards),
-            selected_statuses(params.statuses),
-            params.jql,
-            import_policy(params.import_policy),
-            params.auto_import_active_task_limit,
-            params.refresh_interval_seconds,
-            params.branch_naming.map(branch_naming),
-            params.expected_revision,
-            super::super::current_epoch_ms(),
-        )?;
-        let view = core.task_source_view_by_id(&mutation.source.id)?;
-        (mutation, view)
-    };
-    set_credential_state(
-        state,
-        &view.configuration.id,
-        TaskSourceCredentialPresence::None,
-    );
-    publish(state, mutation.state_revision, view.observation_sequence).await;
-    Ok(json!({
-        "source": task_source_view_json(&view, "none"),
-        "stateRevision": mutation.state_revision,
-    }))
-}
-
-pub(super) async fn update(params: Value, state: &AppState) -> Result<Value, CoreError> {
-    let params = serde_json::from_value::<protocol::TaskSourceUpdateParams>(params)
-        .expect("validated Task Source update params");
-    let lock = refresh_lock(state, &params.source_id);
-    let _guard = lock.lock().await;
-    let (mutation, view) = {
-        let mut core = state.core.lock().await;
-        let mutation = core.update_task_source(
-            &params.source_id,
-            params.name,
-            params.enabled,
-            params.site_base_url,
-            scope_kind(params.scope_kind),
-            selected_boards(params.boards),
-            selected_statuses(params.statuses),
-            params.jql,
-            import_policy(params.import_policy),
-            params.auto_import_active_task_limit,
-            params.refresh_interval_seconds,
-            params.branch_naming.map(branch_naming),
-            params.expected_generation,
-            params.expected_revision,
-            super::super::current_epoch_ms(),
-        )?;
-        let view = core.task_source_view_by_id(&mutation.source.id)?;
-        (mutation, view)
-    };
-    let credential_state = cached_credential_state(state, &view.configuration.id);
-    publish(state, mutation.state_revision, view.observation_sequence).await;
-    Ok(json!({
-        "source": task_source_view_json(&view, credential_state),
-        "stateRevision": mutation.state_revision,
-    }))
-}
-
-pub(super) async fn credentials_set(params: Value, state: &AppState) -> Result<Value, CoreError> {
-    let params = serde_json::from_value::<protocol::TaskSourceCredentialsSetParams>(params)
-        .expect("validated Task Source credential params");
-    validate_credential_parts(&params.email, &params.api_token)?;
-    super::task_source_pull_request::reject_pull_request_source(state, &params.source_id).await?;
-    let lock = refresh_lock(state, &params.source_id);
-    let _guard = lock.lock().await;
-    {
-        let core = state.core.lock().await;
-        let view = core.task_source_view_by_id(&params.source_id)?;
-        if view.configuration.generation != params.expected_generation {
-            return Err(CoreError::RevisionConflict);
-        }
-    }
-    let key = credential_key(&params.source_id)?;
-    let secret = credential_secret(&params.email, &params.api_token)?;
-    let store = state.secure_credentials.clone();
-    tokio::task::spawn_blocking(move || store.set(&key, &secret))
-        .await
-        .map_err(|_| CoreError::Store("secure credential worker failed".into()))?
-        .map_err(credential_error)?;
-    let (sequence, state_revision) = {
-        let mut core = state.core.lock().await;
-        let sequence =
-            core.record_task_source_credentials_set(&params.source_id, params.expected_generation)?;
-        (sequence, core.state_revision())
-    };
-    set_credential_state(
-        state,
-        &params.source_id,
-        TaskSourceCredentialPresence::Present,
-    );
-    state
-        .observation_sequence
-        .fetch_max(sequence, Ordering::Relaxed);
-    publish(state, state_revision, sequence).await;
-    Ok(json!({"sourceId": params.source_id, "credentialState": "present"}))
-}
-
 pub(super) async fn delete(params: Value, state: &AppState) -> Result<Value, CoreError> {
     let params = serde_json::from_value::<protocol::TaskSourceDeleteParams>(params)
         .expect("validated Task Source delete params");
@@ -659,54 +389,6 @@ pub(super) async fn candidate_list(params: Value, state: &AppState) -> Result<Va
     Ok(result)
 }
 
-pub(super) async fn candidate_import(params: Value, state: &AppState) -> Result<Value, CoreError> {
-    let params = serde_json::from_value::<protocol::TaskSourceCandidateImportParams>(params)
-        .expect("validated Task Source candidate import params");
-    let lock = refresh_lock(state, &params.source_id);
-    let _guard = lock.lock().await;
-    let imported = {
-        let mut core = state.core.lock().await;
-        super::super::task_automation::import_candidate(&mut core, params)
-    };
-    drop(_guard);
-    imported
-        .finish(state, state.observation_sequence.load(Ordering::Relaxed))
-        .await
-}
-
-pub(super) async fn candidate_ignore(
-    params: Value,
-    state: &AppState,
-    ignored: bool,
-) -> Result<Value, CoreError> {
-    let params = candidate_params(params);
-    // The result's `candidate` has the Jira shape, which a pull request
-    // cannot fill; ignoring is a Jira-source command.
-    super::task_source_pull_request::reject_pull_request_source(state, &params.source_id).await?;
-    let lock = refresh_lock(state, &params.source_id);
-    let _guard = lock.lock().await;
-    let (candidate, source_generation, state_revision) =
-        state.core.lock().await.ignore_task_source_candidate(
-            &params.source_id,
-            &params.external_id,
-            params.expected_generation,
-            params.expected_observation_sequence,
-            params.expected_revision,
-            ignored,
-            super::super::current_epoch_ms(),
-        )?;
-    publish(state, state_revision, candidate.observation_sequence).await;
-    Ok(json!({
-        "candidate": task_source_candidate_json(&candidate),
-        "sourceGeneration": source_generation,
-        "stateRevision": state_revision,
-    }))
-}
-
-fn candidate_params(params: Value) -> protocol::TaskSourceCandidateMutationParams {
-    serde_json::from_value(params).expect("validated Task Source candidate mutation params")
-}
-
 async fn observe_refresh(
     state: &AppState,
     plan: &termloop_core::TaskSourceRefreshPlan,
@@ -820,36 +502,6 @@ fn credential_presence_for_failure(
     }
 }
 
-fn validate_credential_parts(email: &str, token: &str) -> Result<(), CoreError> {
-    let valid_email = email.split_once('@').is_some_and(|(local, domain)| {
-        !local.is_empty()
-            && !domain.is_empty()
-            && !domain.contains('@')
-            && email.len() <= 254
-            && !email
-                .chars()
-                .any(|character| character.is_control() || character.is_whitespace())
-    });
-    if !valid_email
-        || token.is_empty()
-        || token.len() > 1_024
-        || token
-            .chars()
-            .any(|character| character.is_control() || character.is_whitespace())
-    {
-        return Err(CoreError::InvalidParams("credentials".into()));
-    }
-    Ok(())
-}
-
-fn credential_secret(email: &str, token: &str) -> Result<SecureSecret, CoreError> {
-    let mut bytes = Vec::with_capacity(email.len() + token.len() + 1);
-    bytes.extend_from_slice(email.as_bytes());
-    bytes.push(0);
-    bytes.extend_from_slice(token.as_bytes());
-    SecureSecret::new(bytes).ok_or_else(|| CoreError::InvalidParams("credentials".into()))
-}
-
 fn credential_key(source_id: &str) -> Result<SecureCredentialKey, CoreError> {
     SecureCredentialKey::new(JIRA_CREDENTIAL_SERVICE, source_id)
         .ok_or_else(|| CoreError::InvalidParams("sourceId".into()))
@@ -862,16 +514,6 @@ fn credential_state_wire(presence: TaskSourceCredentialPresence) -> &'static str
         TaskSourceCredentialPresence::Invalid => "invalid",
         TaskSourceCredentialPresence::Unavailable => "unavailable",
     }
-}
-
-fn cached_credential_state(state: &AppState, source_id: &str) -> &'static str {
-    state
-        .task_source_credential_states
-        .lock()
-        .ok()
-        .and_then(|states| states.get(source_id).copied())
-        .map(credential_state_wire)
-        .unwrap_or("unavailable")
 }
 
 fn set_credential_state(state: &AppState, source_id: &str, presence: TaskSourceCredentialPresence) {
@@ -927,50 +569,11 @@ pub(in crate::app::control) fn credential_error(error: SecureCredentialError) ->
     CoreError::Store(error.to_string())
 }
 
-fn scope_kind(value: protocol::TaskSourceScopeKind) -> &'static str {
-    match value {
-        protocol::TaskSourceScopeKind::All => "all",
-        protocol::TaskSourceScopeKind::AssignedToMe => "assignedToMe",
-        protocol::TaskSourceScopeKind::Jql => "jql",
-    }
-}
-
 pub(super) fn import_policy(value: protocol::TaskSourceImportPolicy) -> &'static str {
     match value {
         protocol::TaskSourceImportPolicy::Review => "review",
         protocol::TaskSourceImportPolicy::AutoAdd => "autoAdd",
     }
-}
-
-fn branch_naming(value: protocol::TaskSourceBranchNaming) -> &'static str {
-    match value {
-        protocol::TaskSourceBranchNaming::Title => "title",
-        protocol::TaskSourceBranchNaming::IssueKey => "issueKey",
-    }
-}
-
-fn selected_boards(
-    boards: Vec<protocol::TaskSourceBoardSelectionDto>,
-) -> Vec<termloop_core::TaskSourceBoardSelection> {
-    boards
-        .into_iter()
-        .map(|board| termloop_core::TaskSourceBoardSelection {
-            id: board.id,
-            name: board.name,
-        })
-        .collect()
-}
-
-fn selected_statuses(
-    statuses: Vec<protocol::TaskSourceStatusDto>,
-) -> Vec<termloop_core::TaskSourceStatusSelection> {
-    statuses
-        .into_iter()
-        .map(|status| termloop_core::TaskSourceStatusSelection {
-            id: status.id,
-            name: status.name,
-        })
-        .collect()
 }
 
 pub(super) fn refresh_lock(state: &AppState, source_id: &str) -> Arc<Mutex<()>> {
@@ -1019,14 +622,6 @@ mod tests {
             credential_state_wire(TaskSourceCredentialPresence::Unavailable),
             "unavailable"
         );
-    }
-
-    #[test]
-    fn credential_validation_rejects_empty_or_control_bearing_values() {
-        assert!(validate_credential_parts("ada@example.com", "token").is_ok());
-        assert!(validate_credential_parts("invalid", "token").is_err());
-        assert!(validate_credential_parts("ada@example.com", "").is_err());
-        assert!(validate_credential_parts("ada@example.com", "line\nbreak").is_err());
     }
 
     /// A store with no usable backend that counts every access.

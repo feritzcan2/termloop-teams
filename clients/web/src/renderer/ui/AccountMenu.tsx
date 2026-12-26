@@ -35,7 +35,7 @@ export function AccountMenu(props: { state: ProjectionState; account: AccountInf
     <button ref={buttonRef} type="button" className="account-button" aria-expanded={open} aria-label={`Account and appearance${signedIn ? `, ${signedIn.name}` : ""}`} title={signedIn?.name} onClick={() => setOpen(!open)}>
       <span className="avatar" aria-hidden="true">{signedIn && state.identity.kind === "reported" ? [...signedIn.name][0]?.toLocaleUpperCase() : <Glyph name="person" />}<span className="connection-dot" /></span>
       <span className="nav-label" aria-hidden="true">{signedIn?.name}</span>
-      <span className="account-connection" aria-hidden="true">{connection}</span>
+      <span className="account-connection" aria-hidden="true">{signedIn?.role ? (signedIn.role === "admin" ? "Admin · " : "Viewer · ") : null}{connection}</span>
     </button>
     <span className="visually-hidden" role="status" aria-live="polite">Connection: {connection}</span>
     {open ? <div className="account-menu" role="group" aria-label="Account and appearance">

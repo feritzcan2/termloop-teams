@@ -133,18 +133,6 @@ impl PackageRegistries {
         Ok(())
     }
 
-    /// Takes what the tracked branch of a Project names now.
-    pub(crate) fn note_named(&self, project_id: &str, named: NamedRegistries) {
-        lock(&self.live).named.insert(project_id.to_owned(), named);
-    }
-
-    /// What fetching this Project's packages needs, when a password is there
-    /// for a registry its tracked branch names.
-    pub(crate) fn access_of(&self, project_id: &str) -> Option<Arc<RegistryAccess>> {
-        let live = lock(&self.live);
-        Self::access_named(&live, live.named.get(project_id)?)
-    }
-
     pub(crate) fn access_for_branch(
         &self,
         project: &str,
@@ -253,62 +241,6 @@ impl PackageRegistries {
         need
     }
 
-    /// The registry without a password that `output` of a step says refused.
-    /// Only the download step has the relay, so elsewhere one whose password
-    /// is there stays closed, and asking for it again would not help.
-    pub(crate) fn refused_elsewhere(&self, project_id: &str, output: &str) -> Option<RegistryNeed> {
-        let live = lock(&self.live);
-        live.named
-            .get(project_id)?
-            .refused_by(output, |registry| !live.stored.contains_key(&registry.host))
-            .map(RegistryNeed::missing)
-    }
-
-    /// What a setup agent says it needs. It read untrusted text, so an admin
-    /// is asked only for a host that the tracked branch itself names. `Err`
-    /// is for the agent.
-    pub(crate) fn wanted_by_agent(
-        &self,
-        project_id: &str,
-        host: &str,
-    ) -> Result<RegistryNeed, &'static str> {
-        let live = lock(&self.live);
-        let named = live
-            .named
-            .get(project_id)
-            .into_iter()
-            .flat_map(|named| &named.registries)
-            .find(|registry| registry.host.name() == host || registry.host.to_string() == host)
-            .ok_or(
-                "needs: no package configuration or lockfile of the repository names this host, so a password for it would not be used. Do without it.",
-            )?;
-        if live.stored.contains_key(&named.host) {
-            return Err(
-                "needs: the server has the password for it. Your container does not get in with it, and fetchCommands do: submit those.",
-            );
-        }
-        Ok(RegistryNeed::missing(named))
-    }
-
-    /// The addresses to look at before an agent is asked: of registries that
-    /// have no password yet.
-    pub(crate) fn unopened(&self, project_id: &str) -> Vec<(RegistryNeed, String)> {
-        let live = lock(&self.live);
-        live.named
-            .get(project_id)
-            .into_iter()
-            .flat_map(NamedRegistries::certain)
-            .filter(|registry| !live.stored.contains_key(&registry.host))
-            .filter_map(|registry| {
-                let (_, path) = registry.feeds.first()?;
-                let address = format!("https://{}{path}", registry.host);
-                Some((RegistryNeed::missing(registry), address))
-            })
-            .collect()
-    }
-
-    /// The registry whose password keeps this Project's packages from being
-    /// refreshed.
     pub(crate) fn need_of(&self, project_id: &str) -> Option<RegistryNeed> {
         let live = lock(&self.live);
         if let Some(need) = live.needs.get(project_id) {
@@ -558,8 +490,7 @@ impl CoreRuntime {
         change: RegistryPasswordChange,
     ) -> Result<Value, CoreError> {
         let mut answer = match &change.0 {
-            Ok(host) => {
-                self.environments_go_on_with_registry(host)?;
+            Ok(_) => {
                 json!({ "accepted": true })
             }
             Err(refusal) => json!({ "accepted": false, "refusal": refusal }),
@@ -582,7 +513,8 @@ impl CoreRuntime {
             .filter(|project| {
                 names(&project.id)
                     || self
-                        .registry_need(&project.id)
+                        .package_registries
+                        .need_of(&project.id)
                         .is_some_and(|need| need.host == *host)
             })
             .map(|project| project.id.clone())
@@ -597,7 +529,7 @@ impl CoreRuntime {
         };
         let mut waiting = BTreeMap::<RegistryHost, (Option<RegistryKind>, BTreeSet<&str>)>::new();
         for project in self.store.projects() {
-            if let Some(need) = self.registry_need(&project.id)
+            if let Some(need) = self.package_registries.need_of(&project.id)
                 && !stored.contains_key(&need.host)
             {
                 let entry = waiting.entry(need.host).or_default();

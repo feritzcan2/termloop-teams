@@ -1,12 +1,12 @@
 //! The section that tells an unattended evaluator that it can run commands in
-//! a container of its own, and how the Project's setup commands went there.
+//! its runner workspace, and how the Project's setup commands went there.
 
 use super::*;
 use serde::Serialize;
 
 pub(super) const PLAYBOOK_EVALUATOR_RUN_ENVIRONMENT_TEMPLATE: PromptTemplate = PromptTemplate {
     id: "builtin.agent.playbook-evaluator-run-environment",
-    version: 9,
+    version: 10,
     authored_body: include_str!(
         "../../../resources/prompts/builtin.agent.playbook-evaluator-run-environment.md"
     ),
@@ -32,13 +32,7 @@ const SETUP_COMMAND_SHOWN_MAX_BYTES: usize = 300;
 /// Project configuration and TermLoop's own numbers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlaybookEvaluatorRunEnvironment {
-    pub network: termloop_domain::RunNetwork,
-    /// Reached with an allow-list, and only with one.
-    pub allowed_hosts: Vec<String>,
     pub memory_mb: u32,
-    pub storage: termloop_domain::RunWorkspaceStorage,
-    pub disk_mb: u32,
-    pub cache: PlaybookEvaluatorRunCache,
     pub command_timeout_seconds: u32,
     pub commands_max: u32,
     pub setup: Vec<PlaybookEvaluatorSetupCommand>,
@@ -199,15 +193,6 @@ pub(super) fn unbuilt_section(
     ))
 }
 
-/// The Project's dependency cache, as the run finds it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PlaybookEvaluatorRunCache {
-    None,
-    ReadOnly,
-    /// Read-only, and copied to a folder of the run's own.
-    Copied,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlaybookEvaluatorSetupCommand {
     pub command: String,
@@ -273,45 +258,7 @@ pub(super) fn bind_run_environment(
         .collect::<Vec<_>>()
         .join("\n");
     let bindings = vec![
-        (
-            "storage",
-            match environment.storage {
-                termloop_domain::RunWorkspaceStorage::Memory => "`memory`",
-                termloop_domain::RunWorkspaceStorage::Disk => "`disk`",
-            }
-            .to_owned(),
-        ),
         ("memory_mb", environment.memory_mb.to_string()),
-        ("folder_mb", (environment.memory_mb / 2).to_string()),
-        ("disk_mb", environment.disk_mb.to_string()),
-        (
-            "cache",
-            match environment.cache {
-                PlaybookEvaluatorRunCache::None => "this Project has none",
-                PlaybookEvaluatorRunCache::ReadOnly => "`/cache`, read-only",
-                PlaybookEvaluatorRunCache::Copied => {
-                    "`/cache`, read-only, and this run's own writable copy in `$HOME/cache`"
-                }
-            }
-            .to_owned(),
-        ),
-        (
-            "network",
-            match environment.network {
-                termloop_domain::RunNetwork::None => "`none`",
-                termloop_domain::RunNetwork::Open => "`open`",
-                termloop_domain::RunNetwork::AllowList => "`allowList`",
-                termloop_domain::RunNetwork::Internet => "`internet`",
-            }
-            .to_owned(),
-        ),
-        (
-            "allowed_hosts",
-            match environment.allowed_hosts.as_slice() {
-                [] => "none".to_owned(),
-                hosts => format!("`{}`", hosts.join("`, `")),
-            },
-        ),
         ("docker", own_docker_text(environment.docker).to_owned()),
         (
             "architecture",

@@ -35,12 +35,12 @@ const STUCK_FALLBACKS: ReadonlySet<PlaybookDeterministicFallbackReason> = new Se
 const WAIT_REASONS: Partial<Record<NonNullable<PlaybookEvaluationDto["reason"]>, string>> = {
   outsideToolNotAllowed: "its agent uses an outside tool that is not allowed on this server",
   runEnvironmentMissing: "its agent runs commands, and this Project is not ready for that",
-  containerRuntimeUnavailable: "the server cannot run containers now",
+  containerRuntimeUnavailable: "the project runner is unavailable",
   runImageMissing: "the Project's tools are not on the server",
   runContainerFailed: "the runner could not prepare a workspace",
-  runDiskLimit: "its run used more disk than a job may use and was stopped; an admin can raise that on the Docker page",
+  runDiskLimit: "its run used more disk than a job may use and was stopped; an admin can raise that under Runners",
   runCacheMissing: "the Project's packages are gone from the server; an admin prepares it again in the Project's settings",
-  runNetworkUnavailable: "the server's container engine cannot limit its run to the allowed hosts; it needs Docker 28 or newer",
+  runNetworkUnavailable: "commands require a trusted change, open network access and Docker enabled in the project VM",
   runProxyImageMissing: "the proxy image its allowed hosts need is not on the server; an admin must pull it",
   runProxyFailed: "the proxy for its allowed hosts could not be started",
 };

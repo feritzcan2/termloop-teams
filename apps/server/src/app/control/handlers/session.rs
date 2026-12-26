@@ -248,40 +248,6 @@ fn observe_confirmed_fork_exit(
     });
 }
 
-pub(in crate::app::control) async fn preview_agent_creator(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    state.core.lock().await.preview_agent_creator(params)
-}
-
-pub(in crate::app::control) async fn preview_workflow_creator(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    state.core.lock().await.preview_workflow_creator(params)
-}
-
-pub(in crate::app::control) async fn launch_workflow_creator(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    let plan = state
-        .core
-        .lock()
-        .await
-        .take_workflow_creator_launch(params)?;
-    execute_agent_launch(state, plan).await
-}
-
-pub(in crate::app::control) async fn launch_agent_creator(
-    params: serde_json::Value,
-    state: &AppState,
-) -> Result<serde_json::Value, CoreError> {
-    let plan = state.core.lock().await.take_agent_creator_launch(params)?;
-    execute_agent_launch(state, plan).await
-}
-
 pub(in crate::app) async fn launch_task_session(
     params: serde_json::Value,
     state: &AppState,
@@ -943,13 +909,13 @@ async fn run_agent_resume_session(
         Some(plan.runtime_epoch()),
     );
     // Planning publishes `resuming` before blocking provider preparation, so
-    // an eager desktop attach can race the PTY spawn. Publish the same Session
+    // an early terminal attach can race the PTY spawn. Publish the same Session
     // projection again now that the provisional runtime is attachable. Its
     // projected epoch is owned by Core's exact resume reservation.
     publish_session_invalidation(state).await;
     let resume_runtime_epoch = plan.runtime_epoch();
-    // Daemon-start recovery often reaches provider startup before any desktop
-    // surface attaches. Keep a bounded observer on the replay+live stream so
+    // Daemon-start recovery often reaches provider startup before a terminal
+    // attaches. Keep a bounded observer on the replay+live stream so
     // an interactive TUI cannot block before readiness on an unanswered DSR.
     let mut startup_terminal = state
         .terminal
@@ -1223,7 +1189,7 @@ async fn wait_for_agent_fork_startup(
         .subscribe(session_id, runtime_epoch)
         .map_err(|_| termloop_core::AgentForkUnavailableReason::RuntimeConflict)?;
     // The fork request intentionally remains unpublished until the provider
-    // confirms a child conversation, so no desktop terminal is attached yet.
+    // confirms a child conversation, so no terminal is attached yet.
     // Answer the one startup DSR that interactive TUIs use to locate the
     // cursor; otherwise a headless fork can exit before reaching App Server.
     let mut cursor_query_tail = VecDeque::with_capacity(4);

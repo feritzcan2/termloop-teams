@@ -11,7 +11,6 @@ pub(in crate::app::control) async fn delete_project(
     params: serde_json::Value,
     state: &AppState,
 ) -> Result<serde_json::Value, CoreError> {
-    let deleted_id = params["projectId"].as_str().unwrap_or_default().to_owned();
     let (plan, terminal) = {
         let mut core = state.core.lock().await;
         let plan = core.begin_project_delete(params)?;
@@ -74,11 +73,6 @@ pub(in crate::app::control) async fn delete_project(
     };
     let commit = match commit {
         Ok(commit) => {
-            let _ = state
-                .core
-                .lock()
-                .await
-                .cancel_environment_set_up(&deleted_id);
             crate::app::playbook_evaluation::reap_obsolete_evaluators(state).await;
             commit
         }

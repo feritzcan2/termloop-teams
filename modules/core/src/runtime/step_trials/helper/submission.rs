@@ -5,8 +5,8 @@ use termloop_domain::{SubmissionAnswer, may_not_be_public};
 use termloop_teams_containers::journals::RunJournals;
 
 use super::*;
-use crate::runtime::playbook_evaluation::environment_setup::agent::proves_nothing;
 use crate::runtime::playbook_evaluation::workspace::proof_run::Unproven;
+use crate::runtime::step_trials::proof::proves_nothing;
 
 const SUBMISSIONS_MAX: u32 = 4;
 const OVER: &str = "This help is over. Stop.";
@@ -135,19 +135,13 @@ impl CoreRuntime {
         if let Some(problem) = silent {
             return refused(&problem);
         }
-        if let Some(lacks) = &submission.environment_lacks {
-            let asked_before = self
-                .trial_at(&place)
-                .is_none_or(|(_, trial)| trial.asked_for_setup);
-            if !asked_before && self.set_up_environment_with(&place.project_id, lacks) {
-                self.wait_for_the_setup(&run_id, &submission, now);
-                return Ok(StepWayCall::Answered(answer("noted", None, None, 0)));
-            }
-            if submission.way.is_none() && submission.missing.is_none() {
-                return refused(
-                    "The environment cannot be set up anew for this. Find another way, or say in missing what a person has to do.",
-                );
-            }
+        if submission.environment_lacks.is_some()
+            && submission.way.is_none()
+            && submission.missing.is_none()
+        {
+            return refused(
+                "Install the required tool in the runner if permitted, or report what an admin needs to do in missing.",
+            );
         }
         let way = submission.way.clone().filter(|way| !way.is_empty());
         let has_commands = way.as_ref().is_some_and(|way| !way.commands.is_empty());

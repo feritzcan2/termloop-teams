@@ -245,9 +245,8 @@ async fn current_reading(state: &AppState, refresh: bool) -> Reading {
     reading
 }
 
-/// The skills installed for Claude for every folder, from the same catalogue
-/// the desktop shows. They are read from disk: starting the agent the way it
-/// lists them would also run its person's hooks.
+/// Read globally installed Claude skills from disk. Launching the agent to
+/// list them would also run the account owner's hooks.
 async fn skills(state: &AppState) -> Value {
     let manager = state.skill_manager.clone();
     let line = |text: &str, max: usize| {

@@ -2,7 +2,6 @@ mod connection_identity;
 mod dispatch;
 mod errors;
 mod handlers;
-mod jira_task_proposal;
 mod task_source;
 mod task_source_pull_request;
 
@@ -627,19 +626,9 @@ fn cancellation_safe_method(method: &str) -> bool {
             | "task.list"
             | "session.list"
             | "agent.capabilityList"
-            | "agent.profileList"
-            | "agent.libraryGet"
             | "agent.statusList"
-            | "mcp.toolSettingsGet"
             | "steward.configurationGet"
-            | "workflow.configurationList"
-            | "routine.configurationList"
-            | "routine.runtimeList"
             | "taskSource.list"
-            | "taskSource.boardList"
-            | "taskSource.boardListStored"
-            | "taskSource.statusList"
-            | "taskSource.statusListStored"
             | "taskSource.candidateList"
             | "playbook.get"
             | "playbook.runtime"
@@ -647,7 +636,6 @@ fn cancellation_safe_method(method: &str) -> bool {
             | "serverHealth.get"
             | "playbook.evaluationHistory"
             | "playbook.taskTimeline"
-            | "companion.transcriptList"
             | "companion.wakeNext"
     )
 }
@@ -687,77 +675,6 @@ mod tests {
     use termloop_contract::current::ControlResponse;
 
     #[test]
-    fn companion_user_answers_return_the_generated_transcript_append_result() {
-        let directory = std::env::temp_dir().join(format!(
-            "termloop-companion-answer-{}",
-            termloop_platform::generate_uuid_v4()
-        ));
-        let project_directory = directory.join("project");
-        std::fs::create_dir_all(&project_directory).unwrap();
-        let mut core = termloop_core::CoreRuntime::open(
-            directory.join("state.json"),
-            termloop_terminal::TerminalService::default(),
-            1,
-        )
-        .unwrap();
-        let project_id = core
-            .handle(
-                "project.create",
-                json!({"name": "Project", "folderPath": project_directory}),
-            )
-            .unwrap()["id"]
-            .as_str()
-            .unwrap()
-            .to_owned();
-        let steward = |core: &mut termloop_core::CoreRuntime, kind: &str, at: u64| {
-            core.append_companion_message(
-                &project_id,
-                "steward",
-                kind,
-                Default::default(),
-                format!("A {kind}."),
-                at,
-            )
-            .unwrap()["message"]["id"]
-                .as_str()
-                .unwrap()
-                .to_owned()
-        };
-
-        let proposal_id = steward(&mut core, "proposal", 1);
-        let approved = core
-            .respond_to_companion_proposal(&project_id, &proposal_id, "approve", 2)
-            .unwrap();
-        assert!(
-            protocol::validate_method_result("companion.proposalRespond", &approved),
-            "{approved}"
-        );
-        let suggestion_id = steward(&mut core, "suggestion", 3);
-        let accepted = core
-            .accept_companion_suggestion(&project_id, &suggestion_id, 4)
-            .unwrap();
-        assert!(
-            protocol::validate_method_result("companion.suggestionAccept", &accepted),
-            "{accepted}"
-        );
-        let reply = core
-            .append_companion_message(
-                &project_id,
-                "user",
-                "reply",
-                Default::default(),
-                "Hello.".into(),
-                5,
-            )
-            .unwrap();
-        assert!(
-            protocol::validate_method_result("companion.transcriptAppend", &reply),
-            "{reply}"
-        );
-        std::fs::remove_dir_all(directory).ok();
-    }
-
-    #[test]
     fn desktop_editor_methods_are_not_registered_or_scheduled() {
         for method in [
             "workspace.directoryList",
@@ -780,7 +697,7 @@ mod tests {
 
     #[test]
     fn integration_methods_require_full_control_and_are_not_cancellation_safe() {
-        for method in ["integration.statusList", "integration.azureDevOpsTokenSet"] {
+        for method in ["integration.statusList", "gitHost.projectRepository"] {
             assert!(protocol::METHODS.contains(&method));
             assert!(scope_allows_method(ClientScope::Full, method));
             assert!(!scope_allows_method(ClientScope::ReadOnly, method));
@@ -791,40 +708,16 @@ mod tests {
     }
 
     #[test]
-    fn repository_pull_request_reads_require_full_control() {
+    fn pull_request_source_writes_require_full_control() {
         for method in [
-            "gitHost.repositoryPullRequestList",
-            "gitHost.projectRepository",
+            "taskSource.pullRequestCreate",
+            "taskSource.pullRequestUpdate",
         ] {
             assert!(protocol::METHODS.contains(&method));
             assert!(scope_allows_method(ClientScope::Full, method));
             assert!(!scope_allows_method(ClientScope::ReadOnly, method));
             assert!(!scope_allows_method(ClientScope::Companion, method));
             assert!(!scope_allows_method(ClientScope::Hook, method));
-        }
-    }
-
-    #[test]
-    fn pull_request_task_source_writes_share_the_create_and_update_scope() {
-        for (method, jira_method) in [
-            ("taskSource.pullRequestCreate", "taskSource.create"),
-            ("taskSource.pullRequestUpdate", "taskSource.update"),
-        ] {
-            assert!(protocol::METHODS.contains(&method));
-            for scope in [
-                ClientScope::Full,
-                ClientScope::ReadOnly,
-                ClientScope::Companion,
-                ClientScope::Hook,
-            ] {
-                assert_eq!(
-                    scope_allows_method(scope, method),
-                    scope_allows_method(scope, jira_method)
-                );
-            }
-            assert!(scope_allows_method(ClientScope::Full, method));
-            assert!(!scope_allows_method(ClientScope::ReadOnly, method));
-            assert!(!scope_allows_method(ClientScope::Companion, method));
         }
     }
 
@@ -992,7 +885,7 @@ mod tests {
         );
         assert!(cancellation_safe_method("project.list"));
         assert!(cancellation_safe_method("companion.wakeNext"));
-        assert!(cancellation_safe_method("agent.libraryGet"));
+        assert!(!cancellation_safe_method("agent.libraryGet"));
         assert!(!read_only_method("agent.libraryGet"));
         assert!(!companion_method("agent.libraryGet"));
         assert!(!cancellation_safe_method("gitHost.pullRequestList"));
@@ -1003,20 +896,7 @@ mod tests {
                 .all(|method| {
                     read_only_method(method)
                         || [
-                            // Full-scope only because this read projects private
-                            // provider transcripts from the daemon host.
-                            // Agent instructions remain Full-scope data even
-                            // though reading the library is safe to cancel.
-                            "agent.libraryGet",
-                            "companion.transcriptList",
                             "companion.wakeNext",
-                            // Board discovery is a read, but it carries
-                            // one-time Jira credentials and therefore remains
-                            // available only to the local Full-scope client.
-                            "taskSource.boardList",
-                            "taskSource.boardListStored",
-                            "taskSource.statusList",
-                            "taskSource.statusListStored",
                             "playbook.evaluationHistory",
                             "playbook.taskTimeline",
                         ]
@@ -1024,23 +904,9 @@ mod tests {
                 })
         );
         assert!(read_only_method("task.list"));
-        assert!(!companion_method("companion.transcriptAppend"));
-        assert!(!companion_method("companion.transcriptList"));
-        assert!(!companion_method("companion.proposalRespond"));
-        assert!(!companion_method("companion.suggestionAccept"));
-        assert!(scope_allows_method(
-            ClientScope::Full,
-            "companion.proposalRespond"
-        ));
-        assert!(scope_allows_method(
-            ClientScope::Full,
-            "companion.suggestionAccept"
-        ));
         assert!(!protocol::METHODS.contains(&"steward.taskCreateRequest"));
         assert!(!companion_method("companion.transcriptClear"));
         assert!(!read_only_method("project.listLocalBranches"));
-        // Whole-file content is at least as sensitive as a patch for the same
-        // entry, so the pre-image read stays outside both narrow scopes.
         assert!(!read_only_method("task.inspectWorktreeRepair"));
         assert!(!read_only_method("project.create"));
         // Adding a Project from the Teams dashboard is admin-only: a viewer
@@ -1278,19 +1144,6 @@ mod tests {
         assert!(!read_only_method("task.bindBranch"));
         assert!(!read_only_method("task.provisionWorktree"));
         assert!(!read_only_method("task.dismissWorktreeProvisioning"));
-        // A remote read-only client may compare the bounded catalog, but it
-        // cannot read definition content or mutate provider files.
-        assert!(scope_allows_method(ClientScope::Full, "skill.catalogGet"));
-        assert!(scope_allows_method(
-            ClientScope::ReadOnly,
-            "skill.catalogGet"
-        ));
-        assert!(!scope_allows_method(
-            ClientScope::Companion,
-            "skill.catalogGet"
-        ));
-        assert!(!scope_allows_method(ClientScope::Hook, "skill.catalogGet"));
-        assert!(!cancellation_safe_method("skill.catalogGet"));
         for method in [
             "agent.accountList",
             "agent.accountCreate",
@@ -1305,12 +1158,6 @@ mod tests {
             "agent.authGet",
             "agent.authCancel",
             "agent.authSubmitCode",
-            "skill.deploymentSet",
-            "skill.definitionGet",
-            "skill.definitionSave",
-            "skill.definitionCreate",
-            "skill.packageGet",
-            "skill.packageCreate",
         ] {
             assert!(scope_allows_method(ClientScope::Full, method));
             assert!(!scope_allows_method(ClientScope::ReadOnly, method));
@@ -1428,11 +1275,7 @@ mod tests {
             "access.browserSet"
         ));
         // Reads that carry conversation text or agent findings stay out.
-        for method in [
-            "playbook.taskTimeline",
-            "playbook.evaluationHistory",
-            "companion.transcriptList",
-        ] {
+        for method in ["playbook.taskTimeline", "playbook.evaluationHistory"] {
             assert!(
                 !scope_allows_method(ClientScope::ReadOnly, method),
                 "{method}"

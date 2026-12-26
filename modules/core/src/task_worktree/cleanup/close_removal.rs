@@ -25,11 +25,11 @@ pub enum TaskCloseCheckout {
 pub enum TaskCloseRemoval {
     /// `task.cleanupWorktree` params that remove the checkout from disk.
     Cleanup(Value),
-    /// `task.forgetStaleWorktree` params. The folder no longer is the Task's
+    /// The folder is no longer the Task's
     /// checkout, so close only drops the binding and never touches the
     /// folder, which may now hold someone else's work.
     ForgetStaleBinding(Value),
-    /// `task.discardStaleWorktree` params. The person reviewed the unverified
+    /// The person reviewed the unverified
     /// folder and chose to delete it permanently.
     DiscardStaleDirectory(Value),
 }

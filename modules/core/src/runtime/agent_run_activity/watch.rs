@@ -9,13 +9,13 @@ use std::time::{Duration, Instant};
 use serde_json::Value;
 use termloop_agents::{AgentAccountContext, AgentEvent, AgentTranscript};
 use termloop_domain::{
-    AgentRun, AgentRunActivity, AgentRunActivityKind, AgentRunKind, EnvironmentSetupAgentRun,
-    EnvironmentSetupState, PlaybookRunCommands, ResumeRef, bounded_excerpt, one_line,
+    AgentRun, AgentRunActivity, AgentRunActivityKind, AgentRunKind, PlaybookRunCommands, ResumeRef,
+    bounded_excerpt, one_line,
 };
 
+use crate::CoreRuntime;
 use crate::runtime::playbook_evaluation::EVALUATOR_TEMPLATE;
 use crate::signed_in_accounts::SignedInAccounts;
-use crate::{CoreError, CoreRuntime, store_error};
 use termloop_teams_containers::journals::{RunJournals, ToolBegins};
 
 /// Finding a record walks the provider's whole folder.
@@ -452,32 +452,6 @@ impl CoreRuntime {
                 .activity(run.kind(), run.id())
                 .cloned()
         })
-    }
-
-    /// From here on the setup under way is a run of an agent.
-    pub(crate) fn begin_setup_agent_run(
-        &mut self,
-        project_id: &str,
-        run_id: &str,
-    ) -> Result<(), CoreError> {
-        let Some(mut setup) = self
-            .store
-            .environment_setup(project_id)
-            .filter(|setup| setup.state == EnvironmentSetupState::Running)
-            .cloned()
-        else {
-            return Err(CoreError::NotFound);
-        };
-        setup.agent_run = Some(EnvironmentSetupAgentRun {
-            id: run_id.to_owned(),
-            started_at_epoch_ms: termloop_platform::current_epoch_ms(),
-            commands: None,
-        });
-        self.playbook_evaluation
-            .note_setup_agent_run(setup.agent_run.clone());
-        self.store
-            .keep_environment_setup(&self.write_authority, setup, None)
-            .map_err(store_error)
     }
 }
 

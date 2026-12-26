@@ -1,7 +1,7 @@
 //! Durable current Routine configuration. Routines own no Session; the
 //! Project Steward executes their bounded assignments sequentially.
 
-use crate::{CoreError, CoreRuntime, required_string, store_error};
+use crate::{CoreError, CoreRuntime, store_error};
 use serde_json::{Value, json};
 use termloop_domain::{
     RoutineActionHandling, RoutineTriggerMode, TRACKER_PROMPT_MAX_BYTES, TrackerConfiguration,
@@ -190,21 +190,6 @@ impl CoreRuntime {
                 message.author == termloop_domain::CompanionMessageAuthor::User
                     && message.kind == termloop_domain::CompanionMessageKind::Approval
             })
-    }
-
-    pub(crate) fn list_tracker_configurations(&self, params: Value) -> Result<Value, CoreError> {
-        let project_id = required_string(&params, "projectId")?;
-        if !self.project_exists(&project_id) {
-            return Err(CoreError::NotFound);
-        }
-        let configurations = self
-            .store
-            .tracker_configurations()
-            .iter()
-            .filter(|configuration| configuration.project_id == project_id)
-            .map(tracker_projection)
-            .collect::<Result<Vec<_>, _>>()?;
-        Ok(json!({"configurations": configurations, "stateRevision": self.store.revision()}))
     }
 
     #[allow(clippy::too_many_arguments)]

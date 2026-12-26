@@ -28,6 +28,13 @@ const view = (project: TeamsProjectSnapshot) => changeView(project.tasks.find((t
 const withProgress = (change: Partial<PlaybookStepProgressDto>): TeamsProjectSnapshot => ({ ...SEARCH, runtime: { ...SEARCH.runtime!, steps: SEARCH.runtime!.steps.map((step) => step.milestoneId !== STEP ? step : { ...step, progress: step.progress.map((given) => given.taskId === TASK ? { ...given, ...change } : given) }) } });
 
 describe("project problems", () => {
+  it("distinguishes steps added after the change passed from successful checks", () => {
+    const progress = { verdict: "passed", evaluator: "routine" } as const;
+    const step = (evidence: string) => view(withProgress({ ...progress, evidence })).steps.find(item => item.milestoneId === STEP);
+    expect(step("Added to the pipeline after this Task had already moved past it.")).toMatchObject({ skipped: true, state: "passed" });
+    expect(step("Tests passed.")).toMatchObject({ skipped: false });
+  });
+
   it("counts a missing service once and clears it after a successful check", () => {
     const trial = { id: "try", taskId: TASK, taskTitle: "Check logs", milestoneId: STEP, outcome: "failed" as const, startedAtEpochMs: NOW, hasRun: false };
     const project = { ...SEARCH, runtime: { ...SEARCH.runtime!, stepTrials: [trial] } };

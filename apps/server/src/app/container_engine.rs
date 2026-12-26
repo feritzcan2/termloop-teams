@@ -1,5 +1,4 @@
-//! Looks at what a Teams server's containers use, keeps it, and tells whether
-//! the engine is big enough.
+//! Runner history, command measurements and shared job limits.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -17,11 +16,8 @@ use super::AppState;
 /// The one tool with which its agent answers.
 pub(super) const REPLY_TOOL: &str = "container_help_reply";
 
-/// Often enough to see the peak of a build.
+/// Flush completed command records without polling a host engine.
 const RUNS_EVERY: Duration = Duration::from_secs(5);
-/// How much memory the engine has changes only when somebody changes it.
-const ENGINE_EVERY: Duration = Duration::from_secs(2 * 60);
-const MISSING_ENGINE_EVERY: Duration = Duration::from_secs(15);
 
 pub(super) fn watch(state: &AppState) {
     let state = state.clone();
@@ -38,7 +34,6 @@ pub(super) fn watch(state: &AppState) {
                 .await
                 .learn_container_runs(&runs, &commands);
         }
-        tokio::spawn(watch_engine(state.clone()));
         loop {
             measure_runs(&state).await;
             tokio::time::sleep(RUNS_EVERY).await;
@@ -60,87 +55,34 @@ async fn view_of(state: &AppState) -> ContainerEngineView {
         let core = state.core.lock().await;
         (core.container_engine_view(), core.run_containers())
     };
-    view.runtime = Some(runtime_state(containers, state).await);
+    view.runtime = Some(runtime_state(containers));
     view
 }
 
-/// Whether the engine can be used now. The last answer is reused for a few
-/// seconds.
-async fn runtime_state(
-    containers: Option<Arc<ContainerRuntime>>,
-    state: &AppState,
-) -> ContainerRuntimeState {
-    let Some(containers) = containers else {
-        return ContainerRuntimeState::ProgramMissing;
-    };
-    let resize = state.engine_resize.clone();
-    let asked = blocking(move || resize.runtime_state(&containers));
-    asked
-        .await
-        .unwrap_or(ContainerRuntimeState::EngineNotAnswering)
+fn runtime_state(containers: Option<Arc<ContainerRuntime>>) -> ContainerRuntimeState {
+    if containers.is_some() {
+        ContainerRuntimeState::Available
+    } else {
+        ContainerRuntimeState::ProgramMissing
+    }
 }
 
-/// Measures what runs, and keeps what ended since the last time.
+/// Keep completed runs and prune history for removed projects.
 async fn measure_runs(state: &AppState) {
     let (containers, view, ended) = {
         let mut core = state.core.lock().await;
         let ended = core.take_ended_container_runs();
         (core.run_containers(), core.container_engine_view(), ended)
     };
-    let Some(containers) = containers else {
+    let Some(_) = containers else {
         return;
     };
     let engine = state.container_engine.clone();
     blocking(move || {
         let now = current_epoch_ms();
-        let points = containers.sample_runs(view.engine_memory_mb(), now);
-        engine.keep(ended, points, view.project_ids(), now);
+        engine.keep(ended, vec![], view.project_ids(), now);
     })
     .await;
-}
-
-async fn watch_engine(state: AppState) {
-    let mut told = None;
-    loop {
-        let containers = state.core.lock().await.used_run_containers();
-        if let Some(containers) = containers {
-            super::engine_resize::look(&state, containers).await;
-        }
-        let view = view_of(&state).await;
-        let is_available = view.runtime == Some(ContainerRuntimeState::Available);
-        let engine = state.container_engine.clone();
-        let warning = blocking(move || warning_in(&engine, &view)).await;
-        // Clients read it again only when it says something else.
-        if warning.is_some() && warning != told {
-            if told.is_some() {
-                let topics = vec![ProjectionTopic::Project];
-                super::playbook_run_command::invalidate(&state, topics).await;
-            }
-            told = warning;
-        }
-        // Somebody may be starting it right now.
-        let every = if is_available {
-            ENGINE_EVERY
-        } else {
-            MISSING_ENGINE_EVERY
-        };
-        tokio::time::sleep(every).await;
-    }
-}
-
-/// What the warning says, without the numbers that change all the time.
-fn warning_in(engine: &ContainerEngineWatch, view: &ContainerEngineView) -> Value {
-    let capacity = engine.capacity(view, current_epoch_ms());
-    let reasons = capacity["reasons"].as_array().into_iter().flatten();
-    let codes = reasons
-        .map(|reason| json!([reason["code"], reason["projectIds"], reason["count"]]))
-        .collect::<Vec<_>>();
-    json!([
-        capacity["runtime"],
-        capacity["state"],
-        codes,
-        capacity["sizing"]
-    ])
 }
 
 /// `containerEngine.capacity` and `containerEngine.get`.
@@ -162,12 +104,12 @@ pub(super) async fn read(
     let view = view_of(state).await;
     let limits = state.core.lock().await.run_limits_value();
     let engine: Arc<ContainerEngineWatch> = state.container_engine.clone();
-    let resize = state.engine_resize.clone();
+
     blocking(move || match span {
         Some(span) => {
             let mut report = engine.report(&view, span, current_epoch_ms());
             report["limits"] = limits;
-            report["resize"] = resize.value();
+            report["resize"] = json!({"possible":false,"history":[]});
             report
         }
         None => engine.capacity(&view, current_epoch_ms()),
@@ -192,15 +134,10 @@ pub(super) async fn assistant(
     actor: PlaybookDecisionActor,
     state: &AppState,
 ) -> Result<Value, CoreError> {
-    if method == "containerAssistant.apply"
-        && let Some(refused) = super::engine_resize::apply(&params, &actor, state).await?
-    {
-        return Ok(refused);
-    }
     let mut core = state.core.lock().await;
     let answer = match method {
         "containerAssistant.get" => return Ok(core.get_container_assistant()),
-        "containerAssistant.apply" => {
+        "containerAssistant.send" | "containerAssistant.apply" => {
             return Err(CoreError::InvalidParams(
                 "Use Project settings to configure the runner.".into(),
             ));
@@ -235,8 +172,8 @@ pub(super) async fn answer_agent(
         let facts = core.container_facts(token)?;
         (facts, core.run_containers(), core.run_limits_value())
     };
-    facts.view.runtime = Some(runtime_state(containers, state).await);
-    facts.resize = state.engine_resize.value();
+    facts.view.runtime = Some(runtime_state(containers));
+    facts.resize = json!({"possible":false,"history":[]});
     facts.limits = limits;
     let engine = state.container_engine.clone();
     let health = state.server_health.clone();
@@ -273,7 +210,6 @@ mod tests {
         let report = engine.report(&view, ServerHealthSpan::Day, current_epoch_ms());
         serde_json::from_value::<ContainerEngineGetResult>(report).unwrap();
         // Whether it is there at all is told even while no Project uses it.
-        let first = warning_in(&engine, &view);
         for runtime in [
             ContainerRuntimeState::Available,
             ContainerRuntimeState::ProgramMissing,
@@ -284,9 +220,7 @@ mod tests {
             let capacity = engine.capacity(&view, current_epoch_ms());
             assert_eq!(capacity["runtime"], runtime.code());
             serde_json::from_value::<ContainerCapacityDto>(capacity).unwrap();
-            assert_ne!(first, warning_in(&engine, &view));
         }
-        assert_eq!(first, warning_in(&engine, &view));
         std::fs::remove_dir_all(&root).unwrap();
     }
 }

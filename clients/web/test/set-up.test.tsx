@@ -54,7 +54,7 @@ const press = async (text: string, wait = 1_500) => {
 describe("setting up a new server", () => {
   it("lists what is there and gives only the first open row a button", async () => {
     await open({ programs: "new", github: "none" });
-    expect(rows()).toEqual(["+ Docker: Ready", "- Claude Code: Installed, not signed in.", "- GitHub: ", "- First project: "]);
+    expect(rows()).toEqual(["- Claude Code: Installed, not signed in.", "- GitHub: ", "- First project: "]);
     expect(buttons()).toEqual(["Sign in"]);
     expect(host.querySelector(".side-nav [aria-current=page]")!.textContent).toBe("Set up TermLoop");
     expect(main().textContent).not.toMatch(/slack/i);
@@ -67,7 +67,7 @@ describe("setting up a new server", () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(code, "good");
     await act(async () => { code.dispatchEvent(new Event("input", { bubbles: true })); code.form!.requestSubmit(); });
     await pass(5_000);
-    expect(rows().slice(1, 3)).toEqual(["+ Claude Code: Signed in", "- GitHub: Not connected."]);
+    expect(rows().slice(0, 2)).toEqual(["+ Claude Code: Signed in", "- GitHub: Not connected."]);
     expect(buttons()).toEqual(["Connect GitHub"]);
     expect((document.activeElement as HTMLElement).dataset["open"]).toBe("true");
 
@@ -78,7 +78,7 @@ describe("setting up a new server", () => {
     token.value = "github_pat_example";
     await act(async () => token.form!.requestSubmit());
     await pass(3_000);
-    expect(rows().slice(2)).toEqual(["+ GitHub: Connected", "- First project: "]);
+    expect(rows().slice(1)).toEqual(["+ GitHub: Connected", "- First project: "]);
 
     const repository = main().querySelector<HTMLInputElement>("input[placeholder='owner/name']")!;
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(repository, "acme/ledger");
@@ -94,14 +94,9 @@ describe("setting up a new server", () => {
     expect(host.textContent).not.toContain("Set up TermLoop");
   });
 
-  it("names what to do about Docker without holding up the rest, and notices it by itself", async () => {
-    let kind: "stopped" | "ok" = "stopped";
-    await open({ docker: "stopped", programs: "new" }, (transport) => ({ ...transport, docker: { ...transport.docker!, capacity: () => createFixtureTransport({ scenario: "admin", docker: kind }).docker!.capacity() } }));
-    expect(rows()[0]).toBe("- Docker: Start Docker on the server's computer.");
-    expect(buttons()).toEqual(["Sign in"]);
-    kind = "ok";
-    await pass(5_000);
-    expect(rows()[0]).toBe("+ Docker: Ready");
+  it("does not require host Docker for setup", async () => {
+    await open({ docker: "stopped", programs: "new" });
+    expect(main().textContent).not.toContain("Docker");
   });
 
   it("waits for the App to be installed, and goes on once it is", async () => {
@@ -110,11 +105,11 @@ describe("setting up a new server", () => {
       const github = { ...transport.github!, repositories: async () => ({ ok: true, value: { connected: true, failures: [], owners: installed ? [{ owner: "acme", repositories: [{ repository: "acme/ledger", private: true }] }] : [] } }) } as GitHubAppPort;
       return { ...transport, github };
     });
-    expect(rows()[2]).toBe("- GitHub: TermLoop Teams Acme is not installed on a repository yet.");
+    expect(rows()[1]).toBe("- GitHub: TermLoop Teams Acme is not installed on a repository yet.");
     expect(main().querySelector(".set-up-rows a.button")!.getAttribute("href")).toBe("https://github.com/apps/termloop-teams-acme/installations/new");
     installed = true;
     await pass(6_000);
-    expect(rows()[2]).toBe("+ GitHub: Connected");
+    expect(rows()[1]).toBe("+ GitHub: Connected");
   });
 
   it("finishes the App GitHub sent the browser back with, once", async () => {
@@ -158,16 +153,15 @@ describe("what a server with Projects lost", () => {
   const readiness = (change: Partial<SetupReadiness> = {}): SetupReadiness => ({ github: { ok: true, title: "", detail: "" }, agents: fixtureAgents(), ...change });
 
   it("says nothing while all is well or unknown, nor of a program nobody uses", () => {
-    expect(serverTroubles(snapshot, readiness(), "available")).toEqual([]);
-    expect(serverTroubles(snapshot, null, undefined)).toEqual([]);
-    expect(serverTroubles({ ...snapshot, projects: [] }, readiness({ agents: fixtureAgents([]).map((agent) => ({ ...agent, usable: false })) }), "available")).toEqual([]);
+    expect(serverTroubles(snapshot, readiness())).toEqual([]);
+    expect(serverTroubles(snapshot, null)).toEqual([]);
+    expect(serverTroubles({ ...snapshot, projects: [] }, readiness({ agents: fixtureAgents([]).map((agent) => ({ ...agent, usable: false })) }))).toEqual([]);
   });
 
-  it("names a lost sign-in, a rejected token and Docker, each with its page", () => {
+  it("names a lost sign-in and a rejected token, each with its page", () => {
     const signedOut = fixtureAgents([{ agentId: "claude", label: "Claude Code", installed: true, version: null, authState: "signedOut", installSupported: true, busy: false, operation: null, accountId: "default" }]);
-    const troubles = serverTroubles(snapshot, readiness({ agents: signedOut, githubStatus: { state: "notConfigured", projects: [], tokens: [{ ...fixtureToken("acme/ledger", "x", NOW), state: "expired" }] } }), "engineNotAnswering");
+    const troubles = serverTroubles(snapshot, readiness({ agents: signedOut, githubStatus: { state: "notConfigured", projects: [], tokens: [{ ...fixtureToken("acme/ledger", "x", NOW), state: "expired" }] } }));
     expect(troubles).toEqual([
-      { words: "Docker is not running, so agents that write code or run tests wait.", mark: "Docker is not running", todo: "Start Docker", fix: "Open Docker", view: "docker" },
       { words: "Claude Code is not signed in, so its agents wait.", mark: "Claude Code is not signed in", todo: "Sign in Claude Code", fix: "Sign in", view: "teamRuntimes" },
       { words: "GitHub no longer accepts the access token for acme.", mark: "GitHub does not work", todo: "Replace the GitHub token for acme", fix: "Open GitHub", view: "github" },
     ]);
@@ -175,10 +169,10 @@ describe("what a server with Projects lost", () => {
 
   it("stands at the top of the pages of an admin, but not on the page that mends it", async () => {
     await open({ scenario: "admin", programs: "new", docker: "stopped" });
-    expect([...host.querySelectorAll(".trouble-banner a")].map((link) => link.getAttribute("href"))).toEqual(["#/docker", "#/runtimes"]);
+    expect([...host.querySelectorAll(".trouble-banner a")].map((link) => link.getAttribute("href"))).toEqual(["#/runtimes"]);
     await go("#/runtimes");
     await pass(1_000);
-    expect([...host.querySelectorAll(".trouble-banner a")].map((link) => link.getAttribute("href"))).toEqual(["#/docker"]);
+    expect([...host.querySelectorAll(".trouble-banner a")].map((link) => link.getAttribute("href"))).toEqual([]);
   });
 
   it("is not shown to a viewer", async () => {

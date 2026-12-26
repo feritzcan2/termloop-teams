@@ -29,7 +29,6 @@ use crate::runtime::playbook_evaluation::workspace_worktree::{
 };
 use crate::runtime::playbook_fixer::submission::CHECKOUTS_FOLDER;
 use crate::runtime::server_activity::{RunLabel, ServerActivity};
-use termloop_teams_containers::remaining::RunPart;
 
 pub(super) const LEFT_BEHIND_AFTER_MS: u64 = 10 * 60 * 1_000;
 /// How long what is known of an ended run is kept for things found later.
@@ -418,28 +417,6 @@ fn is_claimed(over_since: u64, now: u64) -> bool {
 }
 
 /// The containers and networks whose run is over.
-pub(super) fn ended_run_parts(activity: &ServerActivity, parts: Vec<RunPart>) -> Vec<Found> {
-    parts
-        .into_iter()
-        .filter(|part| match &part.run_id {
-            Some(run_id) => !activity.runs.contains_key(run_id),
-            // Any run at work could be the one it is of.
-            None => activity.runs.is_empty(),
-        })
-        .map(|part| Found {
-            kind: if part.is_network {
-                LeftBehindKind::Network
-            } else {
-                LeftBehindKind::Container
-            },
-            name: part.name,
-            run_id: part.run_id,
-            project_id: None,
-        })
-        .collect()
-}
-
-/// The checkouts below the state directory that nothing needs. Blocking.
 pub(super) fn unneeded_checkouts(state_directory: &Path, activity: &ServerActivity) -> Vec<Found> {
     // Without any Project the state itself may be what is missing.
     if activity.projects.is_empty() {

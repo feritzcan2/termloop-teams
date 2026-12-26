@@ -3,9 +3,7 @@ use crate::runtime::playbook_evaluation::run_commands::tests::Run;
 #[test]
 fn a_run_is_at_work_until_it_is_answered_and_names_its_change() {
     let mut run = Run::new("read");
-    assert!(run.runtime.server_activity().containers.is_none());
     run.enable();
-    assert!(run.runtime.server_activity().containers.is_some());
 
     let claim = run.claim("check-1");
     let planned = run.plan(&claim);

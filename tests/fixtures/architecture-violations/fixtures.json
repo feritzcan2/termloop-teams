@@ -26,7 +26,7 @@
   },
   {
     "rule": "CLIENT_PRIVILEGE",
-    "file": "clients/desktop/src/bad.ts",
+    "file": "clients/web/src/bad.ts",
     "content": "import fs from \"node:fs\";"
   },
   {
@@ -71,7 +71,7 @@
   },
   {
     "rule": "RESUME_REF_PRIVACY",
-    "file": "clients/desktop/src/renderer/bad.ts",
+    "file": "clients/web/src/renderer/bad.ts",
     "content": "const leaked: ResumeRef = { native_session_id: 'provider-id' };"
   },
   {
@@ -86,27 +86,27 @@
   },
   {
     "rule": "RENDERER_TOKEN",
-    "file": "clients/desktop/src/renderer/bad.ts",
+    "file": "clients/web/src/renderer/bad.ts",
     "content": "const terminalToken = 'secret';"
   },
   {
     "rule": "XTERM_OWNER",
-    "file": "clients/desktop/src/renderer/ui/bad.tsx",
+    "file": "clients/web/src/renderer/ui/bad.tsx",
     "content": "import { Terminal } from '@xterm/xterm';"
   },
   {
     "rule": "REACT_FREE_CLIENT_CORE",
-    "file": "clients/desktop/src/renderer/terminal/bad.ts",
+    "file": "clients/web/src/renderer/terminal/bad.ts",
     "content": "import React from 'react';"
   },
   {
     "rule": "STORE_LIB_OWNER",
-    "file": "clients/desktop/src/renderer/state/projection-store.ts",
+    "file": "clients/web/src/renderer/state/projection-store.ts",
     "content": "import { createStore } from 'zustand/vanilla';"
   },
   {
     "rule": "UI_TRANSPORT_SKIP",
-    "file": "clients/desktop/src/renderer/ui/bad.tsx",
+    "file": "clients/web/src/renderer/ui/bad.tsx",
     "content": "const socket = new WebSocket('ws://127.0.0.1');"
   },
   {

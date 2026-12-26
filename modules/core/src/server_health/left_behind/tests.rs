@@ -153,45 +153,6 @@ fn a_restart_of_the_server_keeps_what_it_knew_and_one_of_the_machine_does_not() 
     }
 }
 
-fn part(name: &str, run_id: Option<&str>) -> RunPart {
-    RunPart {
-        is_network: false,
-        name: name.into(),
-        run_id: run_id.map(str::to_owned),
-    }
-}
-
-#[test]
-fn a_container_is_left_behind_only_while_it_is_listed_and_its_run_is_over() {
-    let mut left = LeftBehind::new(Remembered::default(), "boot");
-    let mut activity = ServerActivity::default();
-    activity.runs.insert("run-1".into(), label("Fix"));
-    left.look_at_processes(&activity, &[], |_| None, NOW);
-    let parts = || vec![part("one", Some("run-1")), part("unknown", None)];
-    assert!(ended_run_parts(&activity, parts()).is_empty());
-
-    let kinds = [LeftBehindKind::Container, LeftBehindKind::Network];
-    let over = ServerActivity::default();
-    let ended = ended_run_parts(&over, parts());
-    assert_eq!(ended.len(), 2);
-    left.look_at_things(&kinds, ended, NOW + 5 * MINUTE);
-    // The first is known to be over since its run was last at work.
-    let items = left.items(NOW + 10 * MINUTE);
-    assert_eq!(items.len(), 1);
-    assert_eq!(
-        (items[0].name.as_str(), items[0].since_epoch_ms),
-        ("one", NOW)
-    );
-    assert_eq!(items[0].label, label("Fix"));
-    assert_eq!(left.items(NOW + 15 * MINUTE).len(), 2);
-
-    // A look at checkouts says nothing about containers.
-    left.look_at_things(&[LeftBehindKind::Checkout], vec![], NOW + 15 * MINUTE);
-    assert_eq!(left.items(NOW + 15 * MINUTE).len(), 2);
-    left.look_at_things(&kinds, vec![], NOW + 16 * MINUTE);
-    assert_eq!(left.items(NOW + 60 * MINUTE), []);
-}
-
 struct Folder(PathBuf);
 
 impl Folder {

@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ContainerRuntimeState } from "@termloop/contract/current";
-import { dockerDown, DOWN_STEPS, type DockerDown } from "../model/docker-down.js";
 import { cleanLine } from "../model/untrusted.js";
 import { githubUrl, type GitHubAppPort, type PendingGitHubReturn } from "../state/github-app.js";
 import type { GitHubTokenListing } from "../state/github-token.js";
@@ -9,7 +7,6 @@ import { routeHref } from "../state/route.js";
 import { agentReady, type SetupReadiness } from "../state/server-readiness.js";
 import type { TeamPort } from "../state/team.js";
 import { AddRepository } from "./AddRepository.js";
-import type { DockerAccess } from "./Docker.js";
 import { CreateApp } from "./GitHubApp.js";
 import { ConnectGitHub, TokenForm } from "./GitHubToken.js";
 import { TokenListing } from "./GitHubTokenListing.js";
@@ -35,8 +32,8 @@ const goesOn = ({ server, uninstalled }: Read) => uninstalled || server.agents.s
 
 /** What a new server needs before its first Project, one row each. Only the
     first open row carries a button; the rows turn ready by themselves. */
-export function SetUpView(props: { setup: ProjectSetupPort; github: GitHubAppPort | null; team: TeamPort | null; docker: DockerAccess; connected: boolean; returned: PendingGitHubReturn | null; projects: readonly string[]; onAdding: (adding: boolean) => void }) {
-  const { setup, github, team, docker, connected, returned } = props;
+export function SetUpView(props: { setup: ProjectSetupPort; github: GitHubAppPort | null; team: TeamPort | null; connected: boolean; returned: PendingGitHubReturn | null; projects: readonly string[]; onAdding: (adding: boolean) => void }) {
+  const { setup, github, team, connected, returned } = props;
   const looked = useRef(false);
   const read = useCallback(() => {
     const cached = looked.current;
@@ -83,7 +80,6 @@ export function SetUpView(props: { setup: ProjectSetupPort; github: GitHubAppPor
       <h2 className="visually-hidden">Set up TermLoop</h2>
       {state.kind === "failed" ? <p className="access-error" role="alert">{state.message} <button type="button" className="link-button" disabled={!connected} onClick={() => void again()}>Try again</button></p> : null}
       <ul ref={rows} className="set-up-rows">
-        {docker.port ? <DockerRow docker={docker} connected={connected} /> : null}
         <AgentRow agents={server?.agents ?? null} controls={team ? { port: team.agentSetup, connected, checking: false, onEnded: () => void again() } : null} />
         {finishing ? <SetUpRow title="GitHub" state="Finishing the GitHub App…" />
           : connection && known ? <SetUpRow ready={known.server.github.ok === true} title="GitHub" state={known.server.github.ok ? "Connected" : known.server.github.detail} />
@@ -95,27 +91,6 @@ export function SetUpView(props: { setup: ProjectSetupPort; github: GitHubAppPor
       </ul>
     </div>
   </>;
-}
-
-function DockerRow(props: { docker: DockerAccess; connected: boolean }) {
-  const { port, onCapacity } = props.docker;
-  const read = useCallback(async () => {
-    const result = await port!.capacity();
-    if (result.ok) onCapacity(result.value);
-    return result.ok ? { ok: true, value: result.value.runtime } as const : result;
-  }, [port, onCapacity]);
-  const { state } = usePolled<ContainerRuntimeState | undefined>(props.connected ? read : null, (runtime) => dockerDown(runtime) !== null, null);
-  if (state.kind === "loading") return <SetUpRow title="Docker" state="Checking…" />;
-  if (state.kind === "failed") return <SetUpRow waits title="Docker" state={state.message} />;
-  const down = dockerDown(state.value);
-  return down ? <SetUpRow waits title="Docker" state={<DockerWords down={down} />} /> : <SetUpRow ready title="Docker" state="Ready" />;
-}
-
-function DockerWords({ down }: { down: DockerDown }) {
-  const link = DOWN_STEPS.programMissing.steps[0]?.link;
-  return down === "programMissing"
-    ? <>Install Docker on the server's computer and open it once.{link ? <> <a href={link.href} target="_blank" rel="noopener noreferrer">{link.label}</a></> : null}</>
-    : <>Start Docker on the server's computer.</>;
 }
 
 function GitHubRow(props: { known: Read; port: GitHubAppPort | null; connected: boolean; error: string | null; onChanged: () => void }) {

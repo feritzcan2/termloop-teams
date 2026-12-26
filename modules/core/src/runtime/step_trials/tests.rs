@@ -857,55 +857,9 @@ fn a_person_changes_the_way_with_the_workflow() {
 }
 
 #[test]
-fn what_the_environment_lacks_goes_to_the_projects_own_setup_once() {
+fn a_helper_cannot_request_an_obsolete_image_rebuild() {
     let mut learning = Learning::new();
     learning.check_breaks();
-    // A person made this environment, so nobody replaces it.
-    learning.helper().unwrap();
-    let refused = learning.submit(json!({"environmentLacks": "libpq"}));
-    assert_eq!(refused["status"], "refused");
-
-    let mut learning = Learning::new();
-    let project = learning.run.project.clone();
-    learning.run.save(termloop_domain::ProjectRunEnvironment {
-        source: Some(termloop_domain::RunEnvironmentSource::Agent),
-        ..crate::runtime::playbook_evaluation::run_commands::tests::configuration(&project)
-    });
-    let runtime = &mut learning.run.runtime;
-    runtime.prepare_environments_automatically();
-    let mut automation = termloop_domain::EnvironmentAutomation::new(&project);
-    automation.taken_over = true;
-    automation.settled = true;
-    automation.fingerprint = Some("a".into());
-    runtime
-        .store
-        .keep_environment_automation(&runtime.write_authority, automation.clone())
-        .unwrap();
-    learning.check_breaks();
-    learning.helper().unwrap();
-    let noted = learning.submit(json!({"environmentLacks": "libpq"}));
-    assert_eq!(noted["status"], "noted");
-    let trial = learning.trial();
-    assert_eq!((trial.state, trial.asked_for_setup), (State::Helping, true));
-    let store = &learning.run.runtime.store;
-    let wanted = store.environment_automation(&project).unwrap();
-    assert!(!wanted.settled);
-    assert!(wanted.wanted.as_deref().unwrap().contains("libpq"));
-    assert!(
-        store.step_helps()[0]
-            .detail
-            .as_deref()
-            .unwrap()
-            .contains("libpq")
-    );
-    // The next helper begins once that is done, and may not ask for another.
-    assert!(learning.helper().is_none());
-    let runtime = &mut learning.run.runtime;
-    runtime
-        .store
-        .keep_environment_automation(&runtime.write_authority, automation)
-        .unwrap();
-    learning.ahead += 10 * 60_000;
     learning.helper().unwrap();
     let refused = learning.submit(json!({"environmentLacks": "libpq"}));
     assert_eq!(refused["status"], "refused");

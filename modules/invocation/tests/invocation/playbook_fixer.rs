@@ -30,12 +30,7 @@ fn context() -> PlaybookFixerContext {
             repository_rules: RepositoryRules::None,
             way: None,
             run_environment: Some(PlaybookEvaluatorRunEnvironment {
-                network: termloop_domain::RunNetwork::None,
                 memory_mb: 2_048,
-                allowed_hosts: vec!["registry.npmjs.org".into(), "*.nuget.org".into()],
-                storage: termloop_domain::RunWorkspaceStorage::Memory,
-                disk_mb: 20_480,
-                cache: termloop_invocation::PlaybookEvaluatorRunCache::Copied,
                 command_timeout_seconds: 300,
                 commands_max: 40,
                 unbuilt: None,

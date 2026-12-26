@@ -1,35 +1,12 @@
 //! Who gets a Docker of its own: the Project's setups and jobs, by what the
 //! server found, what a setup proved, and what a person decided.
 
-use std::sync::Arc;
-
 use serde_json::{Value, json};
 use termloop_domain::{
     AgentDocker, AgentDockerNeed, AgentDockerNeedKind as Kind, AgentDockerRule as Rule,
-    EnvironmentAutomation,
 };
 
 use crate::{CoreError, CoreRuntime, required_string};
-use termloop_teams_containers::ContainerRuntime;
-
-/// An agent has to say whether one is needed, and none was asked yet.
-pub(super) fn may_ask_for_one(docker: &AgentDocker) -> bool {
-    docker.rule() == Rule::MayAsk && !docker.is_tried
-}
-
-/// Whether a ready environment is made once more because of it. A recipe's
-/// that builds and tests without one shows that it does without.
-pub(super) fn is_worth_a_setup(automation: &EnvironmentAutomation, has_agent: bool) -> bool {
-    let docker = &automation.docker;
-    if docker.is_tried || docker.need.is_none() {
-        return false;
-    }
-    match docker.rule() {
-        Rule::Has => true,
-        Rule::MayAsk => has_agent && automation.agent_setup.is_some(),
-        _ => false,
-    }
-}
 
 fn found(need: &AgentDockerNeed) -> String {
     let what = match need.kind {
@@ -91,44 +68,17 @@ impl CoreRuntime {
         self.automation_of(project_id).docker
     }
 
-    pub(crate) fn docker_rule_of(&self, project_id: &str) -> Rule {
-        self.docker_of(project_id).rule()
-    }
-
     pub(crate) fn gives_docker_to_jobs(&self, project_id: &str) -> bool {
         self.docker_of(project_id).is_on()
     }
 
     /// `None` where the server prepares nothing by itself.
     pub(crate) fn agent_docker_status(&self, project_id: &str) -> Option<Value> {
-        (self.playbook_evaluation.workspaces.automatic.is_on()
-            || self
-                .run_containers()
-                .is_some_and(|runtime| runtime.manages(project_id)))
-        .then(|| status(&self.docker_of(project_id)))
+        self.run_containers()
+            .filter(|runtime| runtime.manages(project_id))
+            .map(|_| status(&self.docker_of(project_id)))
     }
-
-    /// Takes the end of a setup. `started` is `None` when it used none.
-    pub(super) fn docker_of_setup_ended(
-        &mut self,
-        project_id: &str,
-        started: Option<bool>,
-    ) -> Result<(), CoreError> {
-        let mut automation = self.automation_of(project_id);
-        let had = automation.docker.clone();
-        automation.docker.setup_ended(started);
-        if automation.docker == had {
-            return Ok(());
-        }
-        self.keep_automation(automation)
-    }
-
-    /// `project.agentDockerSet`, by an admin. With the engine that has to
-    /// download its image now, off the core lock, when it was turned on.
-    pub fn set_agent_docker(
-        &mut self,
-        params: &Value,
-    ) -> Result<(Value, Option<Arc<ContainerRuntime>>), CoreError> {
+    pub fn set_agent_docker(&mut self, params: &Value) -> Result<Value, CoreError> {
         let project_id = required_string(params, "projectId")?;
         let on = params["on"]
             .as_bool()
@@ -140,16 +90,6 @@ impl CoreRuntime {
         automation.docker.choose(on);
         let shown = status(&automation.docker);
         self.keep_automation(automation)?;
-        if self
-            .run_containers()
-            .is_some_and(|runtime| runtime.manages(&project_id))
-        {
-            return Ok((json!({ "agentDocker": shown }), None));
-        }
-        if on {
-            self.look_later(&project_id, 0, None);
-        }
-        let containers = self.playbook_evaluation.workspaces.containers.clone();
-        Ok((json!({ "agentDocker": shown }), containers.filter(|_| on)))
+        Ok(json!({"agentDocker":shown}))
     }
 }

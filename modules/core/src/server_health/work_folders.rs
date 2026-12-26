@@ -99,9 +99,6 @@ pub(super) fn rows(
                 if let Some(step) = &place.step {
                     row["step"] = json!(step);
                 }
-                if place.warm_up {
-                    row["cacheWarmUp"] = json!(true);
-                }
                 row
             });
             let mut row = json!({

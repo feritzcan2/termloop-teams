@@ -11,8 +11,8 @@ use axum::response::{IntoResponse, Response};
 use serde_json::{Value, json};
 use termloop_contract::current::{PlaybookRunCommandParams, ProjectionTopic};
 use termloop_core::{
-    AllowListState, CommandUser, ContainerEngineWatch, ContainerProgram, ContainerRuntime,
-    ContainerRuntimeState, CoreError, RUN_COMMAND_MAX_BYTES, RunCommandOutput, RunCommandRefusal,
+    CommandUser, ContainerEngineWatch, ContainerProgram, ContainerRuntime, ContainerRuntimeState,
+    CoreError, RUN_COMMAND_MAX_BYTES, RunCommandOutput, RunCommandRefusal,
 };
 
 use super::AppState;
@@ -177,40 +177,13 @@ pub(super) async fn get_environment(
         let result = core.handle("project.runEnvironmentGet", params)?;
         (result, core.run_containers())
     };
-    let (program, availability, allow_list) = match runtime {
-        None => (
-            ContainerProgram::default(),
-            ContainerRuntimeState::ProgramMissing,
-            None,
-        ),
-        Some(_) if result["managedRunner"].is_object() => (
-            ContainerProgram::default(),
-            if result["runnerControl"]["state"] == "failed" {
-                ContainerRuntimeState::EngineNotAnswering
-            } else {
-                ContainerRuntimeState::Available
-            },
-            None,
-        ),
-        Some(runtime) => {
-            let program = runtime.program();
-            let proxy_image = runtime.proxy_image().to_owned();
-            let (availability, allow_list) =
-                tokio::task::spawn_blocking(move || runtime.shown_engine())
-                    .await
-                    .unwrap_or((ContainerRuntimeState::EngineNotAnswering, None));
-            let allow_list = allow_list.map(|state| {
-                json!({
-                    "proxyImage": proxy_image,
-                    "state": match state {
-                        AllowListState::Available => "available",
-                        AllowListState::ProxyImageMissing => "proxyImageMissing",
-                        AllowListState::Unsupported => "unsupported",
-                    },
-                })
-            });
-            (program, availability, allow_list)
-        }
+    let program = ContainerProgram::default();
+    let availability = if runtime.is_none() || !result["managedRunner"].is_object() {
+        ContainerRuntimeState::ProgramMissing
+    } else if result["runnerControl"]["state"] == "failed" {
+        ContainerRuntimeState::EngineNotAnswering
+    } else {
+        ContainerRuntimeState::Available
     };
     result["runtime"] = json!({
         "program": program.name(),
@@ -218,9 +191,6 @@ pub(super) async fn get_environment(
     });
     if !is_admin {
         super::environment_setup::without_output(&mut result);
-    }
-    if let Some(allow_list) = allow_list {
-        result["runtime"]["allowList"] = allow_list;
     }
     Ok(result)
 }

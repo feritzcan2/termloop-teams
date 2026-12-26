@@ -293,8 +293,7 @@ fn write_git_for_a_copy(
             std::fs::remove_file(earlier.path()).ok()?;
         }
     }
-    // Docker Desktop goes on missing what is in a folder that was removed and
-    // made again under the same name, so each run's has a name of its own.
+    // Keep each run's exported Git data separate from previous checkouts.
     let place = place.join(termloop_platform::current_epoch_ms().to_string());
     let folder = Path::new(&workspace.directory)
         .strip_prefix(slot)

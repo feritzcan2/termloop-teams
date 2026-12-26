@@ -1,7 +1,6 @@
-import type { ContainerEngineChangeDto, ContainerEngineResizeDto, ContainerAssistantDto, ContainerCapacityDto, ContainerEngineGetResult, ContainerEngineLimitsDto, ContainerEnginePointDto, ContainerEngineProjectDto, ContainerProposalDto, ContainerRunDto, ContainerSizingDto, SharedRunLimitsDto } from "@termloop/contract/current";
-import { dockerRefusal, type DockerAnswer, type DockerPort, type ResizeAnswer, resizeRefusal } from "../../state/docker.js";
+import type { ContainerCapacityDto, ContainerEngineGetResult, ContainerEngineLimitsDto, ContainerEnginePointDto, ContainerEngineProjectDto, ContainerRunDto, ContainerSizingDto, SharedRunLimitsDto } from "@termloop/contract/current";
+import type { DockerPort } from "../../state/docker.js";
 import type { HealthSpan } from "../../state/health.js";
-import { FIXTURE_ADMIN } from "./fixture-data.js";
 
 /** What the fixture's container engine is like, chosen with `?docker=`:
     - `ok` (default): enough for four heavy commands.
@@ -133,117 +132,13 @@ export function fixtureEngine(kind: FixtureDocker, span: HealthSpan, now: number
   };
 }
 
-const LIMITS: ContainerProposalDto = { id: "docker-limits", title: "Lower the memory limit of a job", kind: "limits", projectId: "proj-payments", state: "open", stale: false, limits: { memoryMb: 4 * GB, jobsAtOnce: 3 }, before: { memoryMb: 5_888, jobsAtOnce: 4 } };
-const WARM: ContainerProposalDto = { id: "docker-warm", title: "Fill the dependency cache of Payments API again", kind: "warmCache", projectId: "proj-payments", state: "open", stale: false };
-const SET_UP: ContainerProposalDto = { id: "docker-setup", title: "Set up Checkout again", kind: "setUp", projectId: "proj-checkout", state: "open", stale: false };
-const RESIZE: ContainerProposalDto = { id: "docker-resize", title: "Give Docker 16 GB", kind: "resizeEngine", projectId: "proj-payments", state: "open", stale: false, engineMemoryBeforeMb: 8 * GB, engineMemoryMb: 16 * GB };
-const MOVED: ContainerProposalDto = { ...LIMITS, id: "docker-moved" };
-
-const REPLY = "Docker has 7.8 GB, and the heaviest command of Payments API needs 3.4 GB: the highest peak in 12 measured runs was 2.6 GB. Two of them fit at once, so in the last week commands of five runs waited, 12 minutes in all.\n\nSetting Docker to 16 GB ends that. Until then, a lower limit for every job keeps one command from using what another needs.\n\nI could not see what else runs on this computer.";
-
-/** Containers of others in `foreign`. */
-const FOREIGN = ["postgres-dev", "redis-cache"];
-
-/** How long each step takes here, one after the other. */
-const STEPS = [["waitingForRuns", 12_000], ["stopping", 5_000], ["starting", 5_000], ["checking", 4_000], ["takingBack", 6_000]] as const;
-
-/** Setting the memory, played by the clock. */
-function fixtureResize(kind: FixtureDocker, now: () => number) {
-  const possible = ["ok", "tight", "limit", "tooSmall", "smallComputer", "foreign", "resizeFails", "resizeStuck", "resized"].includes(kind);
-  const done = (id: string, ago: number, change: Partial<ContainerEngineChangeDto> = {}): ContainerEngineChangeDto => ({ id, state: "succeeded", fromMb: 8 * GB, toMb: 16 * GB, requestedBy: FIXTURE_ADMIN, startedAtEpochMs: now() - ago, finishedAtEpochMs: now() - ago + 3 * MINUTE, ...change });
-  let currentMb = kind === "ok" || kind === "resized" ? 16 * GB : kind === "smallComputer" ? 4 * GB : 8 * GB;
-  let previousMb = kind === "resized" ? 8 * GB : undefined;
-  let history = kind === "resized" ? [done("change-2", HOUR), done("change-1", 3 * HOUR, { state: "cancelled" })] : [];
-  let work: ContainerEngineChangeDto | undefined;
-  const end = (change: Partial<ContainerEngineChangeDto>) => { history = [{ ...work!, finishedAtEpochMs: now(), ...change }, ...history]; work = undefined; };
-  const read = (): ContainerEngineResizeDto => {
-    const fails = kind === "resizeFails" || kind === "resizeStuck";
-    let change: ContainerEngineChangeDto | undefined;
-    if (work) {
-      let left = now() - work.startedAtEpochMs;
-      const step = STEPS.slice(0, fails ? 5 : 4).find(([, takes]) => (left -= takes) < 0)?.[0];
-      if (step) change = { ...work, step, ...(step === "waitingForRuns" ? { runsLeft: 2, waitsUntilEpochMs: work.startedAtEpochMs + 30 * MINUTE, canCancel: true } : {}) };
-      else if (fails) end(kind === "resizeFails" ? { state: "takenBack", failure: "wrongMemory" } : { state: "failed", failure: "dockerDidNotStart" });
-      else { previousMb = work.fromMb; currentMb = work.toMb; end({ state: "succeeded" }); }
-    }
-    return {
-      possible, history, ...(possible ? { currentMb, maximumMb: kind === "smallComputer" ? 9 * GB : 24 * GB } : { problem: kind === "old" ? "dockerTooOld" : kind === "new" || kind === "missing" || kind === "stopped" ? "engineNotAnswering" : "notDockerDesktop" }),
-      ...(previousMb === undefined ? {} : { previousMb }), ...(change ? { change } : {}),
-    };
-  };
-  const refuse = (refusal: Parameters<typeof resizeRefusal>[0]): ResizeAnswer => ({ ok: false, message: resizeRefusal(refusal)! });
-  return {
-    read,
-    /** What there is once it was set to something else. */
-    kind: (): FixtureDocker => currentMb >= 16 * GB && kind !== "resized" ? "ok" : kind,
-    start: (toMb: number, confirmed: readonly string[] = []): ResizeAnswer => {
-      if (read().change) return refuse("alreadyWorking");
-      if (kind === "foreign" && confirmed.join() !== FOREIGN.join()) return { ...refuse("otherContainers"), otherContainers: { count: FOREIGN.length, names: [...FOREIGN] } };
-      work = { id: `change-${now()}`, state: "working", fromMb: currentMb, toMb, requestedBy: FIXTURE_ADMIN, startedAtEpochMs: now() };
-      return { ok: true, value: read() };
-    },
-    cancel: (changeId: string): ResizeAnswer => {
-      const { change } = read();
-      if (change?.id !== changeId) return refuse("notRunning");
-      if (!change.canCancel) return refuse("tooLate");
-      end({ state: "cancelled" });
-      return { ok: true, value: read() };
-    },
-  };
-}
-
-/** The agent answers everything the same way and proposes limits; "cache" and
-    "set up" in the question get the other two proposals, "docker" one
-    that sets its memory, "moved" one that is refused because the limits
-    changed since, and "fail" no answer. */
-export function fixtureDocker(kind: FixtureDocker, now: () => number, answerAfterMs = 2_500): DockerPort {
-  let talk: ContainerAssistantDto = { messages: [] };
-  let next = 1;
-  const resize = fixtureResize(kind, now);
+export function fixtureDocker(kind: FixtureDocker, now: () => number): DockerPort {
   let limits: SharedRunLimitsDto = { memoryMb: kind === "limit" ? 4 * GB : 5_888, cpus: 4, diskMb: 40 * GB, commandTimeoutSeconds: 1_800, totalSeconds: 3_600, jobsAtOnce: 4 };
   let isDefault = kind !== "limit";
   const setLimits = (change: Partial<SharedRunLimitsDto>): ContainerEngineLimitsDto => { limits = { ...limits, ...change }; isDefault = false; return standing(); };
-  const standing = (): ContainerEngineLimitsDto => ({ current: limits, isDefault, ...(kind === "new" || kind === "missing" || kind === "stopped" ? {} : { memoryMaxMb: (resize.kind() === "ok" || kind === "resized" ? 12 : 6) * GB, cpusMax: 7 }) });
-  const put = (value: ContainerAssistantDto): DockerAnswer => { talk = value; return { ok: true, value }; };
-  const refuse = (refusal: Parameters<typeof dockerRefusal>[0]): DockerAnswer => ({ ok: false, message: dockerRefusal(refusal, ""), standing: talk });
-  const decide = (proposalId: string, state: "applied" | "discarded", confirmed?: readonly string[]): DockerAnswer => {
-    const { proposal } = talk;
-    if (proposal?.id !== proposalId || proposal.state !== "open") return refuse("notOpen");
-    if (state === "applied" && proposal.id === MOVED.id) {
-      put({ ...talk, proposal: { ...proposal, stale: true } });
-      return refuse("movedOn");
-    }
-    if (state === "applied" && proposal.engineMemoryMb !== undefined) {
-      const started = resize.start(proposal.engineMemoryMb, confirmed);
-      if (!started.ok) return { ...started, standing: talk };
-    }
-    if (state === "applied" && proposal.limits) setLimits(proposal.limits);
-    return { ...put({ ...talk, proposal: { ...proposal, state } }), ...(state === "applied" && proposal.kind === "setUp" ? { setUpProjectId: proposal.projectId } : {}) };
-  };
+  const standing = (): ContainerEngineLimitsDto => ({ current: limits, isDefault, memoryMaxMb: 6 * GB, cpusMax: 7 });
   return {
-    capacity: async () => ({ ok: true, value: (resize.read(), fixtureCapacity(resize.kind(), now())) }),
-    get: async (span) => {
-      const state = resize.read();
-      return { ok: true, value: { ...fixtureEngine(resize.kind(), span, now()), resize: state, limits: standing() } };
-    },
-    resize: async (memoryMb, confirmed) => resize.start(memoryMb, confirmed),
-    resizeCancel: async (changeId) => resize.cancel(changeId),
+    get: async (span) => ({ ok: true, value: { ...fixtureEngine(kind, span, now()), limits: standing() } }),
     setLimits: async (next) => ({ ok: true, value: setLimits(next) }),
-    assistant: async () => ({ ok: true, value: talk }),
-    send: async (text) => {
-      if (talk.turn?.state === "working") return refuse("busy");
-      const id = `m-${next++}`;
-      setTimeout(() => {
-        if (talk.turn?.messageId !== id || talk.turn.state !== "working") return;
-        if (/fail/i.test(text)) return void put({ ...talk, turn: { ...talk.turn, state: "failed", failure: "agentUnavailable" } });
-        const proposal = /cache/i.test(text) ? WARM : /set.?up/i.test(text) ? SET_UP : /moved/i.test(text) ? MOVED : /docker/i.test(text) ? RESIZE : LIMITS;
-        put({ messages: [...talk.messages, { id: `m-${next++}`, author: "assistant", text: REPLY, sentAtEpochMs: now(), proposalId: proposal.id }], turn: { ...talk.turn, state: "answered" }, proposal });
-      }, answerAfterMs);
-      return put({ ...talk, messages: [...talk.messages, { id, author: "admin", actor: FIXTURE_ADMIN, text, sentAtEpochMs: now() }], turn: { id: `turn-${id}`, messageId: id, state: "working", startedAtEpochMs: now() } });
-    },
-    cancel: async (turnId) => talk.turn?.id === turnId && talk.turn.state === "working" ? put({ ...talk, turn: { ...talk.turn, state: "cancelled" } }) : refuse("notRunning"),
-    apply: async (proposalId, confirmed) => decide(proposalId, "applied", confirmed),
-    discard: async (proposalId) => decide(proposalId, "discarded"),
-    clear: async () => put({ messages: [] }),
   };
 }
